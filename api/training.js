@@ -2663,6 +2663,19 @@ async function delCoachHoy(cliente, hoy) {
   };
 }
 
+// Lo que el coach le pidió leer desde Toques › Cápsulas («Enviar con
+// pregunta»): sale en Hoy como pendiente hasta que la lea (eso lo sabe la app
+// con el avance del centro de recursos). Las retiradas, las que leyó por su
+// cuenta y las de hace más de 60 días no salen.
+async function lecturasDelCoach(cliente) {
+  const desde = new Date(Date.now() - 60 * 864e5).toISOString();
+  const p = await sb(`capsulas_pedidas?select=id,capsula_id,capsula_titulo,enviada_en,recordada_en,respondio_en,retirado_en,por_su_cuenta&cliente_id=eq.${cliente.id}&enviada_en=gte.${encodeURIComponent(desde)}&order=enviada_en.desc&limit=20`).catch(() => []);
+  if (!Array.isArray(p)) return [];
+  const visto = new Set();
+  return p.filter(x => !x.retirado_en && !x.por_su_cuenta && !x.respondio_en && x.capsula_id && !visto.has(x.capsula_id) && visto.add(x.capsula_id))
+    .map(x => ({ id: x.id, capsula: x.capsula_id, titulo: x.capsula_titulo || null, desde: String(x.recordada_en || x.enviada_en).slice(0, 10) }));
+}
+
 async function pedidosDelCoach(cliente, medidas) {
   const p = await sb(`pedidos_cliente?select=id,tipo,pedido_en&cliente_id=eq.${cliente.id}&entregado_en=is.null&tipo=in.(fotos,peso,medidas)&order=pedido_en.desc&limit=20`).catch(() => []);
   if (!Array.isArray(p) || !p.length) return [];
@@ -2753,7 +2766,8 @@ async function verDash(cliente, hoy) {
   // sale en Hoy hasta que lo haga (una medición o unas fotos con fecha desde
   // el pedido) o el coach lo marque entregado en el CRM.
   const pedidosCoach = await pedidosDelCoach(cliente, Array.isArray(medidas) ? medidas : []).catch(() => []);
-  return { cierre, sexo, pedidos_coach: pedidosCoach, ...armarDash({
+  const lecturasCoach = await lecturasDelCoach(cliente).catch(() => []);
+  return { cierre, sexo, pedidos_coach: pedidosCoach, lecturas_coach: lecturasCoach, ...armarDash({
     hoy, fases: listaFases, sesiones: sesiones.map(x => (bloques.has(x.rutina_id) ? { ...x, bloque: true } : x)), series, nombres, alias, programa,
     actividades: Array.isArray(actividades) ? actividades : [],
     medidas: Array.isArray(medidas) ? medidas : [],

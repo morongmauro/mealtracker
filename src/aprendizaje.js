@@ -218,3 +218,19 @@ export function registrarLectura(nombre, source, key, label) {
     }).catch(() => { marcadas.delete(id); });
   } catch (e) { marcadas.delete(id); }
 }
+
+// Lo que el centro avisa que acaba de ver (em-visto), en esta sesión: el
+// pendiente «te lo pidió tu coach» se marca hecho al momento, sin esperar a
+// que el centro lo devuelva al leer.
+const vistasAhora = new Set();
+const oyentesVistas = new Set();
+if (typeof window !== 'undefined') {
+  window.addEventListener('message', (ev) => {
+    const d = ev && ev.data;
+    if (!d || d.tipo !== 'em-visto' || !d.key) return;
+    vistasAhora.add(String(d.key));
+    oyentesVistas.forEach(f => { try { f(); } catch (e) { /* nada */ } });
+  });
+}
+export const vistaAhora = (key) => vistasAhora.has(String(key));
+export function alVerAhora(f) { oyentesVistas.add(f); return () => oyentesVistas.delete(f); }

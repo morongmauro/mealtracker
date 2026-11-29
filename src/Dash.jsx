@@ -24,7 +24,7 @@ import Comunidad, { leerComunidad, firmaComunidad } from './Comunidad.jsx';
 import RespuestaCoach from './RespuestaCoach.jsx';
 import { publicarAvisos, useAvisosCoach } from './avisosCoach.js';
 import Configuracion from './Configuracion.jsx';
-import { leerAprendizaje, marcadaLocal, recomendarAprendizaje } from './aprendizaje.js';
+import { leerAprendizaje, marcadaLocal, recomendarAprendizaje, vistaAhora, alVerAhora } from './aprendizaje.js';
 import { api, hoyLocal, sumarDias, aFecha, nombreCorto, useAlVolverRed, guardadoDeEstaSemana } from './entrenoDatos.js';
 import { aroSemana, partesSemana, progresoEntreno } from './aros.js';
 import ExplicacionAro from './ExplicacionAro.jsx';
@@ -637,7 +637,7 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
       <RecordatoriosLinea name={name} hoy={hoy} aprende={aprende} medidas={ent?.medidas} cierre={ent?.cierre} cargandoMedidas={entrenoOn && !ent && !falloEnt}
         coach={acciones.recordatoriosCoach || []} alMarcarCoach={acciones.marcarRecordatorio}
         alPrograma={acciones.programa} alMedir={() => setMidiendo(true)} alAbrir={acciones.abrirAprendizaje}
-        plan={entrenoOn ? plan : null} coachHoy={entrenoOn ? (ent?.semana?.hoy || []) : []} pedidosCoach={entrenoOn ? (ent?.pedidos_coach || []) : []} kcalHoy={kcalHoy} alIr={alIr} />
+        plan={entrenoOn ? plan : null} coachHoy={entrenoOn ? (ent?.semana?.hoy || []) : []} pedidosCoach={entrenoOn ? (ent?.pedidos_coach || []) : []} lecturasCoach={entrenoOn ? (ent?.lecturas_coach || []) : []} kcalHoy={kcalHoy} alIr={alIr} />
 
       {explicar && (
         <ExplicacionSemana semana={semana} history={history} goals={goals} hoy={hoy} alCerrar={() => setExplicar(false)} />
@@ -1476,8 +1476,11 @@ function DetalleComposicion({ ent, cargando, alMedir }) {
 // del coach, cierre de ciclo, medida del mes, cápsulas y videos) se despliega
 // con «Ver todo». Un recordatorio de leer no tapa el entreno de hoy.
 function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargandoMedidas, coach, alMarcarCoach, alPrograma, alMedir, alAbrir,
-  plan = null, coachHoy = [], pedidosCoach = [], kcalHoy = 0, alIr = null }) {
+  plan = null, coachHoy = [], pedidosCoach = [], lecturasCoach = [], kcalHoy = 0, alIr = null }) {
   const [todos, setTodos] = useState(false);
+  // Al terminar una lectura en el centro, su pendiente se marca hecho al momento.
+  const [, setVistas] = useState(0);
+  useEffect(() => alVerAhora(() => setVistas(x => x + 1)), []);
   const [abierta, setAbierta] = useState(false);   // «y N más» de la tarjeta de hoy
   const hoyItems = [];
   const d = plan && Array.isArray(plan.dias) ? plan.dias.find(x => x.es_hoy || x.fecha === hoy) : null;
@@ -1532,6 +1535,21 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
   hoyItems.push({ id: 'hoy-comida', texto: comida ? `Comida registrada · ${Math.round(kcalHoy).toLocaleString('es-CO')} kcal` : 'Registrar lo que comiste', hecho: comida, ir: alIr ? () => alIr('comida', 'chat') : null, Icono: ForkKnife, color: '#46965A' });
   const ym = hoy.slice(0, 7);
   const bloque = (k) => (aprende && aprende.bloques ? aprende.bloques.find(b => b.k === k) : null);
+  // Lo que el coach le pidió leer (Toques › Cápsulas): en Hoy hasta que lo
+  // lea. Al terminarlo aquí mismo queda hecho; si ya lo había leído antes, no sale.
+  const capB = bloque('capsula');
+  const leidaAntes = (id) => !!(capB && capB.piezas.some(p => p.id === id && p.vista));
+  const leidaAhora = (id) => marcadaLocal(name, 'capsula', `cap:${id}`) || vistaAhora(`cap:${id}`);
+  const lecturasPend = [];
+  lecturasCoach.forEach(lc => {
+    if (aprende === undefined || leidaAntes(lc.capsula)) return;
+    const pieza = capB && capB.piezas.find(p => p.id === lc.capsula);
+    const t = (pieza && pieza.title) || lc.titulo || 'la cápsula';
+    const hecho = leidaAhora(lc.capsula);
+    const ir = alAbrir ? () => alAbrir(`cap:${lc.capsula}`) : (alIr ? () => alIr('aprende', 'lecturas') : null);
+    hoyItems.push({ id: `hoy-l-${lc.id}`, texto: hecho ? `Leíste «${t}»` : `Leer «${t}» · te lo pidió tu coach`, hecho, ir: hecho ? null : ir, Icono: BookOpenText, color: '#C95F17' });
+    if (!hecho) lecturasPend.push({ id: `lec:${lc.capsula}`, capsula: lc.capsula, texto: `Tu coach te pidió leer «${t}»`, ir });
+  });
   const items = [];
   // Sobre el programa (para quien empieza).
   const hub = bloque('hub');
@@ -1561,7 +1579,7 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
   videos.filter(v => !v.hoy).forEach(v => items.push({ id: `v-${v.id}`, texto: `Video pedido: ${v.nombre}`, ir: alIr ? () => alIr('entreno', 'hoy') : null, Icono: VideoCamera, color: '#C9672B', coach: true }));
   // Cápsulas y videos que faltan: el siguiente de cada uno.
   const cap = bloque('capsula'), pod = bloque('podcast');
-  const sigCap = cap && cap.piezas.find(p => !p.vista);
+  const sigCap = cap && cap.piezas.find(p => !p.vista && !lecturasPend.some(l => l.capsula === p.id));
   const sigPod = pod && pod.piezas.find(p => !p.vista);
   // Una sola línea para lo de aprender. Dice QUÉ toca (el título) y al
   // tocarla abre esa pieza en Aprendizaje, no una pantalla intermedia.
@@ -1581,9 +1599,12 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
   for (let k = 0; k < items.length; k++) items[k] = conToque(items[k], items[k].coach ? 'coach' : 'app');
   // Lo que no es de hoy vive en la campanita («Avisos de tu coach»): se le
   // publica aquí, menos las notas escritas del coach (esas ya las tiene ella).
-  const avisos = items.filter(i => !/^c-/.test(i.id)).map(i => ({
-    id: i.rid, texto: i.texto, Icono: i.Icono, color: i.color, ir: i.ir, enDash: i.id === 'aprende',
-  }));
+  const avisos = [
+    ...lecturasPend.map(l => ({ id: l.id, texto: l.texto, sub: 'Se marca sola al terminar de leerla', Icono: BookOpenText, color: '#C95F17', ir: l.ir })),
+    ...items.filter(i => !/^c-/.test(i.id)).map(i => ({
+      id: i.rid, texto: i.texto, Icono: i.Icono, color: i.color, ir: i.ir, enDash: i.id === 'aprende',
+    })),
+  ];
   const firmaAvisos = avisos.map(x => `${x.id}|${x.texto}`).join('¦');
   useEffect(() => { publicarAvisos('dash', avisos); /* eslint-disable-next-line */ }, [firmaAvisos]);
   // Pendientes primero; lo hecho, al final y en gris con su chulo.

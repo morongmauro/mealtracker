@@ -802,6 +802,29 @@ try {
   }
   // DASHLEER=1: las tarjetas del Dash que se leen de corrido (entrenamiento,
   // alimentación y composición), cada una en su foto. Solo imágenes.
+  // LECTURA=1: lo que el coach le pidió leer (Toques › Cápsulas) en la tarjeta
+  // de Hoy y en la campanita; luego la lee y el pendiente queda hecho. Solo imágenes.
+  if (process.env.LECTURA) {
+    const lp = await abrir('Mauro Morón', { caliente: true, ajustar: (db) => {
+      db.db.capsulas_pedidas = [{ id: 'cp1', cliente_id: 'c1', capsula_id: 'ent-04-subir-peso', capsula_titulo: 'Cuándo subir el peso', enviada_en: new Date().toISOString(), recordada_en: null, respondio_en: null, retirado_en: null, por_su_cuenta: null }];
+    } });
+    const q = lp.p;
+    await q.locator('[data-view="dash"]').getByText('Tu semana', { exact: true }).waitFor({ timeout: 25000 });
+    await espera(2000);
+    await q.evaluate(() => { document.body.classList.add('app-ready'); document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove()); });
+    const fila = q.locator('[data-recordatorio^="hoy-l-"]').first();
+    console.log('fila pendiente', await fila.count(), await fila.innerText().catch(() => ''));
+    const tarjeta = q.locator('[data-view="dash"] section:has([data-recordatorio])').first();
+    await tarjeta.evaluate(e => e.scrollIntoView({ block: 'center' })); await espera(500);
+    await tarjeta.screenshot({ path: path.join(CAPTURAS, 'lectura-1-pendiente.png') });
+    // La lee: el centro avisa (em-visto) y el pendiente queda hecho.
+    await q.evaluate(() => window.postMessage({ tipo: 'em-visto', source: 'capsula', key: 'cap:ent-04-subir-peso' }, '*'));
+    await espera(800);
+    console.log('fila hecha', await q.locator('[data-recordatorio^="hoy-l-"]').first().getAttribute('data-hecho'), await q.locator('[data-recordatorio^="hoy-l-"]').first().innerText().catch(() => ''));
+    await tarjeta.screenshot({ path: path.join(CAPTURAS, 'lectura-2-hecha.png') });
+    console.log('errores', lp.errores.slice(0, 3));
+    await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
+  }
   if (process.env.DASHLEER) {
     // DASHLEER_PEND=1: la semana con una rutina que ya tocaba sin hacer y algo
     // del coach sin marcar (el caso de la foto de Mauro).
