@@ -88,7 +88,7 @@ async function buscarCliente(nombre) {
 // que a quien ya entró no se le pide nada. Sin contraseña todavía, pasa por
 // el nombre como siempre (el CRM dice quiénes faltan). El coach, en «ver
 // como cliente», trae el pase del CRM: vale solo para LEER a ese cliente.
-const LECTURAS_PASE_CRM = new Set(['plan', 'rutina', 'hecha', 'mes', 'rutinas', 'catalogo', 'resumen', 'dash', 'conteo', 'medidas', 'comunidad', 'fotos', 'ausencias', 'respuestas']);
+const LECTURAS_PASE_CRM = new Set(['plan', 'rutina', 'hecha', 'mes', 'rutinas', 'catalogo', 'resumen', 'dash', 'conteo', 'medidas', 'aprende_datos', 'comunidad', 'fotos', 'ausencias', 'respuestas']);
 function paseValido(cliente, cuerpo, accion, nombrePedido) {
   if (cuerpo.pase) {
     const p = leerPase(String(cuerpo.pase));
@@ -183,6 +183,7 @@ export default async function handler(req, res) {
     if (!esGet && accion === 'ciclo_activar') return res.status(200).json(await activarCiclo(sb, cliente, cuerpo));
     if (!esGet && accion === 'ciclo_guardar') return res.status(200).json(await guardarCiclo(sb, cliente, cuerpo, hoy));
     if (accion === 'medidas') return res.status(200).json(await verMedidas(cliente));
+    if (accion === 'aprende_datos') return res.status(200).json(await datosAprende(cliente));
     if (!esGet && accion === 'medida') return res.status(200).json(await guardarMedida(cliente, cuerpo, hoy));
     if (!esGet && accion === 'nota') return res.status(200).json(await guardarNota(cliente, cuerpo, hoy));
     if (!esGet && accion === 'comentarios_leidos') return res.status(200).json(await marcarComentariosLeidos(cliente, cuerpo));
@@ -2149,6 +2150,62 @@ async function resumenAlimentacion(nombre, lunes, domingo) {
 // Nunca se da por buena para cambiar la meta: el CRM la enseña y el coach
 // decide, como con cualquier medición.
 const MEDIDA_LIMITES = { peso: [25, 350], grasa: [2, 70] };
+
+// ── «Tu caso» en las cápsulas ───────────────────────────────────────────
+// Lo justo de sus registros para que una cápsula muestre su propio caso en
+// vez del ejemplo general: su peso y sus pesajes recientes, y el ejercicio
+// con carga que más ha repetido (sus últimas 4 sesiones y el rango de
+// repeticiones de su rutina). Solo lectura; si algo falta, va vacío y la
+// cápsula muestra el ejemplo de siempre.
+const rangoDe = (txt) => {
+  const m = String(txt || '').match(/(\d+)\s*(?:-|–|a|al)\s*(\d+)/i);
+  if (m && +m[1] > 0 && +m[2] >= +m[1]) return [+m[1], +m[2]];
+  return null;
+};
+async function datosAprende(cliente) {
+  const out = { ok: true, peso: null, pesos: [], ejercicio: null };
+  const med = await sb(`mediciones_corporales?select=fecha,peso&cliente_id=eq.${cliente.id}&peso=not.is.null&order=fecha.desc&limit=28`).catch(() => []);
+  if (Array.isArray(med) && med.length) {
+    out.pesos = med.map(m => ({ fecha: String(m.fecha).slice(0, 10), peso: Number(m.peso) })).filter(m => m.peso > 25 && m.peso < 300);
+    out.peso = out.pesos.length ? out.pesos[0].peso : null;
+  }
+  const ses = await sb(`sesiones?select=id,fecha&cliente_id=eq.${cliente.id}&order=fecha.desc&limit=24`).catch(() => []);
+  if (!Array.isArray(ses) || !ses.length) return out;
+  const fechaDe = {}; ses.forEach(x => { fechaDe[x.id] = String(x.fecha).slice(0, 10); });
+  const logs = await sb(`series_log?select=sesion_id,ejercicio_id,rutina_ejercicio_id,serie_num,reps,peso,unidad`
+    + `&sesion_id=in.(${ses.map(x => x.id).join(',')})&completada=is.true&order=serie_num.asc&limit=1000`).catch(() => []);
+  if (!Array.isArray(logs) || !logs.length) return out;
+  // Por ejercicio y día; solo series con peso y repeticiones.
+  const por = {};
+  logs.forEach(l => {
+    const f = fechaDe[l.sesion_id], peso = Number(l.peso), reps = Number(l.reps);
+    if (!f || !(peso > 0) || !(reps > 0)) return;
+    const e = por[l.ejercicio_id] || (por[l.ejercicio_id] = { dias: {}, re: l.rutina_ejercicio_id, unidades: new Set() });
+    (e.dias[f] || (e.dias[f] = [])).push({ peso, reps });
+    e.unidades.add(l.unidad || 'kg');
+  });
+  // El que más días tiene (al menos 3), con una sola unidad.
+  const cand = Object.entries(por).filter(([, e]) => Object.keys(e.dias).length >= 3 && e.unidades.size === 1)
+    .sort((a, b) => Object.keys(b[1].dias).length - Object.keys(a[1].dias).length);
+  if (!cand.length) return out;
+  const [ejId, e] = cand[0];
+  const [fichaEj, re] = await Promise.all([
+    sb(`ejercicios?select=nombre,alias&id=eq.${ejId}&limit=1`).catch(() => []),
+    e.re ? sb(`rutina_ejercicios?select=reps&id=eq.${e.re}&limit=1`).catch(() => []) : [],
+  ]);
+  const fechas = Object.keys(e.dias).sort().slice(-4);
+  out.ejercicio = {
+    nombre: (Array.isArray(fichaEj) && fichaEj[0] && (fichaEj[0].alias || fichaEj[0].nombre)) || null,
+    unidad: [...e.unidades][0],
+    rango: rangoDe(Array.isArray(re) && re[0] ? re[0].reps : null),
+    sesiones: fechas.map(f => {
+      const ss = e.dias[f], max = Math.max(...ss.map(x => x.peso));
+      // Las series con el peso de trabajo (el más alto de ese día).
+      return { fecha: f, peso: max, reps: ss.filter(x => x.peso === max).map(x => x.reps) };
+    }),
+  };
+  return out;
+}
 
 async function verMedidas(cliente) {
   const filas = await sb(`mediciones_corporales?select=id,fecha,peso,grasa_pct`

@@ -820,6 +820,33 @@ try {
     console.log('errores', lp.errores.slice(0, 3), io.errores.slice(0, 3));
     await io.ctx.close(); await b.close(); await vite.close(); process.exit(0);
   }
+  // DATOS=1: «Tu caso» en la cápsula con los registros reales del cliente.
+  // El centro de verdad (desde el disco) pide los datos, la app los lee del
+  // servidor y se los pasa. Solo imágenes.
+  if (process.env.DATOS) {
+    const CENTRO = process.env.CENTRO_DIR || path.join(import.meta.dirname, '..', '..', 'centrorecursosentrenametodo');
+    const lp = await abrir('Mauro Morón', { caliente: true, instalada: true, url: '/?ir=cap:ent-04-subir-peso&n=Mauro%20Mor%C3%B3n' });
+    const pedidos = [];
+    lp.p.on('request', r => { if (r.url().includes('/api/training')) { try { pedidos.push(JSON.parse(r.postData() || '{}').accion); } catch (e) {} } });
+    await lp.p.route('https://centro.test/**', r => {
+      const u = new URL(r.request().url());
+      const f = path.join(CENTRO, u.pathname === '/' ? 'index.html.html' : decodeURIComponent(u.pathname));
+      if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
+      const tipo = /\.html?$/.test(f) ? 'text/html' : /\.js$/.test(f) ? 'application/javascript' : /\.css$/.test(f) ? 'text/css' : /\.jpe?g$/.test(f) ? 'image/jpeg' : /\.png$/.test(f) ? 'image/png' : 'application/octet-stream';
+      return r.fulfill({ status: 200, contentType: tipo, body: fs.readFileSync(f) });
+    });
+    await espera(9000);
+    const fr = lp.p.frames().find(f => f.url().startsWith('https://centro.test'));
+    console.log('pidió aprende_datos', pedidos.includes('aprende_datos'), '| marco', !!fr);
+    if (fr) {
+      const t = await fr.evaluate(() => { const el = document.querySelector('#v2-lec [data-tucaso]'); if (!el || el.hidden) return null; const c = document.getElementById('v2-lec'); c.scrollTop += el.getBoundingClientRect().top - 150; return el.innerText.replace(/\s+/g, ' '); });
+      console.log('tu caso:', t);
+      await espera(600);
+      await lp.p.screenshot({ path: path.join(CAPTURAS, 'datos-tucaso.png') });
+    }
+    console.log('errores', lp.errores.slice(0, 3));
+    await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
+  }
   if (process.env.LECTURA) {
     const lp = await abrir('Mauro Morón', { caliente: true, ajustar: (db) => {
       db.db.capsulas_pedidas = [{ id: 'cp1', cliente_id: 'c1', capsula_id: 'ent-04-subir-peso', capsula_titulo: 'Cuándo subir el peso', enviada_en: new Date().toISOString(), recordada_en: null, respondio_en: null, retirado_en: null, por_su_cuenta: null }];

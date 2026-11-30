@@ -121,6 +121,8 @@ export const api = {
   resumen:  (name)     => pedir({ accion: 'resumen', name }),
   dash:     (name)     => pedir({ accion: 'dash', name }),
   conteo:   (name)     => pedir({ accion: 'conteo', name }),
+  // Lo que la cápsula usa para mostrar «Tu caso» (peso, pesajes y series).
+  aprendeDatos: (name) => pedir({ accion: 'aprende_datos', name }),
   catalogo: (name)     => pedir({ accion: 'catalogo', name }),
 
   // `crear:false` solo consulta: devuelve la sesión de hoy si ya existe, sin

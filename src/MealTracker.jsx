@@ -3135,6 +3135,31 @@ export default function MealTracker() {
   }, []);
   useEffect(() => { if (!showLearning) { try { window.postMessage({ tipo: 'em-sonando', on: false }, '*'); } catch (e) {} } }, [showLearning]);
 
+  // «TU CASO» EN LAS CÁPSULAS. El centro pide (em-pide-datos) lo que la
+  // cápsula necesita para mostrar el caso del cliente: su peso, sus pesajes y
+  // sus últimas series del ejercicio que más repite. Solo se responde al
+  // centro configurado (mismo origen que learningUrl). 10 min de caché.
+  const datosAprendeRef = useRef(null);
+  useEffect(() => {
+    const alPedir = async (ev) => {
+      const d = ev && ev.data;
+      if (!d || d.tipo !== 'em-pide-datos' || !name || !learningUrl || !ev.source) return;
+      let origen = '';
+      try { origen = new URL(learningUrl, window.location.href).origin; } catch (e) { return; }
+      if (ev.origin !== origen) return;
+      const c = datosAprendeRef.current;
+      let datos = c && c.name === name && Date.now() - c.t < 600000 ? c.datos : null;
+      if (!datos) {
+        try { datos = await apiEntreno.aprendeDatos(name); } catch (e) { datos = null; }
+        if (!datos || !datos.ok) return;
+        datosAprendeRef.current = { name, t: Date.now(), datos };
+      }
+      try { ev.source.postMessage({ tipo: 'em-datos', peso: datos.peso, pesos: datos.pesos, ejercicio: datos.ejercicio }, origen); } catch (e) {}
+    };
+    window.addEventListener('message', alPedir);
+    return () => window.removeEventListener('message', alPedir);
+  }, [name, learningUrl]);
+
   // RECONOCIMIENTO DE APRENDIZAJE. El centro avisa cada pieza vista
   // (em-visto). Cada 3 cápsulas, cada 2 videos, o al completar las cápsulas
   // de la fase, sube la hoja. Lo visto se cuenta aquí (clave por pieza, así
