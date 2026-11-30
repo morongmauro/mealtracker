@@ -609,6 +609,8 @@ function subAprendeDe(go) {
   return 'centro';
 }
 
+// La cápsula que el coach mandó con pregunta abierta (enlace con preg=1).
+const capPregDe = { id: null };
 // La dirección del centro de aprendizaje con quién entra y a qué pantalla va.
 function urlCentro(base, { uid, name, go, goId } = {}) {
   try {
@@ -617,6 +619,7 @@ function urlCentro(base, { uid, name, go, goId } = {}) {
     if (name) u.searchParams.set('mt_name', name);
     if (go) u.searchParams.set('mt_go', go);
     if (goId) u.searchParams.set('mt_id', goId);
+    if (goId && capPregDe.id === goId) u.searchParams.set('mt_preg', '1');
     // Visual nueva: el centro también la muestra (sin depender del nombre).
     if (v2Activa()) u.searchParams.set('mt_v2', '1');
     return u.toString();
@@ -3271,6 +3274,9 @@ export default function MealTracker() {
     try {
       const u = new URL(window.location.href);
       const ir = u.searchParams.get('ir');
+      // Con «preg=1» la cápsula termina con la pregunta abierta del coach.
+      if (ir && ir.indexOf('cap:') === 0 && u.searchParams.get('preg') === '1') capPregDe.id = ir.slice(4);
+      u.searchParams.delete('preg'); u.searchParams.delete('n');
       if (ir) { irPedido.current = ir; u.searchParams.delete('ir'); window.history.replaceState({}, '', u.pathname + (u.search || '') + u.hash); }
     } catch (e) {}
     const alMensaje = (e) => { if (e && e.data && e.data.ir) irPedido.current = String(e.data.ir); };
@@ -3295,6 +3301,13 @@ export default function MealTracker() {
     const ir = irPedido.current;
     if (ir === 'comunidad') { irPedido.current = null; irMasCompacta('comunidad'); }
     else if (ir === 'dash') { irPedido.current = null; irSubV2('dash'); }
+  });
+  // El enlace de una cápsula que manda el coach por WhatsApp («?ir=cap:<id>»):
+  // abre esa cápsula en Aprendizaje (en Android, dentro de la app instalada).
+  useEffect(() => {
+    if (view !== 'main' || !learningUrl) return;
+    const ir = irPedido.current;
+    if (ir && ir.indexOf('cap:') === 0) { irPedido.current = null; setTimeout(() => openLearning(ir), 250); }
   });
   // «Tomar foto de hoy» en el recordatorio de fotos (Hoy, calendario o el
   // aviso al abrir): lleva a Fotos de progreso dentro de Entrenamiento.

@@ -804,6 +804,22 @@ try {
   // alimentación y composición), cada una en su foto. Solo imágenes.
   // LECTURA=1: lo que el coach le pidió leer (Toques › Cápsulas) en la tarjeta
   // de Hoy y en la campanita; luego la lee y el pendiente queda hecho. Solo imágenes.
+  // ENLACE=1: el enlace de una cápsula del coach (?ir=cap:…) abre esa cápsula
+  // en Aprendizaje (Android / app instalada) y, en iPhone fuera de la app,
+  // la pantalla que explica que ya está en Hoy.
+  if (process.env.ENLACE) {
+    const lp = await abrir('Mauro Morón', { caliente: true, url: '/?ir=cap:ent-04-subir-peso&n=Mauro%20Mor%C3%B3n' });
+    await espera(5000);
+    const src = await lp.p.evaluate(() => [...document.querySelectorAll('iframe')].map(f => f.src).join(' | '));
+    console.log('abre la cápsula', /mt_go=capsulas/.test(src) && /mt_id=ent-04-subir-peso/.test(src), src.slice(0, 200));
+    await lp.ctx.close();
+    const io = await abrir('Mauro Morón', { caliente: true, url: '/?ir=cap:ent-04-subir-peso&n=Ana%20P%C3%A9rez', ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+    await espera(2500);
+    console.log('iphone: pantalla', await io.p.locator('[data-abre-en-app]').count(), await io.p.locator('[data-abre-en-app] a').getAttribute('href').catch(() => ''));
+    await io.p.screenshot({ path: path.join(CAPTURAS, 'enlace-iphone.png') });
+    console.log('errores', lp.errores.slice(0, 3), io.errores.slice(0, 3));
+    await io.ctx.close(); await b.close(); await vite.close(); process.exit(0);
+  }
   if (process.env.LECTURA) {
     const lp = await abrir('Mauro Morón', { caliente: true, ajustar: (db) => {
       db.db.capsulas_pedidas = [{ id: 'cp1', cliente_id: 'c1', capsula_id: 'ent-04-subir-peso', capsula_titulo: 'Cuándo subir el peso', enviada_en: new Date().toISOString(), recordada_en: null, respondio_en: null, retirado_en: null, por_su_cuenta: null }];
