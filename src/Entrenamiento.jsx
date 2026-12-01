@@ -966,13 +966,18 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   // respaldo (sonidoDescanso.js). Si la app estaba en segundo plano, al
   // volver se recalcula el tiempo y, si ya pasó, avisa entonces.
   // Un descanso que ya había terminado mientras la app estaba cerrada no
-  // vuelve a pitar al abrir: se ve «A la siguiente» y listo.
+  // vuelve a pitar al abrir. Al llegar a cero la barra se va sola: ya no
+  // queda el aviso «A la siguiente» con su «Cerrar» (confundía a clientes).
   const yaAvisado = useRef(!!(descanso && descanso.fin <= Date.now()));
   useEffect(() => {
     if (!descanso) { yaAvisado.current = false; return; }
-    if (restante <= 0 && !yaAvisado.current) {
-      yaAvisado.current = true;
-      sonarFinDescanso({ yaProgramado: !!(programado.current && programado.current.vivo) });
+    if (restante <= 0) {
+      if (!yaAvisado.current) {
+        yaAvisado.current = true;
+        sonarFinDescanso({ yaProgramado: !!(programado.current && programado.current.vivo) });
+      }
+      // Solo si de verdad ya pasó la hora (no por un `restante` viejo de un descanso anterior).
+      if (Date.now() >= descanso.fin - 100) setDescanso(null);
     }
   }, [restante, descanso]);
 

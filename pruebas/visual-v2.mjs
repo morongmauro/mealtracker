@@ -847,6 +847,23 @@ try {
     console.log('errores', lp.errores.slice(0, 3));
     await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
   }
+  // DESCANSO=1: al acabar el descanso suena y la barra se va sola.
+  if (process.env.DESCANSO) {
+    const n = await abrir('Mauro Morón', { caliente: true });
+    await n.p.getByRole('button', { name: 'Entrenamiento', exact: true }).click(); await espera(1200);
+    await n.p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
+    await espera(1200); await n.p.getByRole('button', { name: 'Entrenarla hoy' }).click().catch(() => {}); await espera(1500);
+    const banca = n.p.locator('[data-ejercicio="Barbell Bench Press"]');
+    await banca.first().waitFor({ timeout: 15000 });
+    await n.p.evaluate(() => { window.__notas = []; const start = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (t) { window.__notas.push({ f: this.frequency.value, t: t - this.context.currentTime }); return start.apply(this, arguments); }; });
+    await banca.getByLabel('Repeticiones serie 1').fill('8');
+    await banca.getByRole('button', { name: 'Marcar serie 1' }).click(); await espera(400);
+    console.log('contando', await n.p.locator('[data-descanso="contando"]').count(), await n.p.locator('[data-descanso]').innerText().catch(() => ''));
+    await n.ctx.clock.setFixedTime(new DateReal(FIJO + 130000)); await espera(1500);
+    console.log('al acabar: barras', await n.p.locator('[data-descanso]').count(), '| texto «A la siguiente»', await n.p.getByText('A la siguiente').count(), '| notas', await n.p.evaluate(() => window.__notas.length));
+    console.log('errores', n.errores.slice(0, 3));
+    await n.ctx.close(); await b.close(); await vite.close(); process.exit(0);
+  }
   if (process.env.LECTURA) {
     const lp = await abrir('Mauro Morón', { caliente: true, ajustar: (db) => {
       db.db.capsulas_pedidas = [{ id: 'cp1', cliente_id: 'c1', capsula_id: 'ent-04-subir-peso', capsula_titulo: 'Cuándo subir el peso', enviada_en: new Date().toISOString(), recordada_en: null, respondio_en: null, retirado_en: null, por_su_cuenta: null }];
@@ -2678,10 +2695,9 @@ try {
   // El reloj salta al final del descanso: suena el pitido y vibra.
   await n.ctx.clock.setFixedTime(new DateReal(FIJO + 130000));
   await espera(900);
-  ok('descanso: al acabar, la barra dice «Listo» y suena el pitido (dos notas) para quien no mira la pantalla', (await n.p.locator('[data-descanso="listo"]').count()) === 1
+  ok('descanso: al acabar suena el pitido (dos notas) y la barra se va sola (sin «A la siguiente»)', (await n.p.locator('[data-descanso]').count()) === 0
     && await n.p.evaluate(() => window.__sonidos >= 1 || window.__notas.filter(x => x.t > 110).length === 8), await n.p.evaluate(() => 'sonidos=' + window.__sonidos));
   await n.ctx.clock.setFixedTime(new DateReal(FIJO));
-  await n.p.locator('[data-descanso]').getByRole('button', { name: 'Cerrar' }).click();
   await espera(300);
   // Si el teléfono cierra la app minimizada, al volver el descanso sigue
   // donde iba (otra serie de la banca: 2 min; vuelve a los 30 s).
