@@ -2163,7 +2163,10 @@ const rangoDe = (txt) => {
   return null;
 };
 async function datosAprende(cliente) {
-  const out = { ok: true, peso: null, pesos: [], ejercicio: null };
+  const out = { ok: true, peso: null, pesos: [], ejercicio: null, sexo: null };
+  // Su sexo (ficha del CRM): elige la versión de algunas portadas.
+  const ficha = await sb(`clientes?select=sexo&id=eq.${cliente.id}&limit=1`).catch(() => null);
+  if (Array.isArray(ficha) && ficha[0] && (ficha[0].sexo === 'F' || ficha[0].sexo === 'M')) out.sexo = ficha[0].sexo;
   const med = await sb(`mediciones_corporales?select=fecha,peso&cliente_id=eq.${cliente.id}&peso=not.is.null&order=fecha.desc&limit=28`).catch(() => []);
   if (Array.isArray(med) && med.length) {
     out.pesos = med.map(m => ({ fecha: String(m.fecha).slice(0, 10), peso: Number(m.peso) })).filter(m => m.peso > 25 && m.peso < 300);

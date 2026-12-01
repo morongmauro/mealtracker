@@ -3154,7 +3154,7 @@ export default function MealTracker() {
         if (!datos || !datos.ok) return;
         datosAprendeRef.current = { name, t: Date.now(), datos };
       }
-      try { ev.source.postMessage({ tipo: 'em-datos', peso: datos.peso, pesos: datos.pesos, ejercicio: datos.ejercicio }, origen); } catch (e) {}
+      try { ev.source.postMessage({ tipo: 'em-datos', peso: datos.peso, pesos: datos.pesos, ejercicio: datos.ejercicio, sexo: datos.sexo || null }, origen); } catch (e) {}
     };
     window.addEventListener('message', alPedir);
     return () => window.removeEventListener('message', alPedir);
