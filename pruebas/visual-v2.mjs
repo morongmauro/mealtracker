@@ -847,6 +847,22 @@ try {
     console.log('errores', lp.errores.slice(0, 3));
     await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
   }
+  // ANCHO=375: en un teléfono angosto, las opciones de Aprendizaje y su ícono caben.
+  if (process.env.ANCHO) {
+    const n = await abrir('Mauro Morón', { ancho: Number(process.env.ANCHO), caliente: true });
+    await n.p.locator('[data-view="dash"]').getByText('Tu semana', { exact: true }).waitFor({ timeout: 25000 }).catch(() => {});
+    await espera(1200);
+    await n.p.getByRole('button', { name: 'Aprendizaje', exact: true }).last().click(); await espera(1500);
+    const r = await n.p.evaluate(() => {
+      const nav = document.querySelector('nav[aria-label="Secciones"]').getBoundingClientRect();
+      const caben = ['Cápsulas', 'Programa', 'Guía', 'Videos'].map(t => { const b = [...document.querySelectorAll('nav[aria-label="Secciones"] button')].find(x => x.textContent.trim() === t); const r = b && b.getBoundingClientRect(); return t + ':' + !!(r && r.left >= nav.left - 0.5 && r.right <= nav.right + 0.5); });
+      const ic = document.querySelector('[data-icono-seccion="aprende"]');
+      const v = [...document.querySelectorAll('nav[aria-label="Secciones"] button')].find(x => x.textContent.trim() === 'Videos'); return { caben, icono: !!(ic && ic.offsetParent), sobra: v ? Math.round(v.getBoundingClientRect().right - nav.right) : null };
+    });
+    console.log(process.env.ANCHO, JSON.stringify(r));
+    await n.p.screenshot({ path: path.join(CAPTURAS, `barra-${process.env.ANCHO}.png`) }).catch(() => {});
+    await n.ctx.close(); await b.close(); await vite.close(); process.exit(0);
+  }
   // CABECERAS=1: el título de la cabecera de cada sección (tamaño y grosor),
   // para que Aprendizaje se vea igual que Dash, Entreno y Comida. Con fotos.
   if (process.env.CABECERAS) {

@@ -281,7 +281,7 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
           return (
             <div key={s.id} ref={grupoRef} className="bv2-grupo" role="group" aria-label={NOMBRE_SECCION[s.id]}
               style={{
-                flex: '0 1 auto', minWidth: 0, display: 'flex', alignItems: 'center', gap: 2,
+                flex: '0 1 auto', minWidth: 0, display: 'flex', alignItems: 'center', gap: muyApretada ? 0 : 2,
                 // El color de la sección, transparente, y un halo suave por
                 // dentro (sin línea de borde): se ve dónde empieza y dónde
                 // termina la sección abierta sin encerrarla.
@@ -291,10 +291,10 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
               }}>
               {/* El ícono de la sección se queda a la vista con sus opciones
                   abiertas: se sabe en qué parte de la app se está. */}
-              {(!sinSubs || comoLasDemas) && !muyApretada && (
+              {(!sinSubs || comoLasDemas) && (
                 <span aria-hidden="true" data-icono-seccion={s.id} style={{
-                  flex: 'none', display: 'grid', placeItems: 'center', width: 22, height: P ? 44 : 38, marginLeft: 3, color: c.ink,
-                }}><Icono size={20} weight="fill" /></span>
+                  flex: 'none', display: 'grid', placeItems: 'center', width: muyApretada ? 18 : 22, height: P ? 44 : 38, marginLeft: muyApretada ? 1 : 3, color: c.ink,
+                }}><Icono size={muyApretada ? 18 : 20} weight="fill" /></span>
               )}
               {subs.map(o => {
                 const activo = o.id === sub || sinSubs;
@@ -307,7 +307,7 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
                     style={{
                       flex: 'none', height: P ? 44 : 38, borderRadius: 999, border: 'none', cursor: 'pointer',
                       padding: nombres && nombres.relleno[s.id] && !sinSubs ? `0 ${nombres.relleno[s.id]}px`
-                        : SubIcono && !o.label ? '0 9px' : SubIcono ? '0 12px 0 10px' : muyApretada ? '0 6px' : apretada ? '0 7px' : '0 9px',
+                        : SubIcono && !o.label ? '0 9px' : SubIcono ? '0 12px 0 10px' : muyApretada ? '0 5px' : apretada ? '0 7px' : '0 9px',
                       // La activa es una pastilla de cristal blanco con la letra
                       // en el color de la sección: se distingue sin gritar.
                       background: activo ? 'rgba(255,255,255,0.92)' : 'transparent',
