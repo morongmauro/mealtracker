@@ -11,6 +11,7 @@
 // los pilares, el trayecto y las preguntas se marca en el centro con las
 // mismas claves que usaba el onboarding (programa, journey, faq).
 // ─────────────────────────────────────────────────────────────────────────
+import { BarraBusca } from './BuscaFiltro.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Barbell, ForkKnife, ChartLineUp, ChatsCircle, CaretDown, Compass, ArrowRight, Info, MagnifyingGlass, SlidersHorizontal, X } from '@phosphor-icons/react';
@@ -42,7 +43,7 @@ const FASES = [
     haces: 'Participas en la entrevista inicial y compartes tu contexto: trabajo, horarios, hábitos y lo que quieres lograr. Alineamos expectativas y definimos objetivos según tu realidad.',
     resultado: 'Sabes dónde estás y hacia dónde vas.' },
   { n: '01', nombre: 'Arranque', titulo: 'Activación', idea: 'Entras a la app y entiendes cómo está organizado todo.',
-    haces: 'Recibes tu acceso, entras a la app y haces el recorrido guiado. Lees «Sobre el programa» para entender cómo funciona tu proceso.',
+    haces: 'Recibes tu acceso, entras a la app y haces el recorrido guiado. Lees «Acerca del programa» para entender cómo funciona tu proceso.',
     resultado: 'Claridad para empezar. No improvisas.' },
   { n: '02', nombre: 'Comprensión', titulo: 'Aprendizaje', idea: 'Comprendes la lógica del método.',
     haces: 'Registras tu punto de partida (fotos y composición corporal). Revisas la estructura de tus rutinas y los videos de cada ejercicio para entender postura y ejecución. Conoces tu meta del día, el registro de comidas y las recetas.',
@@ -133,26 +134,13 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, arriba }) {
     <div ref={raiz} data-acerca-programa style={{ maxWidth: 560, margin: '0 auto', padding: '0 20px', paddingTop: arriba, paddingBottom: 'calc(110px + env(safe-area-inset-bottom, 0px))' }}>
       {/* Sin curva, como Videos: la cabecera curva es de Lecturas. */}
       <CabeceraHoy tema="aprende" fondo={false} tituloComoSeccion voz={{
-        etiqueta: 'Sobre el programa', a: 'Tu progreso,', b: 'con método.',
+        etiqueta: 'Acerca del programa', a: 'Tu progreso,', b: 'con método.', tag: 'Indispensable',
         sub: 'Cómo funciona tu proceso: qué hacemos, en qué orden y qué te toca a ti.',
       }} />
 
       {/* Buscador y filtros (antes, una fila de botoncitos para saltar a cada parte). */}
-      <div data-busca-programa style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 6px' }}>
-        <label style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, height: 44, padding: '0 14px', borderRadius: 999, background: '#FFFFFF', boxShadow: SOMBRA, color: TEXT_LIGHT }}>
-          <MagnifyingGlass size={18} />
-          <input type="text" inputMode="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar en el programa" aria-label="Buscar en el programa" enterKeyHint="search"
-            style={{ flex: 1, minWidth: 0, border: 0, outline: 'none', background: 'transparent', fontFamily: 'inherit', fontSize: 16, color: TEXT }} />
-          {busca && <button onClick={() => setBusca('')} aria-label="Borrar búsqueda" style={{ border: 0, background: 'rgba(118,118,128,.18)', borderRadius: 99, width: 22, height: 22, display: 'grid', placeItems: 'center', cursor: 'pointer', padding: 0 }}><X size={12} /></button>}
-        </label>
-        <button data-filtros-programa onClick={() => setHojaFiltros(true)} aria-label={filtro !== 'Todas' ? 'Filtros (1 activo)' : 'Filtros'} style={{
-          position: 'relative', flex: 'none', width: 46, height: 46, borderRadius: '50%', border: `1.5px solid ${filtro !== 'Todas' ? N.base : '#DDD6CA'}`, background: '#fff',
-          color: filtro !== 'Todas' ? N.ink : TEXT, display: 'grid', placeItems: 'center', cursor: 'pointer', boxShadow: '0 2px 6px rgba(20,20,30,.06)',
-        }}>
-          <SlidersHorizontal size={22} />
-          {filtro !== 'Todas' && <i style={{ position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 99, background: N.base, color: '#fff', fontStyle: 'normal', fontSize: 11, fontWeight: 800, display: 'grid', placeItems: 'center' }}>1</i>}
-        </button>
-      </div>
+      <BarraBusca data-busca-programa valor={busca} alCambiar={setBusca} placeholder="Buscar en el programa" nFiltros={filtro !== 'Todas' ? 1 : 0}
+        alFiltros={() => setHojaFiltros(true)} acento={N.base} estilo={{ margin: '4px 0 6px' }} />
       {q && (
         <div data-resultados-programa style={{ ...tarjeta, marginTop: 8 }}>
           {!halladas.length && !partesHalladas.length && <div style={{ fontSize: 15, color: TEXT_MUTED }}>Nada con «{busca.trim()}».</div>}

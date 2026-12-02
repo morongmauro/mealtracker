@@ -1,4 +1,5 @@
 import CabeceraHoy from './CabeceraHoy.jsx';
+import { BarraBusca } from './BuscaFiltro.jsx';
 import React, { useState, useMemo, useRef, useEffect, startTransition } from 'react';
 import { usoReceta } from './usoApp.js';
 import { createPortal } from 'react-dom';
@@ -2115,11 +2116,12 @@ function SlotPicker({ slot, g, opts, onElegir, onCerrar }) {
         </button>
       </div>
       <div className="px-4 pb-2">
+        {nueva ? <BarraBusca valor={q} alCambiar={setQ} placeholder="Buscar receta o ingrediente" /> : (
         <div className="flex items-center gap-2 rounded-2xl px-3.5 py-2.5" style={plainCard}>
           <Search size={16} style={{ color: TEXT_LIGHT, flexShrink: 0 }} />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar receta o ingrediente…"
             className="flex-1 bg-transparent outline-none text-[14px]" style={{ color: TEXT }} />
-        </div>
+        </div>)}
       </div>
       <div className="flex-1 overflow-y-auto px-4 space-y-2" style={{ paddingBottom: 'calc(110px + env(safe-area-inset-bottom, 0px))' }}>
         {lista.map(({ r, sc }) => (
@@ -3485,25 +3487,18 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
         {/* Buscador. En la visual nueva lleva al lado el ícono de filtros
             («Búsqueda avanzada»): antes eran dos botones grandes, una raya y
             un segundo título «Recetas» antes de la primera receta. */}
-        <div data-recetario-botones={v2 ? '' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        {v2 && (
+          <BarraBusca data-recetario-botones="" valor={query} alCambiar={setQuery} placeholder="Buscar receta o ingrediente"
+            nFiltros={(filterSlot !== 'todas' ? 1 : 0) + (sort !== 'reco' ? 1 : 0) + (veg ? 1 : 0)} acento="#46965A"
+            alFiltros={() => { haptic(8); setAvanzada(true); }} />
+        )}
+        {!v2 && <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div className="flex items-center gap-2 rounded-2xl px-3.5 py-2.5" style={v2 ? { background: '#FFFFFF', boxShadow: SOMBRA_V2, flex: 1, minWidth: 0 } : { ...plainCard, flex: 1, minWidth: 0 }}>
             <Search size={16} style={{ color: TEXT_LIGHT, flexShrink: 0 }} />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar receta o ingrediente…" className="flex-1 bg-transparent outline-none text-[14px]" style={{ color: TEXT, minWidth: 0 }} />
             {query && <button onClick={() => setQuery('')} className="p-0.5 rounded-full active:scale-90"><X size={15} style={{ color: TEXT_LIGHT }} /></button>}
           </div>
-          {v2 && (() => {
-            const activa = filterSlot !== 'todas' || sort !== 'reco' || !!veg;
-            return (
-              <button data-filtros-recetas={activa ? 'activa' : 'no'} aria-label={activa ? 'Búsqueda avanzada · activa' : 'Búsqueda avanzada'}
-                onClick={() => { haptic(8); setAvanzada(true); }}
-                style={{ position: 'relative', width: 44, height: 44, flex: 'none', borderRadius: 999, border: 'none', display: 'grid', placeItems: 'center',
-                  background: '#FFFFFF', boxShadow: SOMBRA_V2, color: ACCENT_DARK, cursor: 'pointer' }}>
-                <SlidersHorizontal size={19} />
-                {activa && <span style={{ position: 'absolute', top: 9, right: 9, width: 8, height: 8, borderRadius: 999, background: AMARILLO }} />}
-              </button>
-            );
-          })()}
-        </div>
+        </div>}
 
         {/* El toggle de modo se eliminó: todas las recetas vienen ajustadas
             a su comida dentro de la meta, y "adaptar a lo que me queda hoy"

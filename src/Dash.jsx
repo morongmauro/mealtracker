@@ -799,7 +799,7 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
 
 // ── Aprendizaje ───────────────────────────────────────────────────────────
 // Lo próximo que le toca del centro (la misma lista de Aprende › Hoy).
-const TIPO_PIEZA = { hub: 'Sobre el programa', guia: 'Guía de alimentación', capsula: 'Cápsula', podcast: 'Video' };
+const TIPO_PIEZA = { hub: 'Acerca del programa', guia: 'Guía de alimentación', capsula: 'Cápsula', podcast: 'Video' };
 function LoProximo({ aprende, alAbrir, arriba = false }) {
   const r = alAbrir && aprende ? recomendarAprendizaje(aprende, 1)[0] : null;
   if (!r) return null;
@@ -1568,7 +1568,7 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
   // Sobre el programa (para quien empieza).
   const hub = bloque('hub');
   const programaVisto = (hub && hub.piezas.some(p => p.id === 'programa' && p.vista)) || marcadaLocal(name, 'hub', 'programa');
-  if (aprende !== undefined && !programaVisto) items.push({ id: 'programa', texto: 'Lee «Sobre el programa»: cómo funciona tu proceso', ir: alPrograma, Icono: BookOpenText, color: '#C95F17' });
+  if (aprende !== undefined && !programaVisto) items.push({ id: 'programa', texto: 'Lee «Acerca del programa»: cómo funciona tu proceso', ir: alPrograma, Icono: BookOpenText, color: '#C95F17' });
   // Fin de ciclo y la medición del mes: van en HOY (antes quedaban en «Ver
   // todo» y la del mes se podía tachar sin hacerla). Se quedan hasta que
   // registre su medición; no se pueden descartar con el circulito.

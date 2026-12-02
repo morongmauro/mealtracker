@@ -890,7 +890,7 @@ try {
     await fr().evaluate(() => window.podFiltros && window.podFiltros()); await espera(700); await foto2('videos-hoja');
     await fr().evaluate(() => { const l = document.querySelector('.v2-fil-listo'); if (l) l.click(); });
     await q.getByRole('button', { name: 'Acerca del programa' }).last().click(); await espera(1800); await foto2('programa');
-    await q.locator('[data-filtros-programa]').click(); await espera(600); await foto2('programa-hoja');
+    await q.locator('[data-busca-programa] [data-boton-filtros]').click(); await espera(600); await foto2('programa-hoja');
     await q.getByRole('button', { name: 'Listo' }).last().click(); await espera(300);
     await q.locator('[data-busca-programa] input').fill('cuanto'); await espera(500); await foto2('programa-busca');
     console.log('errores', lp.errores.slice(0, 3));
@@ -940,6 +940,42 @@ try {
     await q.screenshot({ path: path.join(CAPTURAS, 'nav-videos.png') });
     await q.getByRole('button', { name: 'Acerca del programa' }).last().click().catch(() => console.log('sin Programa')); await espera(1800); await medir('programa');
     await q.screenshot({ path: path.join(CAPTURAS, 'nav-programa.png') });
+    console.log('errores', lp.errores.slice(0, 3));
+    await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
+  }
+  // NUEVO=1: capturas de Aprendizaje (orden de la barra, pastillas
+  // Indispensable/Sugerido, guía compacta), Galería y Recetas (buscador y
+  // filtros como en todas las secciones). Con la vista de todos.
+  if (process.env.NUEVO) {
+    const SHOT = process.env.SHOT_DIR || CAPTURAS;
+    const CENTRO = process.env.CENTRO_DIR || path.join(import.meta.dirname, '..', '..', 'centrorecursosentrenametodo');
+    const lp = await abrir('Mauro Morón', { caliente: true, instalada: true, extra: { 'mt:pruebaTodos': null }, ajustar: (db) => { db.db.clientes[0].sexo = 'M'; } });
+    await lp.p.route('https://centro.test/**', r => {
+      const u = new URL(r.request().url());
+      const f = path.join(CENTRO, u.pathname === '/' ? 'index.html.html' : decodeURIComponent(u.pathname));
+      if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
+      const tipo = /\.html?$/.test(f) ? 'text/html' : /\.js$/.test(f) ? 'application/javascript' : /\.css$/.test(f) ? 'text/css' : /\.jpe?g$/.test(f) ? 'image/jpeg' : /\.png$/.test(f) ? 'image/png' : 'application/octet-stream';
+      return r.fulfill({ status: 200, contentType: tipo, body: fs.readFileSync(f) });
+    });
+    const q = lp.p;
+    await espera(3500);
+    await q.evaluate(() => { document.body.classList.add('app-ready'); document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove()); });
+    const tomar = (n) => q.screenshot({ path: path.join(SHOT, n + '.png') });
+    await q.getByRole('button', { name: 'Aprendizaje', exact: true }).last().click().catch(() => console.log('sin Aprendizaje')); await espera(6000);
+    const fr = () => q.frames().find(f => f.url().startsWith('https://centro.test'));
+    console.log('barra:', JSON.stringify(await q.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.getBoundingClientRect().top > 740).map(b => (b.innerText || b.getAttribute('aria-label') || '').trim()).filter(Boolean))));
+    await tomar('n1-capsulas');
+    await q.getByRole('button', { name: 'Videos', exact: true }).last().click().catch(() => console.log('sin Videos')); await espera(2500); await tomar('n2-videos');
+    console.log('recomendado semana:', await fr()?.locator('[data-recomendado-semana]').count());
+    await q.getByRole('button', { name: 'Guía de alimentación', exact: true }).last().click().catch(() => console.log('sin Guía')); await espera(3000); await tomar('n3-guia');
+    await q.getByRole('button', { name: 'Acerca del programa' }).last().click().catch(() => console.log('sin Programa')); await espera(2000); await tomar('n4-programa');
+    await q.getByRole('button', { name: 'Entrenamiento', exact: true }).last().click().catch(() => {}); await espera(1500);
+    await q.getByRole('button', { name: 'Galería', exact: true }).last().click().catch(() => console.log('sin Galería')); await espera(3000); await tomar('n5-galeria');
+    await q.locator('[data-buscador-galeria] [data-boton-filtros]').click().catch(() => console.log('sin filtros galería')); await espera(700); await tomar('n6-galeria-filtros');
+    const g = q.locator('[data-grupo-filtro="Tipo"] button').nth(1); if (await g.count()) { await g.click(); await espera(300); }
+    await q.getByRole('button', { name: 'Listo' }).click().catch(() => {}); await espera(600); await tomar('n7-galeria-filtrada');
+    await q.getByRole('button', { name: 'Alimentación', exact: true }).last().click().catch(() => {}); await espera(1500);
+    await q.getByRole('button', { name: 'Recetas', exact: true }).last().click().catch(() => console.log('sin Recetas')); await espera(2500); await tomar('n8-recetas');
     console.log('errores', lp.errores.slice(0, 3));
     await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
   }
@@ -2407,7 +2443,7 @@ try {
     && (await p.locator('[data-sub]').count()) === 0);
   ok('recetario: la meta va en una línea, sin tarjeta', await p.locator('[data-meta-v2]').evaluate(el => getComputedStyle(el).boxShadow === 'none'));
   ok('recetario: filtros como ícono junto al buscador y «Organizar mi semana» como ficha',
-    (await p.locator('[data-filtros-recetas]').count()) === 1 && (await p.locator('[data-organizar-semana]').count()) === 1);
+    (await p.locator('[data-recetario-botones] [data-boton-filtros]').count()) === 1 && (await p.locator('[data-organizar-semana]').count()) === 1);
   ok('recetario: sin la foto de portada', (await p.locator('img[src*="recetario-hero"]').count()) === 0);
   ok('recetario: las recetas se ven de una', (await p.getByText('Wrap crujiente de atún').count()) >= 1);
   // El detalle de una receta, con la visual de la app
@@ -3595,7 +3631,7 @@ try {
     ok('tarjeta de hoy: ya no hay fila de fichas que se corta y se desliza', (await p.locator('[data-chips-hoy]').count()) === 0);
     await p.getByRole('button', { name: /Entreno|Entrenamiento/ }).first().click(); await espera(1200);
     await p.getByRole('button', { name: 'Galería', exact: true }).click().catch(() => {}); await espera(1500);
-    ok('lote 26: los filtros de la galería también se desvanecen en el borde', await p.evaluate(() => { const f = document.querySelector('[data-filtros-galeria]'); return !!f && /linear-gradient/.test(getComputedStyle(f).maskImage || getComputedStyle(f).webkitMaskImage || ''); }));
+    ok('galería: buscador y botón de filtros como en todas las secciones', await p.locator('[data-buscador-galeria] [data-boton-filtros]').count() === 1);
     await p.getByRole('button', { name: 'Alimentación', exact: true }).click(); await espera(900);
     await p.getByRole('button', { name: 'Calendario', exact: true }).click().catch(() => {}); await espera(1500);
     ok('lote 26: la leyenda del calendario de comidas deja aire abajo para la barra', await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('[data-leyenda-comida]')).paddingBottom) >= 80));
@@ -3627,7 +3663,7 @@ try {
     await l.ctx.setOffline(true); await espera(400);
     ok('lote 26: sin red aparece la pastilla «Sin conexión»', await p.locator('[data-sin-red]').isVisible());
     await p.getByRole('button', { name: 'Galería', exact: true }).click().catch(() => {}); await espera(1500);
-    ok('lote 26: sin red, la galería muestra lo último guardado', await p.getByText(/No pude cargar|Sin conexión\. Revisa/).count() === 0 && await p.locator('[data-filtros-galeria]').count() === 1);
+    ok('lote 26: sin red, la galería muestra lo último guardado', await p.getByText(/No pude cargar|Sin conexión\. Revisa/).count() === 0 && await p.locator('[data-buscador-galeria]').count() === 1);
     await p.getByRole('button', { name: 'Hoy', exact: true }).click().catch(() => {}); await espera(1200);
     ok('lote 26: sin red, la semana de entreno sigue a la vista', await p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).count() >= 1);
     await p.getByRole('button', { name: 'Dash', exact: true }).click().catch(() => {}); await espera(1500);

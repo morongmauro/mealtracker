@@ -19,6 +19,7 @@ import { FAMILIAS, familiaDe, etiquetaDe } from './familias.js';
 import EntrenoFicha from './EntrenoFicha.jsx';
 import { nombresEj } from './v2.js';
 import { MagnifyingGlass } from '@phosphor-icons/react';
+import { BarraBusca, HojaFiltros } from './BuscaFiltro.jsx';
 import { Titulo, Cargando, Fallo, Vacio,
          SURFACE, SURFACE_2, BORDER, TEXT, TEXT_MUTED, TEXT_LIGHT, SHADOW_CARD } from './entrenoUI.jsx';
 
@@ -181,6 +182,10 @@ export default function Galeria({ nombre }) {
   const [filtro, setFiltro] = useState('todas');
   const [busca, setBusca] = useState('');
   const [abierto, setAbierto] = useState(null);
+  // Búsqueda avanzada: además de la rutina, el tipo y el músculo.
+  const [tipo, setTipo] = useState('');
+  const [musculo, setMusculo] = useState('');
+  const [hojaFiltros, setHojaFiltros] = useState(false);
 
   const cargar = async () => {
     setError(null);
@@ -199,7 +204,15 @@ export default function Galeria({ nombre }) {
 
   const v2 = v2Activa();
   const todos = useMemo(() => (rutinas ? armarGaleria(rutinas) : []), [rutinas]);
-  const porRutina = filtro === 'todas' ? todos : todos.filter(x => x.rutinas.includes(filtro));
+  const porRutina = (filtro === 'todas' ? todos : todos.filter(x => x.rutinas.includes(filtro)))
+    .filter(x => !tipo || familiaDe(x.item.ejercicio) === tipo)
+    .filter(x => !musculo || (x.item.ejercicio.musculos_primarios || []).includes(musculo));
+  // Los tipos y músculos que hay en su plan (solo esos se ofrecen).
+  const tiposHay = ['movilidad', 'fuerza', 'potencia', 'agilidad', 'resistencia'].filter(f => todos.some(x => familiaDe(x.item.ejercicio) === f));
+  const musculosHay = [...new Set(todos.flatMap(x => x.item.ejercicio.musculos_primarios || []))].filter(m => MUSCULO_POR_SLUG[m])
+    .sort((a, b) => (MUSCULO_POR_SLUG[a].corto || a).localeCompare(MUSCULO_POR_SLUG[b].corto || b));
+  const nFiltros = (filtro !== 'todas' ? 1 : 0) + (tipo ? 1 : 0) + (musculo ? 1 : 0);
+  const textoFiltros = [filtro !== 'todas' ? (rutinas || []).find(r => r.id === filtro)?.nombre : null, tipo ? FAMILIAS[tipo].texto : null, musculo ? MUSCULO_POR_SLUG[musculo]?.corto : null].filter(Boolean);
   // Buscador: por el nombre en inglés o en español, sin tildes ni mayúsculas.
   const llano = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const q = llano(busca).trim();
@@ -233,18 +246,30 @@ export default function Galeria({ nombre }) {
         {todos.length} ejercicio{todos.length === 1 ? '' : 's'} de tu plan{v2 ? '' : ' · toca uno para ver su video y lo que trabaja'}
       </div>
 
+      {/* Buscador y filtros como en todas las secciones: la píldora gris y,
+          al lado, el botón de filtros (rutina, tipo y músculo). */}
       {v2 && (
-        <label data-buscador-galeria style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, padding: '0 14px', height: 42, borderRadius: 999, background: 'rgba(118,118,128,0.12)' }}>
-          <MagnifyingGlass size={17} color={TEXT_MUTED} aria-hidden="true" />
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} type="text" inputMode="search" placeholder="Buscar ejercicio" aria-label="Buscar ejercicio" enterKeyHint="search"
-            style={{ flex: 1, minWidth: 0, border: 'none', background: 'transparent', fontFamily: 'inherit', fontSize: 16, color: TEXT, outline: 'none' }} />
-          {busca && <button onClick={() => setBusca('')} aria-label="Borrar búsqueda" style={{ border: 'none', background: 'rgba(118,118,128,0.24)', color: TEXT, width: 22, height: 22, borderRadius: 99, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}>✕</button>}
-        </label>
+        <BarraBusca data-buscador-galeria valor={busca} alCambiar={setBusca} placeholder="Buscar ejercicio" nFiltros={nFiltros}
+          alFiltros={() => setHojaFiltros(true)} acento="#3C7BD6" estilo={{ marginTop: 12 }} />
       )}
-      {v2 && q && !visibles.length && (
-        <div data-busqueda-vacia style={{ marginTop: 18, fontSize: 15, color: TEXT_MUTED }}>Nada con «{busca.trim()}» en tu plan.</div>
+      {v2 && textoFiltros.length > 0 && (
+        <div data-filtro-activo style={{ margin: '10px 2px 0', fontSize: 14, color: TEXT_MUTED }}>Filtrando: <b style={{ color: TEXT }}>{textoFiltros.join(' · ')}</b>{' '}
+          <button onClick={() => { setFiltro('todas'); setTipo(''); setMusculo(''); }} style={{ border: 0, background: 'none', padding: '0 0 0 6px', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: '#2F6CC4', textDecoration: 'underline', cursor: 'pointer' }}>Quitar</button>
+        </div>
       )}
-      {rutinas.length > 1 && (
+      {v2 && (q || nFiltros > 0) && !visibles.length && (
+        <div data-busqueda-vacia style={{ marginTop: 18, fontSize: 15, color: TEXT_MUTED }}>{q ? `Nada con «${busca.trim()}» en tu plan.` : 'Ningún ejercicio con esos filtros.'}</div>
+      )}
+      {v2 && (
+        <HojaFiltros abierta={hojaFiltros} titulo="Filtrar ejercicios" acento="#3C7BD6" alCerrar={() => setHojaFiltros(false)}
+          alLimpiar={() => { setFiltro('todas'); setTipo(''); setMusculo(''); }}
+          grupos={[
+            ...(rutinas.length > 1 ? [{ titulo: 'Rutina', valor: filtro, ops: [['todas', 'Todas'], ...rutinas.map(r => [r.id, r.nombre])], alElegir: setFiltro }] : []),
+            ...(tiposHay.length > 1 ? [{ titulo: 'Tipo', valor: tipo, ops: [['', 'Todos'], ...tiposHay.map(f => [f, FAMILIAS[f].texto])], alElegir: setTipo }] : []),
+            ...(musculosHay.length > 1 ? [{ titulo: 'Músculo', valor: musculo, ops: [['', 'Todos'], ...musculosHay.map(m => [m, MUSCULO_POR_SLUG[m].corto || m])], alElegir: setMusculo }] : []),
+          ]} />
+      )}
+      {!v2 && rutinas.length > 1 && (
         <div data-filtros-galeria style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '14px -20px 2px', padding: '0 20px 4px', scrollbarWidth: 'none', ...(lote25() ? DESVANECIDO_BORDE : {}) }}>
           {[{ id: 'todas', nombre: 'Todas' }, ...rutinas].map(r => {
             const activo = filtro === r.id;

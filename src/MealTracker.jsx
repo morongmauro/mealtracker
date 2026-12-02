@@ -5929,11 +5929,11 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
       { id: 'calendario', label: '', icono: CalendarV2, aria: 'Calendario' },
     ] },
     ...(learningUrl ? [{ id: 'aprende', subs: [
-      // Una sola barra, por prioridad: Cápsulas (lo esencial, abre aquí),
-      // Programa (cómo funciona el proceso) y, para profundizar cuando haya
-      // tiempo, la Guía y los Videos. El centro no repite un selector arriba.
-      { id: 'capsulas', label: 'Cápsulas' }, { id: 'programa', label: 'Programa', aria: 'Sobre el programa' },
-      { id: 'guia', label: 'Guía', aria: 'Guía de alimentación' }, { id: 'videos', label: 'Videos' },
+      // Una sola barra: Cápsulas (indispensable, abre aquí), Videos y la
+      // Guía (sugeridos, para profundizar) y Programa (cómo funciona el
+      // proceso). El centro no repite un selector arriba.
+      { id: 'capsulas', label: 'Cápsulas' }, { id: 'videos', label: 'Videos' },
+      { id: 'guia', label: 'Guía', aria: 'Guía de alimentación' }, { id: 'programa', label: 'Programa', aria: 'Acerca del programa' },
     ] }] : []),
   ];
   const irSubV2 = (sec, op) => {

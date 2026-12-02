@@ -110,7 +110,7 @@ export const BLOQUES = [
   // `cuenta`: entra en el número de «Material visto»: solo las cápsulas (lo
   // esencial, finito). La guía y los videos son para profundizar, y «Sobre el
   // programa» es el onboarding: se ven aparte y no pesan en el número.
-  { k: 'hub', titulo: 'Sobre el programa', bajada: 'El método, tu trayecto y la app', fuentes: ['hub'], prefijo: /^$/,
+  { k: 'hub', titulo: 'Acerca del programa', bajada: 'El método, tu trayecto y la app', fuentes: ['hub'], prefijo: /^$/,
     catalogo: HUB.map(([id, title]) => ({ id, title })) },
   { k: 'guia', titulo: 'Guía de alimentación', bajada: 'Los capítulos de la guía', fuentes: ['guia', 'ga'], prefijo: /^$/, catalogo: GUIA },
   { k: 'capsula', cuenta: true, titulo: 'Cápsulas', bajada: 'Láminas cortas de entrenamiento, nutrición y bienestar', fuentes: ['capsula'], prefijo: /^cap:/, catalogo: CAPSULAS },

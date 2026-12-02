@@ -78,7 +78,7 @@ export default function Configuracion({ name, arriba = 0, alRecorrido, alProgram
     ...(cicloPrueba() ? [{ id: 'ciclo', Icono: Drop, titulo: 'Mi ciclo', detalle: ciclo.activo ? 'Activado · registra cómo te sientes cada día' : 'Registra tu período, tu energía y tus molestias', alTocar: () => setCicloAbierto(true) }] : []),
     { id: 'respira', Icono: Wind, titulo: 'Respira', detalle: 'Uno, tres o cinco minutos para bajar pulsaciones', alTocar: () => setRespira(true) },
     { id: 'recorrido', Icono: Compass, titulo: 'Recorrido de la app', detalle: 'Qué hay en cada sección', alTocar: alRecorrido },
-    { id: 'programa', Icono: BookOpenText, titulo: 'Sobre el programa', detalle: 'El método, tu trayecto y las dudas', alTocar: alPrograma },
+    { id: 'programa', Icono: BookOpenText, titulo: 'Acerca del programa', detalle: 'El método, tu trayecto y las dudas', alTocar: alPrograma },
     ...(whatsapp ? [{ id: 'coach', Icono: WhatsappLogo, titulo: 'Hablar con tu coach', detalle: 'Por WhatsApp', href: whatsapp }] : []),
     ...(urlCRM() ? [{ id: 'crm', Icono: SquaresFour, titulo: 'Vista coach (CRM)', detalle: 'Volver al CRM', href: `${urlCRM()}/?ver=hoy` }] : []),
   ];
