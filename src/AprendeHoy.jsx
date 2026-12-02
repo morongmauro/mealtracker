@@ -38,9 +38,11 @@ export default function AprendeHoy({ nombre, alAbrir, arriba }) {
   return (
     <div data-aprende-hoy style={{ maxWidth: 560, margin: '0 auto', padding: '0 20px', paddingTop: arriba, paddingBottom: 'calc(104px + env(safe-area-inset-bottom, 0px))' }}>
       <CabeceraHoy tema="aprende" voz={vozAprende({ hoy: hoyIso(), avance, quedan: recs.length })} arriba={arriba}
-        aro={{ ...(conAro ? { frac: avance.pct / 100, centro: `${avance.pct}%` } : { frac: 0, centro: '—' }), pie: 'Material visto', alTocar: () => setExplicarAro(true) }} />
+        // Lo visto del total del programa (no de la semana), como «3/58»: con
+        // pocas piezas vistas el % redondeaba a 0 y parecía que no contaba.
+        aro={{ ...(conAro ? { frac: avance.total ? avance.vistas / avance.total : 0, centro: `${avance.vistas}/${avance.total}` } : { frac: 0, centro: '—' }), pie: 'Material visto', alTocar: () => setExplicarAro(true) }} />
       {explicarAro && (
-        <ExplicacionAro titulo="Tu aprendizaje" grande={conAro ? `${avance.pct}%` : '—'} alCerrar={() => setExplicarAro(false)}
+        <ExplicacionAro titulo="Tu aprendizaje" grande={conAro ? `${avance.vistas}/${avance.total}` : '—'} alCerrar={() => setExplicarAro(false)}
           que={conAro ? `del material visto: ${avance.vistas} de ${avance.total} piezas` : 'todavía no tengo tu avance'}
           partes={conAro ? (avance.bloques || []).map(b => ({ nombre: b.titulo || b.k, valor: `${b.vistas}/${b.total}` })) : []}
           nota="Es de todo el programa, no de la semana: cada cápsula, lectura, video o podcast que abres suma una pieza." />

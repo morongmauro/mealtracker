@@ -84,7 +84,7 @@ caso('comida: según lo registrado y la hora', () => {
 
 caso('aprendizaje', () => {
   igual(vozAprende({ hoy: MAR, avance: { pct: 0, vistas: 0, total: 40 } }).a, 'Empieza por lo básico.', 'nada visto');
-  igual(vozAprende({ hoy: MAR, avance: { pct: 35, vistas: 14, total: 40 } }).a, 'Llevas el 35 %.', 'a medias');
+  igual(vozAprende({ hoy: MAR, avance: { pct: 35, vistas: 14, total: 40 } }).a, 'Llevas 14 de 40.', 'a medias');
   igual(vozAprende({ hoy: MAR, avance: { pct: 100, vistas: 40, total: 40 } }).a, 'Ya viste todo.', 'todo');
   igual(vozAprende({ hoy: MAR, avance: undefined }).a, 'Tu aprendizaje.', 'cargando');
 });

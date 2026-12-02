@@ -185,7 +185,7 @@ export function vozAprende({ hoy, avance, quedan = 0 }) {
     return { etiqueta, a: 'Ya viste todo.', b: 'Lo nuevo aparece aquí primero.' };
   }
   if (!avance.vistas) return { etiqueta, a: 'Empieza por lo básico.', b: 'Diez minutos hoy te ahorran meses.' };
-  return { etiqueta, a: `Llevas el ${avance.pct} %.`, b: delDia(APRENDER, hoy, 4) };
+  return { etiqueta, a: `Llevas ${avance.vistas} de ${avance.total}.`, b: delDia(APRENDER, hoy, 4) };
 }
 
 // ── DASH ──────────────────────────────────────────────────────────────────
