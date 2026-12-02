@@ -582,14 +582,15 @@
           var u = new URL(location.href), ir = u.searchParams.get('ir') || '';
           var ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
           var instalada = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-          if (!ios || instalada || ir.indexOf('cap:') !== 0) return;
-          var id = ir.slice(4).replace(/[^a-z0-9-]/g, ''), n = u.searchParams.get('n') || '', preg = u.searchParams.get('preg') === '1';
-          var leer = 'https://centrorecursosentrenametodo.vercel.app/?mt_v2=1&mt_go=capsulas&mt_id=' + encodeURIComponent(id) + (n ? '&mt_name=' + encodeURIComponent(n) : '') + (preg ? '&mt_preg=1' : '');
+          var guia = ir.indexOf('guia:') === 0;
+          if (!ios || instalada || (ir.indexOf('cap:') !== 0 && !guia)) return;
+          var id = ir.slice(guia ? 5 : 4).replace(/[^a-z0-9-]/g, ''), n = u.searchParams.get('n') || '', preg = u.searchParams.get('preg') === '1';
+          var leer = 'https://centrorecursosentrenametodo.vercel.app/?mt_v2=1&mt_go=' + (guia ? 'guia' : 'capsulas') + '&mt_id=' + encodeURIComponent(id) + (n ? '&mt_name=' + encodeURIComponent(n) : '') + (preg ? '&mt_preg=1' : '');
           var d = document.createElement('div');
           d.setAttribute('data-abre-en-app', '');
           d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#F7F6F2;display:flex;flex-direction:column;justify-content:center;padding:28px 24px calc(28px + env(safe-area-inset-bottom,0px));font-family:Figtree,-apple-system,system-ui,sans-serif;color:#1F1F1F';
           d.innerHTML = '<img src="/icon-192.png?v=4" alt="" style="width:76px;height:76px;border-radius:20px;box-shadow:0 10px 24px -12px rgba(0,0,0,.35)">'
-            + '<h1 style="margin:22px 0 0;font-size:30px;line-height:1.08;font-weight:900;letter-spacing:-.03em">Tu cápsula ya está en tu app</h1>'
+            + '<h1 style="margin:22px 0 0;font-size:30px;line-height:1.08;font-weight:900;letter-spacing:-.03em">' + (guia ? 'Tu lectura ya está en tu app' : 'Tu cápsula ya está en tu app') + '</h1>'
             + '<p style="margin:12px 0 0;font-size:17px;line-height:1.45;color:#4A4A4A">Abre <b>EntrenaMétodo</b> desde la pantalla de inicio de tu iPhone. La tienes en <b>Hoy</b>, lista para leer.</p>'
             + '<p style="margin:10px 0 0;font-size:15px;line-height:1.45;color:#6B6B6B">El iPhone no deja que un enlace abra la app instalada: por eso te lo explico aquí.</p>'
             + '<a href="' + leer + '" style="display:block;margin-top:28px;padding:16px;border-radius:999px;background:#1F1F1F;color:#fff;text-align:center;font-size:17px;font-weight:800;text-decoration:none">Leerla aquí</a>';

@@ -3349,7 +3349,7 @@ export default function MealTracker() {
   useEffect(() => {
     if (view !== 'main' || !learningUrl) return;
     const ir = irPedido.current;
-    if (ir && ir.indexOf('cap:') === 0) { irPedido.current = null; setTimeout(() => openLearning(ir), 250); }
+    if (ir && (ir.indexOf('cap:') === 0 || ir.indexOf('guia:') === 0)) { irPedido.current = null; setTimeout(() => openLearning(ir), 250); }
   });
   // «Tomar foto de hoy» en el recordatorio de fotos (Hoy, calendario o el
   // aviso al abrir): lleva a Fotos de progreso dentro de Entrenamiento.
@@ -3379,6 +3379,8 @@ export default function MealTracker() {
     let go = '', goId = '';
     if (ir.indexOf('pod:') === 0) { go = 'podcast'; goId = ir.slice(4); }
     else if (ir.indexOf('cap:') === 0) { go = 'capsulas'; goId = ir.slice(4); }
+    // Un capítulo de la guía (el coach lo manda desde Toques).
+    else if (ir.indexOf('guia:') === 0) { go = 'guia'; goId = ir.slice(5); }
     else if (['podcast', 'capsulas', 'onboarding', 'guia', 'lecturas', 'videos'].includes(ir)) { go = ir; }
     // Una pieza del onboarding (Hoy de Aprendizaje): el centro abre esa pantalla.
     else if (ir.indexOf('hub:') === 0) { go = ir.slice(4); }
@@ -7063,7 +7065,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
                 try { w.postMessage({ tipo: 'em-vista', prueba: true, banda, lote25: lote25() }, '*'); } catch (e) { /* sin centro */ }
               }
               // Con sus partes: el centro explica el aro al tocarlo, como los demás.
-              leerAprendizajeConCache(name).then(a => { if (a && w) { try { w.postMessage({ tipo: 'em-aprende', pct: a.pct, vistas: a.vistas, total: a.total, bloques: (a.bloques || []).map(b => ({ titulo: b.titulo, vistas: b.vistas, total: b.total })) }, '*'); } catch (e) { /* sin centro */ } } }).catch(() => {});
+              leerAprendizajeConCache(name).then(a => { if (a && w) { try { w.postMessage({ tipo: 'em-aprende', pct: a.pct, vistas: a.vistas, total: a.total, bloques: (a.bloques || []).map(b => ({ titulo: b.titulo, vistas: b.vistas, total: b.total, cuenta: b.cuenta !== false })) }, '*'); } catch (e) { /* sin centro */ } } }).catch(() => {});
             } : undefined}
             style={{
               position: 'absolute', top: 0, left: 0, width: '100%',

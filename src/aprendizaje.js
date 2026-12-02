@@ -107,10 +107,12 @@ const PODCASTS = [
 ];
 
 export const BLOQUES = [
-  { k: 'hub', titulo: 'Sobre el programa', bajada: 'El método, tu trayecto y la app', fuentes: ['hub'], prefijo: /^$/,
+  // `cuenta`: entra en el número de «Material visto» (lo esencial). La guía y
+  // los videos son para profundizar: se ven aparte y no pesan en el número.
+  { k: 'hub', cuenta: true, titulo: 'Sobre el programa', bajada: 'El método, tu trayecto y la app', fuentes: ['hub'], prefijo: /^$/,
     catalogo: HUB.map(([id, title]) => ({ id, title })) },
   { k: 'guia', titulo: 'Guía de alimentación', bajada: 'Los capítulos de la guía', fuentes: ['guia', 'ga'], prefijo: /^$/, catalogo: GUIA },
-  { k: 'capsula', titulo: 'Cápsulas', bajada: 'Láminas cortas de entrenamiento, nutrición y bienestar', fuentes: ['capsula'], prefijo: /^cap:/, catalogo: CAPSULAS },
+  { k: 'capsula', cuenta: true, titulo: 'Cápsulas', bajada: 'Láminas cortas de entrenamiento, nutrición y bienestar', fuentes: ['capsula'], prefijo: /^cap:/, catalogo: CAPSULAS },
   { k: 'podcast', titulo: 'Videos', bajada: 'Episodios y videos recomendados', fuentes: ['podcast'], prefijo: /^pod:/, catalogo: PODCASTS },
 ];
 
@@ -126,10 +128,11 @@ export function avanceAprendizaje(filas, nombre) {
     let sx = null; try { sx = localStorage.getItem('mt:sexo'); } catch (e) {}
     const piezas = b.catalogo.filter(c => !c.soloMujeres || sx === 'F').map(c => ({ ...c, vista: vistos.has(c.id) }));
     const vistas = piezas.filter(p => p.vista).length;
-    return { k: b.k, titulo: b.titulo, bajada: b.bajada, piezas, vistas, total: piezas.length };
+    return { k: b.k, cuenta: !!b.cuenta, titulo: b.titulo, bajada: b.bajada, piezas, vistas, total: piezas.length };
   });
-  const vistas = bloques.reduce((a, b) => a + b.vistas, 0);
-  const total = bloques.reduce((a, b) => a + b.total, 0);
+  const esenciales = bloques.filter(b => b.cuenta);
+  const vistas = esenciales.reduce((a, b) => a + b.vistas, 0);
+  const total = esenciales.reduce((a, b) => a + b.total, 0);
   return { bloques, vistas, total, pct: total ? Math.round((vistas / total) * 100) : 0 };
 }
 

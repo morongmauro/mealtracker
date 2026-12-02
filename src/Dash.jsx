@@ -1547,16 +1547,20 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
   const bloque = (k) => (aprende && aprende.bloques ? aprende.bloques.find(b => b.k === k) : null);
   // Lo que el coach le pidió leer (Toques › Cápsulas): en Hoy hasta que lo
   // lea. Al terminarlo aquí mismo queda hecho; si ya lo había leído antes, no sale.
-  const capB = bloque('capsula');
-  const leidaAntes = (id) => !!(capB && capB.piezas.some(p => p.id === id && p.vista));
-  const leidaAhora = (id) => marcadaLocal(name, 'capsula', `cap:${id}`) || vistaAhora(`cap:${id}`);
+  const capB = bloque('capsula'), guiaB = bloque('guia');
+  // Lo pedido puede ser una cápsula («ent-04-…») o un capítulo de la guía («guia:<id>»).
+  const esGuia = (id) => String(id).indexOf('guia:') === 0;
+  const idSin = (id) => (esGuia(id) ? String(id).slice(5) : id);
+  const bloqueDe = (id) => (esGuia(id) ? guiaB : capB);
+  const leidaAntes = (id) => { const b = bloqueDe(id); return !!(b && b.piezas.some(p => p.id === idSin(id) && p.vista)); };
+  const leidaAhora = (id) => (esGuia(id) ? (marcadaLocal(name, 'guia', idSin(id)) || vistaAhora(idSin(id))) : (marcadaLocal(name, 'capsula', `cap:${id}`) || vistaAhora(`cap:${id}`)));
   const lecturasPend = [];
   lecturasCoach.forEach(lc => {
     if (aprende === undefined || leidaAntes(lc.capsula)) return;
-    const pieza = capB && capB.piezas.find(p => p.id === lc.capsula);
-    const t = (pieza && pieza.title) || lc.titulo || 'la cápsula';
+    const b = bloqueDe(lc.capsula), pieza = b && b.piezas.find(p => p.id === idSin(lc.capsula));
+    const t = (pieza && pieza.title) || lc.titulo || (esGuia(lc.capsula) ? 'el capítulo de la guía' : 'la cápsula');
     const hecho = leidaAhora(lc.capsula);
-    const ir = alAbrir ? () => alAbrir(`cap:${lc.capsula}`) : (alIr ? () => alIr('aprende', 'lecturas') : null);
+    const ir = alAbrir ? () => alAbrir(esGuia(lc.capsula) ? lc.capsula : `cap:${lc.capsula}`) : (alIr ? () => alIr('aprende', 'lecturas') : null);
     hoyItems.push({ id: `hoy-l-${lc.id}`, texto: hecho ? `Leíste «${t}»` : `Leer «${t}» · te lo pidió tu coach`, hecho, ir: hecho ? null : ir, Icono: BookOpenText, color: '#C95F17' });
     if (!hecho) lecturasPend.push({ id: `lec:${lc.capsula}`, capsula: lc.capsula, texto: `Tu coach te pidió leer «${t}»`, ir });
   });
