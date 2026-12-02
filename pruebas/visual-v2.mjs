@@ -1722,7 +1722,7 @@ try {
   // Aprendizaje: la tarjeta y su «Profundiza»
   await p.locator('[data-aprende]').waitFor({ timeout: 8000 });
   ok('aprendizaje: el avance por bloque en barras, sin el aro del «% completado»', !/completado/.test(await p.locator('[data-aprende]').innerText())
-    && /Sobre el programa\s*1\/4/.test(await p.locator('[data-aprende]').innerText()) && (await p.locator('[data-aprende] [data-aro-tocar]').count()) === 0, await p.locator('[data-aprende]').innerText());
+    && /Acerca del programa\s*1\/4/.test(await p.locator('[data-aprende]').innerText()) && (await p.locator('[data-aprende] [data-aro-tocar]').count()) === 0, await p.locator('[data-aprende]').innerText());
   await p.locator('[data-aprende]').scrollIntoViewIfNeeded();
   await foto(p, '03e-dash-aprendizaje');
   ok('aprendizaje: solo el resumen, sin «Ver más» (la pantalla intermedia confundía)', (await p.locator('[data-ver-mas="aprende"]').count()) === 0);
@@ -2460,7 +2460,7 @@ try {
   await espera(300);
   await p.getByRole('button', { name: 'Volver al recetario' }).click();
   await espera(700);
-  await p.getByRole('button', { name: /Búsqueda avanzada/ }).click();
+  await p.locator('[data-recetario-botones] [data-boton-filtros]').click();
   await p.locator('[data-busqueda-avanzada]').waitFor({ timeout: 5000 });
   await p.getByRole('button', { name: 'Snack', exact: true }).click();
   await foto(p, '10b-busqueda-avanzada');
@@ -2666,9 +2666,9 @@ try {
   })());
   const marco = p.frameLocator('iframe[title="Centro de aprendizaje"]');
   const textosBarra = () => p.evaluate(() => [...document.querySelectorAll('nav[aria-label="Secciones"] [role="group"] button')].map(b => b.textContent.trim()));
-  ok('Aprendizaje abre en Cápsulas; la barra va por prioridad: Cápsulas, Programa, Guía, Videos', /lecturas|capsulas/.test(await marco.locator('#t').textContent())
+  ok('Aprendizaje abre en Cápsulas; la barra va por prioridad: Cápsulas, Videos, Guía, Programa', /lecturas|capsulas/.test(await marco.locator('#t').textContent())
     && await p.locator('iframe[title="Centro de aprendizaje"]').evaluate(el => getComputedStyle(el).visibility === 'visible')
-    && JSON.stringify(await textosBarra()) === JSON.stringify(['Cápsulas', 'Programa', 'Guía', 'Videos']), JSON.stringify(await textosBarra()));
+    && JSON.stringify(await textosBarra()) === JSON.stringify(['Cápsulas', 'Videos', 'Guía', 'Programa']), JSON.stringify(await textosBarra()));
   ok('con Aprendizaje abierto se sigue viendo su ícono', await p.locator('[data-icono-seccion="aprende"]').isVisible());
   ok('Aprendizaje: sus cuatro opciones se ven enteras en la barra', await p.evaluate(() => {
     const nav = document.querySelector('nav[aria-label="Secciones"]').getBoundingClientRect();
