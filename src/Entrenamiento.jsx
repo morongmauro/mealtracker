@@ -293,11 +293,11 @@ export default function Entrenamiento({ name, seccionV2 = null, alSeccionV2, rec
     const n = pe ? pe.pendientes : 0;
     return {
       titulo: 'Tu semana de entreno', grande: pe ? `${pe.hechas} de ${pe.planeadas}` : '—',
-      que: pe ? 'rutinas de la semana hechas' : 'sin rutinas planeadas esta semana',
+      que: pe ? 'días con actividad física de la semana' : 'sin actividad programada esta semana',
       partes: pe ? [{ nombre: 'Al día', valor: n ? `${n} sin hacer` : 'Sí',
-        detalle: n ? `${n} rutina${n === 1 ? '' : 's'} que ya tocaba${n === 1 ? '' : 'n'} y no está${n === 1 ? '' : 'n'} hecha${n === 1 ? '' : 's'}. Puedes moverla${n === 1 ? '' : 's'} a otro día en Tu semana.`
+        detalle: n ? `${n} día${n === 1 ? '' : 's'} que ya pasó${n === 1 ? '' : 'aron'} con algo programado y sin moverte. Puedes mover la rutina a otro día en Tu semana.`
           : 'Todo lo que ya tocaba está hecho. Lo que viene después no te resta nada.' }] : [],
-      nota: 'El aro se llena con las rutinas de fuerza de la semana. El cardio y las actividades del coach van en su lista, no en el aro.',
+      nota: 'Cuenta los días de tu calendario con algo para moverte (fuerza, cardio o deporte). Un día queda hecho si entrenaste o hiciste alguna actividad.',
     };
   };
 

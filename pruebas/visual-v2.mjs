@@ -1683,11 +1683,11 @@ try {
     await cabE.locator('[data-frase]').innerText());
   ok('…sin firma y sin personajes en la cabecera', (await cabE.locator('[data-firma-coach]').count()) === 0 && (await cabE.locator('[data-dibujo]').count()) === 0);
   // El aro de entreno: rutinas hechas de las planeadas (1/3), «al día» o lo hecho en neutro, y se explica al tocarlo.
-  ok('Entreno: el aro es el progreso de la semana (1/3) y el pie dice «al día» o lo hecho, nunca lo que falta', /^1\/3$/.test(await cabE.locator('[data-aro-centro]').innerText())
-    && /^Semana · (al día|en marcha|\d+ hechas?)$/.test(await cabE.locator('[data-aro-pie]').innerText()) && !/sin/.test(await cabE.locator('[data-aro-pie]').innerText()), `${await cabE.locator('[data-aro-centro]').innerText()} · ${await cabE.locator('[data-aro-pie]').innerText()}`);
+  ok('Entreno: el aro son los días con actividad de la semana (N/M) y el pie dice «al día» o lo hecho, nunca lo que falta', /^\d+\/\d+$/.test(await cabE.locator('[data-aro-centro]').innerText())
+    && /^Semana · (al día|en marcha|\d+ (hechas?|días? activos?))$/.test(await cabE.locator('[data-aro-pie]').innerText()) && !/sin/.test(await cabE.locator('[data-aro-pie]').innerText()), `${await cabE.locator('[data-aro-centro]').innerText()} · ${await cabE.locator('[data-aro-pie]').innerText()}`);
   await cabE.locator('[data-aro-tocar]').click();
   await p.locator('[data-explicacion-aro]').waitFor({ timeout: 5000 });
-  ok('Entreno: tocar el aro explica (1 de 3, al día)', /1 de 3/.test(await p.locator('[data-explicacion-aro]').innerText()) && /Al día/.test(await p.locator('[data-explicacion-aro]').innerText()), await p.locator('[data-explicacion-aro]').innerText());
+  ok('Entreno: tocar el aro explica (días con actividad, al día)', /\d+ de \d+/.test(await p.locator('[data-explicacion-aro]').innerText()) && /Al día/.test(await p.locator('[data-explicacion-aro]').innerText()), await p.locator('[data-explicacion-aro]').innerText());
   await p.keyboard.press('Escape'); await espera(300);
   ok('Entreno: la explicación se cierra', (await p.locator('[data-explicacion-aro]').count()) === 0);
   ok('…con la banda delgada y el objeto de la sección (kettlebell de grafito)', (await cabE.locator('[data-banda]').count()) === 1 && (await cabE.locator('[data-objeto-cabecera="entreno"]').count()) === 1

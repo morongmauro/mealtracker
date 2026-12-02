@@ -60,16 +60,26 @@ export function progresoEntreno(semana) {
   return { hechas: semana.hechos, planeadas: semana.planeados, pendientes: Math.max(0, hasta - semana.hechos) };
 }
 
-// Lo mismo, pero desde el plan de la sección de Entrenamiento (dias[]).
+// Lo mismo, pero desde el plan de la sección de Entrenamiento (dias[]): los
+// DÍAS CON ACTIVIDAD FÍSICA de su calendario, como Alimentación cuenta días.
+// Un día cuenta si su coach le programó algo para moverse: la rutina de
+// fuerza, un bloque (no opcional) o una actividad (cardio, deporte). Queda
+// hecho si ese día entrenó o hizo/registró alguna actividad.
+const programadoEl = (d) => !d.ausencia && (!!d.rutina || !!d.actividad
+  || (d.complementarias || []).some(c => !c.opcional)
+  || (d.eventos || []).some(e => e.tipo === 'actividad'));
+const movidoEl = (d) => d.hecha === true || d.estado === 'completada' || !!d.se_movio
+  || (d.complementarias || []).some(c => c.hecha === true || c.estado === 'completada')
+  || (d.eventos || []).some(e => e.tipo === 'actividad' && e.hecho)
+  || (d.actividades || []).length > 0;
 export function progresoEntrenoDelPlan(plan) {
-  const dias = (plan && plan.dias) || [];
-  const conRutina = dias.filter(d => d.rutina);
-  if (!conRutina.length) return null;
+  const dias = ((plan && plan.dias) || []).filter(programadoEl);
+  if (!dias.length) return null;
   const hoy = (plan && plan.hoy) || hoyLocal();
-  const hechas = conRutina.filter(d => d.hecha).length;
-  // Se quedó sin hacer: tocaba un día que ya pasó y no está hecha.
-  const pendientes = conRutina.filter(d => d.fecha < hoy && !d.hecha).length;
-  return { hechas, planeadas: conRutina.length, pendientes };
+  const hechas = dias.filter(movidoEl).length;
+  // Se quedó sin hacer: un día que ya pasó, con algo programado, sin moverse.
+  const pendientes = dias.filter(d => d.fecha < hoy && !movidoEl(d)).length;
+  return { hechas, planeadas: dias.length, pendientes, dias: true };
 }
 
 // Adherencia clásica (hechas de las que tocaban hasta hoy, con bono y
@@ -95,7 +105,8 @@ export const aroVacio = (pie) => ({ frac: 0, centro: '—', pie });
 export const aroDe = (frac, pie) => (frac == null ? aroVacio(pie) : { frac, centro: `${Math.round(frac * 100)}%`, pie });
 
 export const aroEntrenoDe = (prog) => (prog
-  ? { frac: prog.planeadas ? prog.hechas / prog.planeadas : 0, centro: `${prog.hechas}/${prog.planeadas}`, pie: pieSemana(prog.pendientes, prog.hechas, prog.hechas === 1 ? 'hecha' : 'hechas') }
+  ? { frac: prog.planeadas ? prog.hechas / prog.planeadas : 0, centro: `${prog.hechas}/${prog.planeadas}`,
+      pie: pieSemana(prog.pendientes, prog.hechas, prog.dias ? (prog.hechas === 1 ? 'día activo' : 'días activos') : (prog.hechas === 1 ? 'hecha' : 'hechas')) }
   : aroVacio('Semana · entreno'));
 
 export function aroComida(history, goals, hoy) {

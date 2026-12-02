@@ -265,7 +265,8 @@ async function verPlan(cliente, hoy) {
   // Lo del coach (cardio, caminata, deporte) de días ya pasados sin marcar:
   // resta poquito (_actividad.js, penalSinMarcar).
   const hechosCoach = new Set((Array.isArray(actsSemana) ? actsSemana : []).filter(a => a.evento_id).map(a => `${a.evento_id}:${a.fecha}`));
-  const penalSemana = penalSinMarcar(cardioDelCoach(expandirEventos(await eventosDelCliente(cliente.id), fase), hechosCoach, lunes, hoy));
+  const evsPorFecha = expandirEventos(await eventosDelCliente(cliente.id), fase);
+  const penalSemana = penalSinMarcar(cardioDelCoach(evsPorFecha, hechosCoach, lunes, hoy));
 
   const porDia = repartirPorDia(fase, lista);
   // Lo que el cliente movió de día pesa sobre el plan semanal.
@@ -307,6 +308,10 @@ async function verPlan(cliente, hoy) {
       hecha: !!(s && s.estado === 'completada'),
       en_curso: !!(s && s.estado === 'en_curso'),
       saltada: !!(s && s.estado === 'saltada'),
+      // Para contar días con actividad física: si el coach le programó una
+      // actividad (cardio, deporte) ese día y si registró alguna.
+      actividad: (evsPorFecha[fecha] || []).some(ev => ev.tipo === 'actividad'),
+      se_movio: (Array.isArray(actsSemana) ? actsSemana : []).some(a => a.fecha === fecha),
       // Si la hizo otro día de la semana, cuál. La gente mueve los días: el
       // Push del lunes hecho el martes cuenta, y la app lo dice.
       hecha_el: s && s.fecha !== fecha ? s.fecha : null,
