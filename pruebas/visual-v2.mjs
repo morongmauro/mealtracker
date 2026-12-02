@@ -847,6 +847,38 @@ try {
     console.log('errores', lp.errores.slice(0, 3));
     await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
   }
+  // SEXO=1: al abrir las cápsulas, las portadas salen desde el primer
+  // momento con la versión de su sexo (nunca la del otro y luego cambia).
+  if (process.env.SEXO) {
+    const CENTRO = process.env.CENTRO_DIR || path.join(import.meta.dirname, '..', '..', 'centrorecursosentrenametodo');
+    const servir = (q) => q.route('https://centro.test/**', r => {
+      const u = new URL(r.request().url());
+      const f = path.join(CENTRO, u.pathname === '/' ? 'index.html.html' : decodeURIComponent(u.pathname));
+      if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
+      const tipo = /\.html?$/.test(f) ? 'text/html' : /\.js$/.test(f) ? 'application/javascript' : /\.css$/.test(f) ? 'text/css' : /\.jpe?g$/.test(f) ? 'image/jpeg' : /\.png$/.test(f) ? 'image/png' : 'application/octet-stream';
+      return r.fulfill({ status: 200, contentType: tipo, body: fs.readFileSync(f) });
+    });
+    for (const [et, extra] of [['primera vez', null], ['ya sabe su sexo', { 'mt:sexo': 'M' }]]) {
+      // (el centro de la prueba es un teléfono nuevo: no recuerda nada)
+      const lp = await abrir('Mauro Morón', { caliente: true, instalada: true, url: '/?ir=capsulas', extra, ajustar: (db) => { db.db.clientes[0].sexo = 'M'; } });
+      await servir(lp.p);
+      const vistos = [];
+      for (let k = 0; k < 160; k++) {
+        const fr = lp.p.frames().find(f => f.url().startsWith('https://centro.test'));
+        if (fr) {
+          const v = await Promise.race([
+            fr.evaluate(() => { const i = [...document.querySelectorAll('img.cap-foto')].find(x => x.closest('[data-id="ent-01-capacidades"], [onclick*="ent-01"]') || /ent-01-capacidades/.test(x.getAttribute('src')) || x.hasAttribute('data-espera')); return i ? (i.hasAttribute('data-espera') ? 'espera' : i.getAttribute('src').split('/').pop().split('?')[0]) : null; }).catch(() => null),
+            new Promise(r => setTimeout(() => r(null), 400))]);
+          if (v && vistos[vistos.length - 1] !== v) vistos.push(v);
+        }
+        await espera(50);
+      }
+      console.log(et, '| marco:', lp.p.frames().map(f => f.url().slice(0, 60)).join(' , '));
+      console.log(et, '→ portada de «Las cinco capacidades»:', vistos.join(' → ') || 'nunca apareció');
+      await lp.ctx.close();
+    }
+    await b.close(); await vite.close(); process.exit(0);
+  }
   // DESCANSO=1: al acabar el descanso suena y la barra se va sola.
   if (process.env.DESCANSO) {
     const n = await abrir('Mauro Morón', { caliente: true });
