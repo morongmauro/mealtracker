@@ -884,8 +884,13 @@ try {
     await ap.click().catch(() => console.log('sin botón Aprendizaje')); await espera(5000);
     const fr = () => q.frames().find(f => f.url().startsWith('https://centro.test'));
     await medir('lecturas', fr());
+    await q.screenshot({ path: path.join(CAPTURAS, 'nav-capsulas.png') });
+    await q.getByRole('button', { name: 'Guía de alimentación', exact: true }).last().click().catch(() => console.log('sin Guía')); await espera(2500); await medir('guia', fr());
+    await q.screenshot({ path: path.join(CAPTURAS, 'nav-guia.png') });
     await q.getByRole('button', { name: 'Videos', exact: true }).last().click().catch(() => console.log('sin Videos')); await espera(1800); await medir('videos', fr());
+    await q.screenshot({ path: path.join(CAPTURAS, 'nav-videos.png') });
     await q.getByRole('button', { name: 'Sobre el programa' }).last().click().catch(() => console.log('sin Programa')); await espera(1800); await medir('programa');
+    await q.screenshot({ path: path.join(CAPTURAS, 'nav-programa.png') });
     console.log('errores', lp.errores.slice(0, 3));
     await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
   }
@@ -2535,16 +2540,19 @@ try {
   })());
   const marco = p.frameLocator('iframe[title="Centro de aprendizaje"]');
   const textosBarra = () => p.evaluate(() => [...document.querySelectorAll('nav[aria-label="Secciones"] [role="group"] button')].map(b => b.textContent.trim()));
-  ok('Aprendizaje abre en Lecturas, sin «Hoy»', /lecturas/.test(await marco.locator('#t').textContent())
+  ok('Aprendizaje abre en Cápsulas; la barra va por prioridad: Cápsulas, Programa, Guía, Videos', /lecturas|capsulas/.test(await marco.locator('#t').textContent())
     && await p.locator('iframe[title="Centro de aprendizaje"]').evaluate(el => getComputedStyle(el).visibility === 'visible')
-    && JSON.stringify(await textosBarra()) === JSON.stringify(['Lecturas', 'Videos', 'Programa']), JSON.stringify(await textosBarra()));
+    && JSON.stringify(await textosBarra()) === JSON.stringify(['Cápsulas', 'Programa', 'Guía', 'Videos']), JSON.stringify(await textosBarra()));
   ok('con Aprendizaje abierto se sigue viendo su ícono', await p.locator('[data-icono-seccion="aprende"]').isVisible());
-  ok('Aprendizaje: sus tres opciones se ven enteras en la barra', await p.evaluate(() => {
+  ok('Aprendizaje: sus cuatro opciones se ven enteras en la barra', await p.evaluate(() => {
     const nav = document.querySelector('nav[aria-label="Secciones"]').getBoundingClientRect();
-    return ['Lecturas', 'Videos', 'Programa'].every(t => { const b = [...document.querySelectorAll('nav[aria-label="Secciones"] button')].find(x => x.textContent.trim() === t);
+    return ['Cápsulas', 'Programa', 'Guía', 'Videos'].every(t => { const b = [...document.querySelectorAll('nav[aria-label="Secciones"] button')].find(x => x.textContent.trim() === t);
       const r = b && b.getBoundingClientRect(); return r && r.left >= nav.left - 0.5 && r.right <= nav.right + 0.5; });
   }));
   await foto(p, '10-aprende-lecturas');
+  await p.getByRole('button', { name: 'Guía de alimentación', exact: true }).click();
+  await espera(500);
+  ok('Guía se pide al centro', /guia/.test(await marco.locator('#t').textContent()), await marco.locator('#t').textContent());
   await p.getByRole('button', { name: 'Videos', exact: true }).click();
   await espera(500);
   ok('Videos se pide al centro', /videos/.test(await marco.locator('#t').textContent()), await marco.locator('#t').textContent());
@@ -2713,7 +2721,7 @@ try {
   await espera(900);
   ok('375 px: las cuatro opciones de Aprendizaje se ven enteras', await n.p.evaluate(() => {
     const nav = document.querySelector('nav[aria-label="Secciones"]').getBoundingClientRect();
-    return ['Lecturas', 'Videos', 'Programa'].every(t => { const b = [...document.querySelectorAll('nav[aria-label="Secciones"] button')].find(x => x.textContent.trim() === t);
+    return ['Cápsulas', 'Programa', 'Guía', 'Videos'].every(t => { const b = [...document.querySelectorAll('nav[aria-label="Secciones"] button')].find(x => x.textContent.trim() === t);
       const r = b && b.getBoundingClientRect(); return r && r.left >= nav.left - 0.5 && r.right <= nav.right + 0.5; });
   }));
   await foto(n.p, '12-375-aprende');

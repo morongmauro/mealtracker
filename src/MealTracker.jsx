@@ -604,7 +604,8 @@ const aplicarPrefsDispositivo = (p) => {
 // La opción de la barra de Aprendizaje que corresponde a un destino del centro.
 function subAprendeDe(go) {
   if (go === 'podcast' || go === 'videos') return 'videos';
-  if (go === 'capsulas' || go === 'guia' || go === 'lecturas') return 'lecturas';
+  if (go === 'guia') return 'guia';
+  if (go === 'capsulas' || go === 'lecturas') return 'capsulas';
   if (go === 'onboarding' || ['programa', 'app', 'meal-tracker', 'journey', 'faq'].includes(go)) return 'onboarding';
   return 'centro';
 }
@@ -817,7 +818,7 @@ export default function MealTracker() {
   const [showDash, setShowDash] = useState(false);
   useEffect(() => { showDashRef.current = showDash; }, [showDash]);
   const [entrenoSub, setEntrenoSub] = useState('hoy');
-  const [aprendeSub, setAprendeSub] = useState('lecturas');
+  const [aprendeSub, setAprendeSub] = useState('capsulas');
   // Visual nueva: «Acerca del programa» (en vez del Onboarding del centro) y
   // el recorrido guiado de la app.
   const [programaParte, setProgramaParte] = useState(null);
@@ -5928,10 +5929,11 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
       { id: 'calendario', label: '', icono: CalendarV2, aria: 'Calendario' },
     ] },
     ...(learningUrl ? [{ id: 'aprende', subs: [
-      // Lecturas: las Cápsulas y la Guía de alimentación, al mismo nivel.
-      // Videos: el podcast. «Sobre el programa»: el método. Sin «Hoy»: la
-      // sección abre en Lecturas.
-      { id: 'lecturas', label: 'Lecturas' }, { id: 'videos', label: 'Videos' }, { id: 'programa', label: 'Programa', aria: 'Sobre el programa' },
+      // Una sola barra, por prioridad: Cápsulas (lo esencial, abre aquí),
+      // Programa (cómo funciona el proceso) y, para profundizar cuando haya
+      // tiempo, la Guía y los Videos. El centro no repite un selector arriba.
+      { id: 'capsulas', label: 'Cápsulas' }, { id: 'programa', label: 'Programa', aria: 'Sobre el programa' },
+      { id: 'guia', label: 'Guía', aria: 'Guía de alimentación' }, { id: 'videos', label: 'Videos' },
     ] }] : []),
   ];
   const irSubV2 = (sec, op) => {
@@ -5974,6 +5976,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
       return;
     }
     if (sec === 'aprende') {
+      if (op === 'lecturas') op = 'capsulas';
       if (op === 'programa') {
         setShowRecetario(false); setShowDash(false); setShowTraining(false);
         setProgramaParte(null); setAprendeSub('programa'); setShowLearning(true);
@@ -6018,7 +6021,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
     if (dest === 'comida-hoy') return irSubV2('comida', 'hoy');
     if (dest === 'recetas') return irSubV2('comida', 'recetas');
     if (dest === 'comida-calendario') return irSubV2('comida', 'calendario');
-    if (dest === 'aprende') return irSubV2('aprende', 'lecturas');
+    if (dest === 'aprende') return irSubV2('aprende', 'capsulas');
     irSubV2('dash');
     if (dest === 'config' || dest === 'comunidad') setDashPedido({ v: dest, n: Date.now() });
   };
@@ -6027,7 +6030,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
     if (sec === 'dash') return irSubV2('dash');
     if (sec === 'entreno') return irSubV2('entreno', 'hoy');
     if (sec === 'comida') return irSubV2('comida', 'hoy');
-    if (sec === 'aprende') return irSubV2('aprende', 'lecturas');
+    if (sec === 'aprende') return irSubV2('aprende', 'capsulas');
   };
 
   return (
