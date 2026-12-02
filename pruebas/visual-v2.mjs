@@ -847,6 +847,48 @@ try {
     console.log('errores', lp.errores.slice(0, 3));
     await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
   }
+  // CABECERAS=1: el título de la cabecera de cada sección (tamaño y grosor),
+  // para que Aprendizaje se vea igual que Dash, Entreno y Comida. Con fotos.
+  if (process.env.CABECERAS) {
+    const CENTRO = process.env.CENTRO_DIR || path.join(import.meta.dirname, '..', '..', 'centrorecursosentrenametodo');
+    const lp = await abrir('Mauro Morón', { caliente: true, instalada: true, ajustar: (db) => { db.db.clientes[0].sexo = 'M'; } });
+    await lp.p.route('https://centro.test/**', r => {
+      const u = new URL(r.request().url());
+      const f = path.join(CENTRO, u.pathname === '/' ? 'index.html.html' : decodeURIComponent(u.pathname));
+      if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
+      const tipo = /\.html?$/.test(f) ? 'text/html' : /\.js$/.test(f) ? 'application/javascript' : /\.css$/.test(f) ? 'text/css' : /\.jpe?g$/.test(f) ? 'image/jpeg' : /\.png$/.test(f) ? 'image/png' : 'application/octet-stream';
+      return r.fulfill({ status: 200, contentType: tipo, body: fs.readFileSync(f) });
+    });
+    const q = lp.p;
+    await q.locator('[data-view="dash"]').getByText('Tu semana', { exact: true }).waitFor({ timeout: 25000 }).catch(() => {});
+    await espera(1500);
+    await q.evaluate(() => { document.body.classList.add('app-ready'); document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove()); });
+    const medir = async (et, frame) => {
+      const ctx = frame || q;
+      const r = await ctx.evaluate(() => {
+        const h = [...document.querySelectorAll('h1[data-frase], h1.v2-cab-h, h1')].find(x => x.offsetParent !== null && x.getBoundingClientRect().top < 400 && x.getBoundingClientRect().width > 0 && getComputedStyle(x).visibility !== 'hidden' && !x.closest('[aria-hidden="true"]') && x.getBoundingClientRect().bottom > 0 && document.elementFromPoint(x.getBoundingClientRect().left + 5, x.getBoundingClientRect().top + 5) && x.contains(document.elementFromPoint(x.getBoundingClientRect().left + 5, x.getBoundingClientRect().top + 5)));
+        if (!h) return null;
+        const cs = getComputedStyle(h), et = h.parentElement && h.parentElement.querySelector('[data-etiqueta], .v2-cab-et');
+        const ce = et ? getComputedStyle(et) : null;
+        return { texto: h.innerText.replace(/\s+/g, ' ').slice(0, 40), size: cs.fontSize, weight: cs.fontWeight, font: cs.fontFamily.split(',')[0], etiqueta: ce ? `${ce.fontSize}/${ce.fontWeight}` : '-' };
+      }).catch(() => null);
+      console.log(et.padEnd(10), JSON.stringify(r));
+      await q.screenshot({ path: path.join(CAPTURAS, `titulo-${et}.png`), clip: { x: 0, y: 0, width: 390, height: 300 } });
+    };
+    await medir('dash');
+    console.log('botones:', JSON.stringify(await q.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.getBoundingClientRect().top > 700).map(b => (b.getAttribute('aria-label') || b.innerText).trim().slice(0, 20)))));
+    for (const [et, nom] of [['entreno', 'Entrenamiento'], ['comida', 'Alimentación']]) {
+      await q.getByRole('button', { name: nom, exact: true }).last().click().catch(e => console.log('sin botón', nom)); await espera(1800); await medir(et);
+    }
+    const ap = q.getByRole('button', { name: 'Aprendizaje', exact: true }).last();
+    await ap.click().catch(() => console.log('sin botón Aprendizaje')); await espera(5000);
+    const fr = () => q.frames().find(f => f.url().startsWith('https://centro.test'));
+    await medir('lecturas', fr());
+    await q.getByRole('button', { name: 'Videos', exact: true }).last().click().catch(() => console.log('sin Videos')); await espera(1800); await medir('videos', fr());
+    await q.getByRole('button', { name: 'Sobre el programa' }).last().click().catch(() => console.log('sin Programa')); await espera(1800); await medir('programa');
+    console.log('errores', lp.errores.slice(0, 3));
+    await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
+  }
   // SEXO=1: al abrir las cápsulas, las portadas salen desde el primer
   // momento con la versión de su sexo (nunca la del otro y luego cambia).
   if (process.env.SEXO) {

@@ -135,7 +135,7 @@ function lugarEnCaja(caja, ancho, alto) {
   return { lado, left: ancho / 2 - lado * (l + r) / 2, top: alto / 2 - lado * (t + b) / 2 };
 }
 
-export default function CabeceraHoy({ tema = 'entreno', voz, titulo, firma = false, fondo = true, sangria = '20px', arriba = '0px', ilustracion = true, aro = null, activo: activoProp = true, children }) {
+export default function CabeceraHoy({ tema = 'entreno', voz, titulo, firma = false, fondo = true, sangria = '20px', arriba = '0px', ilustracion = true, aro = null, activo: activoProp = true, tituloComoSeccion = false, children }) {
   // `activo`: la sección está al frente. Todas las secciones quedan montadas
   // aunque no se vean (Alimentación por debajo; Dash, Entrenamiento y
   // Aprendizaje en su capa); cada vez que una vuelve al frente, el objeto y
@@ -169,7 +169,9 @@ export default function CabeceraHoy({ tema = 'entreno', voz, titulo, firma = fal
       )}
       {voz ? (
         <h1 data-frase style={{
-          margin: voz.etiqueta ? '8px 0 0' : 0, fontSize: fondo ? (conAro ? 'clamp(20px, 5.5vw, 24px)' : 'clamp(24px, 6.8vw, 29px)') : 'clamp(27px, 7.6vw, 34px)', fontWeight: 800, lineHeight: 1.08,
+          // `tituloComoSeccion`: el mismo tamaño que el título de Dash, Entreno y
+          // Comida (lo usa «Sobre el programa», para que Aprendizaje no se vea distinto).
+          margin: voz.etiqueta ? '8px 0 0' : 0, fontSize: (fondo && conAro) || tituloComoSeccion ? 'clamp(20px, 5.5vw, 24px)' : fondo ? 'clamp(24px, 6.8vw, 29px)' : 'clamp(27px, 7.6vw, 34px)', fontWeight: 800, lineHeight: 1.08,
           letterSpacing: '-0.03em', color: TEXT, textWrap: 'balance', maxWidth: 460,
         }}>
           {voz.a}{voz.b && <><br /><span style={{ color: t.tinta }}>{voz.b}</span></>}
