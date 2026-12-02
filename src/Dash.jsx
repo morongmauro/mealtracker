@@ -536,7 +536,12 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
       cacheDash.set(name, r); setEnt(r);
       // Su sexo (ficha del CRM): el centro y el avance de Aprendizaje lo usan
       // para mostrar o no las piezas solo para mujeres.
-      try { if (r.sexo === 'F' || r.sexo === 'M') localStorage.setItem('mt:sexo', r.sexo); } catch (e) {}
+      try {
+        if ((r.sexo === 'F' || r.sexo === 'M') && localStorage.getItem('mt:sexo') !== r.sexo) {
+          localStorage.setItem('mt:sexo', r.sexo);
+          window.dispatchEvent(new CustomEvent('mt-sexo', { detail: r.sexo }));
+        }
+      } catch (e) {}
     }
     else if (!cacheDash.has(name)) setFalloEnt(true);
   };

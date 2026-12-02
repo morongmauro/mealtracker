@@ -3137,6 +3137,20 @@ export default function MealTracker() {
   }, []);
   useEffect(() => { if (!showLearning) { try { window.postMessage({ tipo: 'em-sonando', on: false }, '*'); } catch (e) {} } }, [showLearning]);
 
+  // El centro se carga por adelantado (escondido). Si se armó antes de saber
+  // su sexo, en cuanto se sabe se vuelve a cargar con él (?mt_sx): así, al
+  // abrirlo, las portadas salen de una vez con las de su sexo.
+  useEffect(() => {
+    const alSaber = (ev) => {
+      const sx = ev && ev.detail;
+      const src = learningSrcRef.current;
+      if (!src || showLearning || (sx !== 'F' && sx !== 'M')) return;
+      try { const u = new URL(src); if (u.searchParams.get('mt_sx') === sx) return; u.searchParams.set('mt_sx', sx); setLearningSrc(u.toString()); } catch (e) {}
+    };
+    window.addEventListener('mt-sexo', alSaber);
+    return () => window.removeEventListener('mt-sexo', alSaber);
+  }, [showLearning]);
+
   // «TU CASO» EN LAS CÁPSULAS. El centro pide (em-pide-datos) lo que la
   // cápsula necesita para mostrar el caso del cliente: su peso, sus pesajes y
   // sus últimas series del ejercicio que más repite. Solo se responde al
