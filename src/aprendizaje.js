@@ -51,7 +51,7 @@ const CAPSULAS = [
   { id: 'nut-23-hambre-saciedad', cat: 'Nutrición', title: 'Hambre y saciedad' },
   { id: 'nut-24-agua-y-sal', cat: 'Nutrición', title: 'Agua y sal cuando entrenas' },
   { id: 'bie-25-estres-progreso', cat: 'Bienestar general', title: 'Estrés y progreso' },
-  { id: 'bie-26-ciclo-menstrual', cat: 'Bienestar general', title: 'Entrenar con tu ciclo menstrual' },
+  { id: 'bie-26-ciclo-menstrual', cat: 'Bienestar general', title: 'Entrenar con tu ciclo menstrual', soloMujeres: true },
   { id: 'bie-27-semana-mala', cat: 'Bienestar general', title: 'La semana mala' },
 ];
 
@@ -122,7 +122,9 @@ export function avanceAprendizaje(filas, nombre) {
   const mias = (filas || []).filter(f => normal(f.client_name) === yo);
   const bloques = BLOQUES.map(b => {
     const vistos = new Set(mias.filter(f => b.fuentes.includes(f.source)).map(f => String(f.section_key || '').replace(b.prefijo, '')));
-    const piezas = b.catalogo.map(c => ({ ...c, vista: vistos.has(c.id) }));
+    // Lo que es solo para mujeres no cuenta (ni aparece) si su ficha no dice F.
+    let sx = null; try { sx = localStorage.getItem('mt:sexo'); } catch (e) {}
+    const piezas = b.catalogo.filter(c => !c.soloMujeres || sx === 'F').map(c => ({ ...c, vista: vistos.has(c.id) }));
     const vistas = piezas.filter(p => p.vista).length;
     return { k: b.k, titulo: b.titulo, bajada: b.bajada, piezas, vistas, total: piezas.length };
   });

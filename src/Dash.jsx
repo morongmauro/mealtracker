@@ -532,7 +532,12 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
   const cargar = async () => {
     setFalloEnt(false);
     const r = await api.dash(name);
-    if (r && r.ok) { cacheDash.set(name, r); setEnt(r); }
+    if (r && r.ok) {
+      cacheDash.set(name, r); setEnt(r);
+      // Su sexo (ficha del CRM): el centro y el avance de Aprendizaje lo usan
+      // para mostrar o no las piezas solo para mujeres.
+      try { if (r.sexo === 'F' || r.sexo === 'M') localStorage.setItem('mt:sexo', r.sexo); } catch (e) {}
+    }
     else if (!cacheDash.has(name)) setFalloEnt(true);
   };
   useEffect(() => { if (name) cargar(); /* eslint-disable-next-line */ }, [name]);
