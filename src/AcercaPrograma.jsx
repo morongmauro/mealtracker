@@ -208,13 +208,14 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, arriba }) {
 
       {/* 1 · La idea */}
       <section data-parte="metodo" style={{ ...bloque, marginTop: 18, scrollMarginTop: 80 }}>
-        <div style={{ background: '#1F1F1F', color: '#fff', borderRadius: 22, padding: '20px 20px 22px' }}>
-          <div style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: '0.01em', color: '#F6B27D' }}>El método en una idea</div>
+        {/* Clara, no negra: abrir con un bloque negro se sentía pesado (y el negro es el color de los botones). */}
+        <div style={{ background: '#FFF1E4', color: TEXT, borderRadius: 22, padding: '20px 20px 22px' }}>
+          <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '0.01em', color: N.ink }}>El método en una idea</div>
           <div style={{ fontSize: 23, fontWeight: 800, letterSpacing: '-0.025em', lineHeight: 1.15, marginTop: 8 }}>Se acabó la improvisación.</div>
-          <p style={{ fontSize: 15.5, lineHeight: 1.5, margin: '10px 0 0', color: 'rgba(255,255,255,0.86)' }}>
+          <p style={{ fontSize: 15.5, lineHeight: 1.5, margin: '10px 0 0', color: TEXT_MUTED }}>
             Entrenamiento, alimentación y descanso funcionan como un solo sistema. Cada rutina, cada meta y cada registro responde a esa lógica.
           </p>
-          <p style={{ fontSize: 15.5, lineHeight: 1.5, margin: '10px 0 0', color: '#fff', fontWeight: 650 }}>
+          <p style={{ fontSize: 15.5, lineHeight: 1.5, margin: '10px 0 0', color: TEXT, fontWeight: 700 }}>
             Tu parte no es hacerlo perfecto: es entender cómo funciona y ejecutarlo con criterio.
           </p>
         </div>
