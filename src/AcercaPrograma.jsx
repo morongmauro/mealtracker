@@ -12,7 +12,8 @@
 // mismas claves que usaba el onboarding (programa, journey, faq).
 // ─────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useRef, useState } from 'react';
-import { Barbell, ForkKnife, ChartLineUp, ChatsCircle, CaretDown, Compass, ArrowRight, Info } from '@phosphor-icons/react';
+import { createPortal } from 'react-dom';
+import { Barbell, ForkKnife, ChartLineUp, ChatsCircle, CaretDown, Compass, ArrowRight, Info, MagnifyingGlass, SlidersHorizontal, X } from '@phosphor-icons/react';
 import CabeceraHoy from './CabeceraHoy.jsx';
 import { registrarLectura } from './aprendizaje.js';
 import { TEXT, TEXT_MUTED, TEXT_LIGHT, SECCION, DASH_AZUL } from './theme.js';
@@ -90,6 +91,9 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, arriba }) {
   const [fase, setFase] = useState(null);
   const [filtro, setFiltro] = useState('Todas');
   const [abierta, setAbierta] = useState(null);
+  // Buscador + filtros (como en Recetas): en vez de la fila de botoncitos.
+  const [busca, setBusca] = useState('');
+  const [hojaFiltros, setHojaFiltros] = useState(false);
 
   // Ir a la parte pedida (desde «Hoy» de Aprendizaje o desde el Dash).
   useEffect(() => {
@@ -120,6 +124,10 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, arriba }) {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   const preguntas = PREGUNTAS.filter(p => filtro === 'Todas' || p[0] === filtro);
+  const llano = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const q = llano(busca).trim();
+  const halladas = q ? PREGUNTAS.filter(([, pq, r]) => llano(pq).includes(q) || llano(r).includes(q)) : [];
+  const partesHalladas = q ? INDICE.filter(([, t]) => llano(t).includes(q)) : [];
 
   return (
     <div ref={raiz} data-acerca-programa style={{ maxWidth: 560, margin: '0 auto', padding: '0 20px', paddingTop: arriba, paddingBottom: 'calc(110px + env(safe-area-inset-bottom, 0px))' }}>
@@ -129,15 +137,74 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, arriba }) {
         sub: 'Cómo funciona tu proceso: qué hacemos, en qué orden y qué te toca a ti.',
       }} />
 
-      {/* Índice: saltar a cada parte */}
-      <div data-indice style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '0 -20px 6px', padding: '2px 20px 8px', scrollbarWidth: 'none' }}>
-        {INDICE.map(([id, t]) => (
-          <button key={id} onClick={() => ir(id)} style={{
-            flex: 'none', border: 0, borderRadius: 99, padding: '8px 14px', cursor: 'pointer', fontFamily: 'inherit',
-            background: '#FFFFFF', color: TEXT, fontSize: 14, fontWeight: 650, boxShadow: SOMBRA,
-          }}>{t}</button>
-        ))}
+      {/* Buscador y filtros (antes, una fila de botoncitos para saltar a cada parte). */}
+      <div data-busca-programa style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 6px' }}>
+        <label style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, height: 44, padding: '0 14px', borderRadius: 999, background: '#FFFFFF', boxShadow: SOMBRA, color: TEXT_LIGHT }}>
+          <MagnifyingGlass size={18} />
+          <input type="text" inputMode="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar en el programa" aria-label="Buscar en el programa" enterKeyHint="search"
+            style={{ flex: 1, minWidth: 0, border: 0, outline: 'none', background: 'transparent', fontFamily: 'inherit', fontSize: 16, color: TEXT }} />
+          {busca && <button onClick={() => setBusca('')} aria-label="Borrar búsqueda" style={{ border: 0, background: 'rgba(118,118,128,.18)', borderRadius: 99, width: 22, height: 22, display: 'grid', placeItems: 'center', cursor: 'pointer', padding: 0 }}><X size={12} /></button>}
+        </label>
+        <button data-filtros-programa onClick={() => setHojaFiltros(true)} aria-label={filtro !== 'Todas' ? 'Filtros (1 activo)' : 'Filtros'} style={{
+          position: 'relative', flex: 'none', width: 46, height: 46, borderRadius: '50%', border: `1.5px solid ${filtro !== 'Todas' ? N.base : '#DDD6CA'}`, background: '#fff',
+          color: filtro !== 'Todas' ? N.ink : TEXT, display: 'grid', placeItems: 'center', cursor: 'pointer', boxShadow: '0 2px 6px rgba(20,20,30,.06)',
+        }}>
+          <SlidersHorizontal size={22} />
+          {filtro !== 'Todas' && <i style={{ position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 99, background: N.base, color: '#fff', fontStyle: 'normal', fontSize: 11, fontWeight: 800, display: 'grid', placeItems: 'center' }}>1</i>}
+        </button>
       </div>
+      {q && (
+        <div data-resultados-programa style={{ ...tarjeta, marginTop: 8 }}>
+          {!halladas.length && !partesHalladas.length && <div style={{ fontSize: 15, color: TEXT_MUTED }}>Nada con «{busca.trim()}».</div>}
+          {partesHalladas.map(([id, t]) => (
+            <button key={id} onClick={() => { setBusca(''); ir(id); }} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, border: 0, background: 'transparent', padding: '10px 0', fontFamily: 'inherit', fontSize: 15.5, fontWeight: 700, color: TEXT, cursor: 'pointer', textAlign: 'left' }}>
+              <span style={{ flex: 1 }}>{t}</span><ArrowRight size={16} color={TEXT_LIGHT} />
+            </button>
+          ))}
+          {halladas.map(([, pq, r]) => (
+            <div key={pq} style={{ padding: '10px 0', borderTop: '1px solid #EFEBE3' }}>
+              <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, lineHeight: 1.35 }}>{pq}</div>
+              <p style={{ fontSize: 14.5, lineHeight: 1.5, color: TEXT_MUTED, margin: '6px 0 0' }}>{r}</p>
+            </div>
+          ))}
+        </div>
+      )}
+      {filtro !== 'Todas' && !q && (
+        <div style={{ margin: '8px 2px 0', fontSize: 14, color: TEXT_MUTED }}>Preguntas: <b style={{ color: TEXT }}>{filtro}</b>{' '}
+          <button onClick={() => setFiltro('Todas')} style={{ border: 0, background: 'none', padding: '0 0 0 6px', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: N.ink, textDecoration: 'underline', cursor: 'pointer' }}>Quitar</button>
+        </div>
+      )}
+      {/* Por encima de todo (también de la barra de abajo): va directo al body. */}
+      {hojaFiltros && createPortal(
+        <div data-hoja-filtros-programa onClick={(e) => { if (e.target === e.currentTarget) setHojaFiltros(false); }} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(31,31,31,.38)', fontFamily: 'inherit', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+          <div role="dialog" aria-label="Filtros del programa" style={{ width: '100%', maxWidth: 560, maxHeight: '75vh', overflow: 'auto', background: '#F3F1EB', borderRadius: '26px 26px 0 0', padding: '14px 20px calc(24px + env(safe-area-inset-bottom, 0px))' }}>
+            <div style={{ width: 40, height: 5, borderRadius: 9, background: '#D6D1C7', margin: '0 auto 12px' }} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontSize: 18, fontWeight: 800, color: TEXT }}>Ir a y filtrar</span>
+              <button onClick={() => setHojaFiltros(false)} aria-label="Cerrar" style={{ border: 0, background: 'rgba(118,118,128,.16)', borderRadius: 99, width: 30, height: 30, display: 'grid', placeItems: 'center', cursor: 'pointer' }}><X size={14} /></button>
+            </div>
+            <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '.05em', textTransform: 'uppercase', color: TEXT_MUTED, margin: '16px 0 8px' }}>Ir a una parte</div>
+            <div style={{ display: 'grid', gap: 8 }}>
+              {INDICE.map(([id, t]) => (
+                <button key={id} onClick={() => { setHojaFiltros(false); setTimeout(() => ir(id), 60); }} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left', border: '1.5px solid #DDD6CA', background: '#fff', borderRadius: 16, padding: '13px 14px', fontFamily: 'inherit', fontSize: 16, fontWeight: 650, color: TEXT, cursor: 'pointer' }}>
+                  <span style={{ flex: 1 }}>{t}</span><ArrowRight size={16} color={TEXT_LIGHT} />
+                </button>
+              ))}
+            </div>
+            <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '.05em', textTransform: 'uppercase', color: TEXT_MUTED, margin: '18px 0 8px' }}>Preguntas frecuentes · tema</div>
+            <div style={{ display: 'grid', gap: 8 }}>
+              {['Todas', 'Proceso', 'Entrenamiento', 'Alimentación'].map(f => (
+                <button key={f} aria-pressed={filtro === f} onClick={() => { setFiltro(f); setAbierta(null); }} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left', border: `1.5px solid ${filtro === f ? N.base : '#DDD6CA'}`, background: '#fff', borderRadius: 16, padding: '13px 14px', fontFamily: 'inherit', fontSize: 16, fontWeight: 650, color: TEXT, cursor: 'pointer' }}>
+                  <i style={{ width: 20, height: 20, borderRadius: '50%', border: `2px solid ${filtro === f ? N.base : '#C9C2B6'}`, background: filtro === f ? N.base : 'transparent', boxShadow: filtro === f ? 'inset 0 0 0 4px #fff' : 'none', flex: 'none', boxSizing: 'border-box' }} />{f}
+                </button>
+              ))}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 18 }}>
+              <button onClick={() => setHojaFiltros(false)} style={{ border: 0, background: '#1F1F1F', color: '#fff', borderRadius: 99, fontFamily: 'inherit', fontSize: 16, fontWeight: 800, padding: '12px 26px', cursor: 'pointer' }}>Listo</button>
+            </div>
+          </div>
+        </div>, document.body
+      )}
 
       {/* 1 · La idea */}
       <section data-parte="metodo" style={{ ...bloque, marginTop: 18, scrollMarginTop: 80 }}>
@@ -234,15 +301,7 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, arriba }) {
       {/* 4 · Preguntas frecuentes */}
       <Separador />
       <section data-parte="preguntas" data-lectura="faq" style={{ ...bloque, scrollMarginTop: 80 }}>
-        <h2 style={titulo}>Preguntas frecuentes</h2>
-        <div style={{ display: 'flex', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
-          {['Todas', 'Proceso', 'Entrenamiento', 'Alimentación'].map(f => (
-            <button key={f} onClick={() => { setFiltro(f); setAbierta(null); }} style={{
-              border: 0, borderRadius: 99, padding: '7px 13px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 650,
-              background: filtro === f ? N.base : '#FFFFFF', color: filtro === f ? '#fff' : TEXT, boxShadow: filtro === f ? 'none' : SOMBRA,
-            }}>{f}</button>
-          ))}
-        </div>
+        <h2 style={titulo}>Preguntas frecuentes{filtro !== 'Todas' ? ` · ${filtro}` : ''}</h2>
         <div style={{ ...tarjeta, padding: '2px 16px' }}>
           {preguntas.map(([cat, q, r], i) => {
             const on = abierta === q;

@@ -863,6 +863,39 @@ try {
     await n.p.screenshot({ path: path.join(CAPTURAS, `barra-${process.env.ANCHO}.png`) }).catch(() => {});
     await n.ctx.close(); await b.close(); await vite.close(); process.exit(0);
   }
+  // FILTROS=1: Aprendizaje con buscador + botón de filtros (sin botoncitos arriba). Fotos.
+  if (process.env.FILTROS) {
+    const CENTRO = process.env.CENTRO_DIR || path.join(import.meta.dirname, '..', '..', 'centrorecursosentrenametodo');
+    const lp = await abrir('Mauro Morón', { caliente: true, instalada: true, ajustar: (db) => { db.db.clientes[0].sexo = 'M'; } });
+    await lp.p.route('https://centro.test/**', r => {
+      const u = new URL(r.request().url());
+      const f = path.join(CENTRO, u.pathname === '/' ? 'index.html.html' : decodeURIComponent(u.pathname));
+      if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
+      const tipo = /\.html?$/.test(f) ? 'text/html' : /\.js$/.test(f) ? 'application/javascript' : /\.css$/.test(f) ? 'text/css' : /\.jpe?g$/.test(f) ? 'image/jpeg' : /\.png$/.test(f) ? 'image/png' : 'application/octet-stream';
+      return r.fulfill({ status: 200, contentType: tipo, body: fs.readFileSync(f) });
+    });
+    const q = lp.p;
+    await q.locator('[data-view="dash"]').getByText('Tu semana', { exact: true }).waitFor({ timeout: 25000 }).catch(() => {});
+    await espera(1200);
+    await q.evaluate(() => { document.body.classList.add('app-ready'); document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove()); });
+    const foto2 = (n) => q.screenshot({ path: path.join(CAPTURAS, `fil-${n}.png`) });
+    await q.getByRole('button', { name: 'Alimentación', exact: true }).last().click(); await espera(1500); await foto2('comida');
+    await q.getByRole('button', { name: 'Aprendizaje', exact: true }).last().click(); await espera(5000); await foto2('capsulas');
+    const fr = () => q.frames().find(f => f.url().startsWith('https://centro.test'));
+    await fr().evaluate(() => window.capFiltros && window.capFiltros()); await espera(700); await foto2('capsulas-hoja');
+    await fr().evaluate(() => { const b = [...document.querySelectorAll('.v2-fil-op')].find(x => x.textContent.trim() === 'Nutrición'); if (b) b.click(); const l = document.querySelector('.v2-fil-listo'); if (l) l.click(); }); await espera(600); await foto2('capsulas-filtrado');
+    await fr().evaluate(() => { window._capCat = ''; window._capEst = ''; window.capRender(); });
+    await q.getByRole('button', { name: 'Videos', exact: true }).last().click(); await espera(1800);
+    await fr().evaluate(() => { document.documentElement.classList.add('em-prueba'); if (window.podRender) window.podRender(); }); await espera(600); await foto2('videos');
+    await fr().evaluate(() => window.podFiltros && window.podFiltros()); await espera(700); await foto2('videos-hoja');
+    await fr().evaluate(() => { const l = document.querySelector('.v2-fil-listo'); if (l) l.click(); });
+    await q.getByRole('button', { name: 'Sobre el programa' }).last().click(); await espera(1800); await foto2('programa');
+    await q.locator('[data-filtros-programa]').click(); await espera(600); await foto2('programa-hoja');
+    await q.getByRole('button', { name: 'Listo' }).last().click(); await espera(300);
+    await q.locator('[data-busca-programa] input').fill('cuanto'); await espera(500); await foto2('programa-busca');
+    console.log('errores', lp.errores.slice(0, 3));
+    await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
+  }
   // CABECERAS=1: el título de la cabecera de cada sección (tamaño y grosor),
   // para que Aprendizaje se vea igual que Dash, Entreno y Comida. Con fotos.
   if (process.env.CABECERAS) {
