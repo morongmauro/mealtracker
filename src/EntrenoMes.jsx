@@ -29,7 +29,7 @@ import { lote25 } from './vistaApp.js';
 import { vibrar as vibrarL25 } from './vibrar.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle, CaretRight, CaretLeft, ArrowsLeftRight, Plus, Check, Flag, FlagCheckered, CurrencyCircleDollar, CurrencyDollar, PersonSimpleRun, Moon, Info, Wind, Stack, VideoCamera } from '@phosphor-icons/react';
+import { CheckCircle, CaretRight, CaretLeft, ArrowsLeftRight, Plus, Check, Flag, FlagCheckered, CurrencyCircleDollar, CurrencyDollar, PersonSimpleRun, Moon, Info, Wind, Stack, VideoCamera, ArrowsClockwise, House } from '@phosphor-icons/react';
 import { Bascula } from './iconosEntreno.jsx';
 import Respira from './Respira.jsx';
 import { api, hoyLocal, MESES, DIAS_CORTO, fechaLarga, CATALOGO_MINIMO, sumarDias, aFecha, nombreCorto, useAlVolverRed, guardado } from './entrenoDatos.js';
@@ -475,7 +475,7 @@ function FilaViene({ dia, P, hoy, alTocar }) {
 const hechaAntes = (dia, fecha) => (dia && dia.estado === 'completada' && fecha && fecha < hoyLocal() ? fecha : null);
 
 function HojaDia({ dia, P, v2, nombre, catalogo, porFecha, puedeMover, alCerrar, alEntrenar, alRegistrar, alMover, alCambio, fase = null,
-  destinosSemana = null, alAgregarRutina = null, alQuitarRutina = null }) {
+  destinosSemana = null, alAgregarRutina = null, alQuitarRutina = null, textoAnadir = null, alAnadir = null }) {
   const [eligiendo, setEligiendo] = useState(false);
   useEffect(() => { setEligiendo(false); }, [dia && dia.fecha]);
   if (!dia) return null;
@@ -540,18 +540,13 @@ function HojaDia({ dia, P, v2, nombre, catalogo, porFecha, puedeMover, alCerrar,
           que es la protagonista del día (antes iba arriba y confundía).
           Cardio o deporte solo cuando el día ya llegó (lo que se registra es
           lo hecho); la rutina, en un día libre de esta semana. */}
-      {v2 && (alAgregarRutina || (!futuro && !pasada)) && (
+      {/* Un solo botón: cardio, deporte u otra rutina (la de respaldo, hoy;
+          una del ciclo, en un día libre). Pregunta qué vas a añadir. */}
+      {v2 && textoAnadir && alAnadir && (
         <div data-acciones-dia style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-          {alAgregarRutina && (
-            <button onClick={alAgregarRutina} data-accion="rutina" style={{ ...botonAccion, background: P.base, color: '#fff', border: 'none' }}>
-              <Plus size={16} weight="bold" /> Añadir rutina
-            </button>
-          )}
-          {!futuro && !pasada && (
-            <button onClick={() => alRegistrar(dia.fecha)} data-accion="actividad" style={{ ...botonAccion, background: '#fff', color: P.ink, border: `1.5px solid ${P.base}` }}>
-              <Plus size={16} weight="bold" /> Cardio o deporte
-            </button>
-          )}
+          <button onClick={alAnadir} data-accion="anadir" style={{ ...botonAccion, background: '#fff', color: P.ink, border: `1.5px solid ${P.base}` }}>
+            <Plus size={16} weight="bold" /> {textoAnadir}
+          </button>
         </div>
       )}
 
@@ -1099,6 +1094,7 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
   const [aviso, setAviso] = useState(null);
   const [confirmar, setConfirmar] = useState(null);     // { texto, si, accion }
   const [eligiendo, setEligiendo] = useState(null);     // fecha a la que se le añade rutina
+  const [anadiendo, setAnadiendo] = useState(null);     // «¿Qué vas a añadir?» (fecha)
   // El calendario: «Mes» o «Semana». Siempre empieza en Mes (al entrar o al
   // volver de otra sección): es la vista que ordena el resto.
   const [vista, setVista] = useState('mes');
@@ -1156,8 +1152,31 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
   // Se mueve lo de esta semana (también un día que ya pasó: si perdiste el
   // lunes, lo pasas al jueves para compensar) y lo de las semanas que vienen,
   // sin hacer, y que sea del plan (lo añadido se quita y se vuelve a añadir).
-  const puedeMover = (d) => !!(d && d.rutina && !d.extra && !d.fija && !d.hecho && d.estado !== 'completada' && editable(d.fecha));
+  // Hecha con la de respaldo en su lugar: cuenta como hecha, pero la rutina
+  // del día no se pierde (se puede pasar a otro día).
+  const puedeMover = (d) => !!(d && d.rutina && !d.extra && !d.fija && (!d.hecho || d.hecho.reemplazo) && d.estado !== 'completada' && editable(d.fecha));
   const puedeAgregar = (d) => !!(d && !d.rutina && !d.hecho && !d.ausencia && d.semana && editable(d.fecha) && rutinasCiclo.length);
+  // Plan B: las rutinas de respaldo se hacen HOY (empezarla es hacerla).
+  const respaldos = base.respaldo || [];
+  const puedeRespaldo = (d) => !!(d && d.fecha === hoy && respaldos.length && d.estado !== 'completada' && !d.hecho);
+  // Un solo botón «Añadir cardio, deporte u otra rutina». Si solo hay una
+  // cosa posible, va directo a ella (sin respaldo ni día libre: cardio).
+  const opcionesAnadir = (d, f) => ({
+    respaldo: puedeRespaldo(d), ciclo: puedeAgregar(d),
+    cardio: !!f && f <= hoy && f >= lunesDeLocal(hoy),
+  });
+  const anadirEn = (f) => {
+    const d = porFecha[f];
+    const o = opcionesAnadir(d, f);
+    if (!o.respaldo && !o.ciclo) { if (o.cardio) setRegistrando(f); return; }
+    if (!o.respaldo && !o.cardio) { setEligiendo(f); return; }
+    setAnadiendo(f);
+  };
+  const textoAnadir = (d, f) => {
+    const o = opcionesAnadir(d, f);
+    if (o.respaldo || o.ciclo) return o.cardio ? 'Añadir cardio, deporte u otra rutina' : 'Añadir una rutina';
+    return o.cardio ? 'Añadir cardio o deporte' : null;
+  };
 
   // ¿Queda pegada a una rutina que trabaja lo mismo? Mira el día anterior y
   // el siguiente (como quedarían después del cambio). No bloquea: avisa.
@@ -1314,9 +1333,8 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
       {/* ── HOY TE TOCA ── */}
       {listo && modo === 'hoy' && (
         <HoyTeToca dia={dHoy} P={P} nombre={nombre} ejerciciosDe={ejerciciosDe} videosHoy={videosHoy} pendientes={(cache[hoy.slice(0, 7)] || {}).pendientes || []} delCoach={(cache[hoy.slice(0, 7)] || {}).del_coach || null}
-          alEntrenar={alEntrenar} alRegistrarActividad={() => setRegistrando(hoy)}
+          alEntrenar={alEntrenar} alRegistrarActividad={() => anadirEn(hoy)} textoAnadir={textoAnadir(dHoy, hoy)}
           alReabrir={async (id) => { const r = await api.reabrir(nombre, id, hoy); if (r && r.ok) { await cargar(hoy.slice(0, 7)); alEntrenar(id); } }}
-          alAgregar={puedeAgregar(dHoy) ? () => setEligiendo(hoy) : null}
           alQuitar={dHoy?.extra ? () => quitarRutina(hoy) : null}
           alCambio={() => recargar([hoy])} />
       )}
@@ -1459,12 +1477,21 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
         </div>
       </Hoja>
 
+      <HojaAnadir fecha={anadiendo} dia={anadiendo ? porFecha[anadiendo] : null} P={P}
+        opciones={anadiendo ? opcionesAnadir(porFecha[anadiendo], anadiendo) : null} respaldos={respaldos}
+        alCerrar={() => setAnadiendo(null)}
+        alCardio={() => { const f = anadiendo; setAnadiendo(null); setRegistrando(f); }}
+        alCiclo={() => { const f = anadiendo; setAnadiendo(null); setEligiendo(f); }}
+        alRespaldo={(id) => { setAnadiendo(null); alEntrenar(id); }} />
+
       <HojaDia
         dia={abierto ? porFecha[abierto] : null} P={P} v2 fase={fase}
         nombre={nombre} catalogo={catalogo} porFecha={porFecha}
         puedeMover={puedeMover(abierto ? porFecha[abierto] : null)}
         destinosSemana={abierto ? Array.from({ length: 14 }, (_, i) => sumarDias(lunesDeLocal(abierto), i)).filter(editable) : semana}
         alAgregarRutina={abierto && puedeAgregar(porFecha[abierto]) ? () => setEligiendo(abierto) : null}
+        textoAnadir={abierto ? textoAnadir(porFecha[abierto], abierto) : null}
+        alAnadir={() => { const f = abierto; setAbierto(null); anadirEn(f); }}
         alQuitarRutina={abierto && porFecha[abierto]?.extra ? () => quitarRutina(abierto) : null}
         alCerrar={() => setAbierto(null)}
         alEntrenar={(id, plan, hechaEl) => { setAbierto(null); alEntrenar(id, plan, hechaEl); }}
@@ -1531,7 +1558,7 @@ function filasDelCoach(delCoach, registros, pendientes) {
   return out;
 }
 
-function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, alReabrir, alRegistrarActividad, alAgregar, alQuitar, alCambio, pendientes = [], delCoach = null }) {
+function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, alReabrir, alRegistrarActividad, textoAnadir = 'Añadir cardio o deporte', alQuitar, alCambio, pendientes = [], delCoach = null }) {
   const [reabriendo, setReabriendo] = useState(false);
   const hoy = hoyLocal();
   const r = dia?.rutina;
@@ -1546,7 +1573,19 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
     <div data-hoy-te-toca>
       <h2 style={{ fontSize: 22, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em', margin: '4px 2px 12px' }}>Hoy te toca</h2>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {r ? (<>
+        {r && dia.hecho?.reemplazo ? (
+          // Plan B: hoy hizo la de respaldo en lugar de la del día.
+          <div data-hoy-reemplazo style={{ ...cajaDia, flexDirection: 'column', alignItems: 'stretch', gap: 6, border: `1.5px solid ${P.base}` }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <CheckCircle size={20} weight="fill" color={P.base} />
+              <span>Hoy entrenaste <b style={{ color: TEXT }}>{dia.hecho.nombre}</b> en lugar de {r.nombre}.</span>
+            </div>
+            <div style={{ fontSize: 13.5, color: TEXT_MUTED, lineHeight: 1.4 }}>Cuenta como tu entreno de hoy. {r.nombre} no se pierde: si quieres, la pasas a otro día desde tu semana.</div>
+            {dia.hecho.id && (
+              <button onClick={() => alEntrenar(dia.hecho.id)} style={{ ...botonSuave, alignSelf: 'flex-start', marginTop: 2 }}>Ver lo que hiciste <CaretRight size={14} weight="bold" /></button>
+            )}
+          </div>
+        ) : r ? (<>
           <button onClick={() => alEntrenar(r.id)} data-hoy-rutina style={{
             // Siempre relleno del color de la sección (también ya hecha: con
             // el chulo blanco), para que lo de hoy sea lo primero que se ve.
@@ -1699,12 +1738,9 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
         {(dia?.actividades || []).map(a => <ChipActividad key={a.id} actividad={a} />)}
 
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button onClick={alRegistrarActividad} data-hoy-actividad style={{ ...botonSuave, flex: '1 1 auto', justifyContent: 'center', height: 46, background: '#fff', boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.05)' }}>
-            <Plus size={16} weight="bold" /> Añadir cardio o deporte
-          </button>
-          {alAgregar && (
-            <button onClick={alAgregar} style={{ ...botonSuave, flex: '1 1 auto', justifyContent: 'center', height: 46, background: '#fff', boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.05)' }}>
-              <Plus size={16} weight="bold" /> Añadir una rutina
+          {textoAnadir && (
+            <button onClick={alRegistrarActividad} data-hoy-actividad data-hoy-anadir style={{ ...botonSuave, flex: '1 1 auto', justifyContent: 'center', height: 46, background: '#fff', boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.05)' }}>
+              <Plus size={16} weight="bold" /> {textoAnadir}
             </button>
           )}
           {alQuitar && !hecha && (
@@ -1763,6 +1799,101 @@ function ChipBloque({ b, chico = false, alTocar }) {
   );
 }
 
+// ── «¿Qué vas a añadir hoy?» ─────────────────────────────────────────────
+// Un solo botón para cardio, deporte u otra rutina. «Otra rutina» muestra
+// primero las de respaldo que dejó el coach (Plan B: en casa, de viaje) y
+// después «Del ciclo» (una de su ciclo en un día libre). La de respaldo
+// cuenta como el entreno del día en lugar de la que tocaba.
+function HojaAnadir({ fecha, dia, P, opciones, respaldos = [], alCerrar, alCardio, alCiclo, alRespaldo }) {
+  const [paso, setPaso] = useState('menu');
+  useEffect(() => { setPaso('menu'); }, [fecha]);
+  if (!fecha || !opciones) return null;
+  const otra = opciones.respaldo || opciones.ciclo;
+  const enRutinas = paso === 'rutina' || !opciones.cardio;
+  const base = dia?.rutina?.nombre || null;
+  const fila = (extra) => ({
+    display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '14px 14px', borderRadius: 16, border: '1px solid rgba(31,31,31,0.10)',
+    background: '#fff', color: TEXT, fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left',
+    boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.05)', ...extra,
+  });
+  const icono = (I, fondo, color) => (
+    <span style={{ width: 44, height: 44, borderRadius: 12, background: fondo, color, display: 'grid', placeItems: 'center', flex: 'none' }}><I size={21} weight="fill" /></span>
+  );
+  const nombresResp = respaldos.slice(0, 2).map(r => r.corto || r.nombre).join(', ');
+  return (
+    <Hoja abierta alCerrar={alCerrar} titulo={enRutinas ? 'Otra rutina' : `¿Qué vas a añadir${fecha === hoyLocal() ? ' hoy' : ''}?`} alto="72vh">
+      {!enRutinas ? (
+        <div data-anadir-menu style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ fontSize: 14.5, color: TEXT_MUTED, marginTop: -4, marginBottom: 2 }}>Elige y te muestro tus opciones.</div>
+          {otra && (
+            <button data-anadir="rutina" onClick={() => (opciones.respaldo ? setPaso('rutina') : alCiclo())} style={fila()}>
+              {icono(ArrowsClockwise, '#EFF0F2', '#454B54')}
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 16.5, fontWeight: 750 }}>Otra rutina</span>
+                <span style={{ display: 'block', fontSize: 13.5, color: TEXT_MUTED, marginTop: 2, lineHeight: 1.35 }}>
+                  {opciones.respaldo
+                    ? `Tu${respaldos.length === 1 ? '' : 's'} rutina${respaldos.length === 1 ? '' : 's'} de respaldo${nombresResp ? ` (${nombresResp}${respaldos.length > 2 ? '…' : ''})` : ''}`
+                    : 'Una de tu ciclo en este día libre'}
+                </span>
+              </span>
+              <CaretRight size={16} weight="bold" color={TEXT_LIGHT} />
+            </button>
+          )}
+          <button data-anadir="actividad" onClick={alCardio} style={fila()}>
+            {icono(Heartbeat, '#E7F1E9', '#46965A')}
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 16.5, fontWeight: 750 }}>Cardio o deporte</span>
+              <span style={{ display: 'block', fontSize: 13.5, color: TEXT_MUTED, marginTop: 2, lineHeight: 1.35 }}>Caminata, running, bici, natación, fútbol…</span>
+            </span>
+            <CaretRight size={16} weight="bold" color={TEXT_LIGHT} />
+          </button>
+        </div>
+      ) : (
+        <div data-anadir-rutinas style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {opciones.cardio && (
+            <button onClick={() => setPaso('menu')} style={{ alignSelf: 'flex-start', border: 'none', background: 'none', padding: 0, marginTop: -6, fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: TEXT, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+              <CaretLeft size={14} weight="bold" /> Atrás
+            </button>
+          )}
+          {opciones.respaldo && (<>
+            <div style={{ fontSize: 14.5, color: TEXT_MUTED, lineHeight: 1.45 }}>Las que te dejó tu coach para cuando no puedes hacer la de siempre.</div>
+            {respaldos.map(r => (
+              <button key={r.id} data-respaldo={r.id} onClick={() => alRespaldo(r.id)} style={fila()}>
+                {icono(House, '#FFF4D6', '#8A6A10')}
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 16.5, fontWeight: 750 }}>{r.nombre}</span>
+                  {(r.minutos || r.descripcion) && (
+                    <span style={{ display: 'block', fontSize: 13.5, color: TEXT_MUTED, marginTop: 2, lineHeight: 1.35 }}>
+                      {[r.minutos ? `~${r.minutos} min` : null, r.descripcion ? String(r.descripcion).slice(0, 70) : null].filter(Boolean).join(' · ')}
+                    </span>
+                  )}
+                </span>
+                <CaretRight size={16} weight="bold" color={TEXT_LIGHT} />
+              </button>
+            ))}
+            {base && (
+              <div data-respaldo-nota style={{ background: '#FFF4D6', borderRadius: 14, padding: '12px 14px', fontSize: 14, lineHeight: 1.45, color: '#3A3320' }}>
+                Si la haces, cuenta como tu entreno de hoy <b>en lugar de {base}</b>. {base} no se pierde: la puedes mover a otro día.
+              </div>
+            )}
+          </>)}
+          {opciones.ciclo && (<>
+            <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '.06em', color: TEXT_LIGHT, marginTop: opciones.respaldo ? 6 : 0 }}>DEL CICLO</div>
+            <button data-anadir="ciclo" onClick={alCiclo} style={fila()}>
+              {icono(Plus, '#EFF0F2', '#454B54')}
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 16.5, fontWeight: 750 }}>Una rutina de tu ciclo</span>
+                <span style={{ display: 'block', fontSize: 13.5, color: TEXT_MUTED, marginTop: 2 }}>La añades a este día libre</span>
+              </span>
+              <CaretRight size={16} weight="bold" color={TEXT_LIGHT} />
+            </button>
+          </>)}
+        </div>
+      )}
+    </Hoja>
+  );
+}
+
 const cajaDia = {
   display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderRadius: 18, background: '#fff', color: TEXT_MUTED,
   fontSize: 15, lineHeight: 1.4, boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.05)',
@@ -1773,7 +1904,7 @@ function TenEnCuenta() {
   const P = paleta(true);
   const items = [
     ['Mover', 'Mantén el dedo sobre una rutina y arrástrala a otro día de esta semana. También la de un día que ya pasó: si lo perdiste, la mueves para compensar.'],
-    ['Añadir', 'Toca un día: en uno libre de esta semana añades una rutina, y en cualquier día que ya llegó, cardio o deporte.'],
+    ['Añadir', 'Toca un día: en uno libre de esta semana añades una rutina, y en cualquier día que ya llegó, cardio o deporte. Hoy también puedes hacer una de tus rutinas de respaldo en lugar de la del día.'],
     ['Tu plan no cambia', 'Mover o añadir solo cambia esos días. El plan que armó tu coach sigue igual.'],
     ['Descanso', 'No repitas los mismos músculos dos días seguidos: deja al menos un día entre rutinas que trabajan lo mismo (por ejemplo, dos días de pierna seguidos). Si pasa, la app te avisa.'],
   ];
@@ -1814,12 +1945,19 @@ function FilaDiaV2({ fecha, etiqueta, dia, P, hoy, fase, sobre, origen, arrastra
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, justifyContent: 'center' }}>
         {dia?.inicio_ciclo && <Etiqueta Icono={Flag} color={P.ink} fondo={P.tint}>Empieza tu ciclo nuevo</Etiqueta>}
         {dia?.fin_ciclo && <Etiqueta Icono={FlagCheckered} color={P.ink} fondo={P.tint}>Último día de tu ciclo</Etiqueta>}
-        {dia?.rutina && (
+        {dia?.rutina && !dia.hecho?.reemplazo && (
           <ChipRutina grande nombre={`${corto(dia.rutina)}${dia.extra ? ' · añadida' : ''}`} hecha={dia.estado === 'completada'} movida={dia.movida || dia.extra} P={P} arrastre={arrastrable}
             alTocar={directo(alEntrenar && (() => alEntrenar(dia.rutina.id, !dia.extra && dia.estado !== 'completada' ? fecha : null, hechaAntes(dia, fecha))))} />
         )}
-        {dia?.hecho && <ChipRutina grande nombre={`${corto(dia.hecho)}${dia.rutina ? ' (en su lugar)' : ''}`} hecha P={P}
+        {dia?.hecho && <ChipRutina grande nombre={`${corto(dia.hecho)}${dia.rutina && !dia.hecho.reemplazo ? ' (en su lugar)' : ''}`} hecha P={P}
           alTocar={directo(alEntrenar && dia.hecho.id && (() => alEntrenar(dia.hecho.id, null, fecha < hoyLocal() ? fecha : null)))} />}
+        {/* Plan B: la de respaldo contó como el entreno del día. La del día no
+            se pierde: se arrastra desde aquí a otro día. */}
+        {dia?.rutina && dia.hecho?.reemplazo && (
+          <div {...(arrastrable || {})} data-reemplazo onContextMenu={e => e.preventDefault()} style={{ fontSize: 13, color: TEXT_MUTED, marginTop: -2, WebkitUserSelect: 'none', userSelect: 'none' }}>
+            En lugar de <b style={{ color: TEXT }}>{corto(dia.rutina)}</b>
+          </div>
+        )}
         {bloquesDe(dia).map(b => <ChipBloque key={b.id} b={b} alTocar={directo(alEntrenar && (() => alEntrenar(b.id)))} />)}
         {/* En «Tu semana» lo de registrar de HOY no se repite: ya está arriba
             en «Hoy te toca» (los demás días sí lo anuncian). */}
@@ -1924,7 +2062,7 @@ function iconosActividad(dia) {
 function estadoCal(dia, hoy) {
   if (!dia) return null;
   if (dia.rutina) {
-    if (dia.estado === 'completada') return 'hecha';
+    if (dia.estado === 'completada' || dia.hecho?.reemplazo) return 'hecha';
     if (dia.movida || dia.extra) return 'movida';
     if (dia.fecha < hoy && !dia.hecho) return 'perdida';
     return 'pendiente';
@@ -1964,7 +2102,7 @@ function CeldaCal({ dia, P, hoy, sobre, origen, arrastrable, alTocar, ajeno, cic
     dia.eventos.some(e => e.registra) && { k: 'registro', I: Bascula, c: PUNTO.registro, t: 'Peso / fotos' },
     dia.corte_pago && { k: 'pago', I: CurrencyDollar, c: AMBAR_PAGO, t: 'Pago' },
   ].filter(Boolean);
-  const nom = dia.rutina ? corto(dia.rutina) : dia.hecho ? corto(dia.hecho) : null;
+  const nom = dia.hecho?.reemplazo ? corto(dia.hecho) : dia.rutina ? corto(dia.rutina) : dia.hecho ? corto(dia.hecho) : null;
   // Fuera (viaje, enfermedad…): rayado suave y el motivo; no cuenta.
   const fuera = dia.ausencia && !nom;
   return (
@@ -2038,9 +2176,10 @@ function LeyendaCal({ ciclo = false }) {
 function FilaSemanaCal({ primera, fecha, etiqueta, dia, P, hoy, fase, ejerciciosDe, sobre, origen, arrastrable, alTocar, alAgregar }) {
   const esHoy = fecha === hoy;
   const est = estadoCal(dia, hoy);
-  const r = dia?.rutina || dia?.hecho || null;
+  const rem = !!(dia?.rutina && dia?.hecho?.reemplazo);
+  const r = rem ? dia.hecho : (dia?.rutina || dia?.hecho || null);
   const n = r ? ejerciciosDe[r.id] : null;
-  const sub = !r ? null : est === 'hecha' ? 'Hecha' : est === 'movida' ? (dia.extra ? 'La añadiste tú' : 'La moviste tú') : est === 'perdida' ? 'No se hizo' : ([n ? `${n} ejercicio${n === 1 ? '' : 's'}` : null, r.minutos ? `~${r.minutos} min` : null].filter(Boolean).join(' · ') || 'Por hacer');
+  const sub = !r ? null : rem ? `En lugar de ${corto(dia.rutina)}` : est === 'hecha' ? 'Hecha' : est === 'movida' ? (dia.extra ? 'La añadiste tú' : 'La moviste tú') : est === 'perdida' ? 'No se hizo' : ([n ? `${n} ejercicio${n === 1 ? '' : 's'}` : null, r.minutos ? `~${r.minutos} min` : null].filter(Boolean).join(' · ') || 'Por hacer');
   const extras = [
     // Con los mismos íconos que el mes y la leyenda: báscula, persona trotando y $.
     ...(dia?.eventos || []).map(e => ({ k: e.id, c: e.registra ? PUNTO.registro : e.tipo === 'actividad' ? colorAct(e) : TEXT_LIGHT,
@@ -2064,7 +2203,7 @@ function FilaSemanaCal({ primera, fecha, etiqueta, dia, P, hoy, fase, ejercicios
       </div>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
         {r ? (
-          <div {...(dia?.rutina ? (arrastrable || {}) : {})} data-chip={est === 'hecha' ? 'hecha' : est || 'pendiente'} onContextMenu={e => e.preventDefault()} style={{
+          <div {...(dia?.rutina ? (arrastrable || {}) : {})} data-chip={est === 'hecha' ? 'hecha' : est || 'pendiente'} data-reemplazo={rem ? '1' : undefined} onContextMenu={e => e.preventDefault()} style={{
             padding: '9px 12px', borderRadius: 14, WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none', ...estilo,
           }}>
             <div style={{ fontSize: 16, fontWeight: 750, textDecoration: est === 'perdida' ? 'line-through' : 'none' }}>
@@ -2093,7 +2232,7 @@ function FilaSemanaCal({ primera, fecha, etiqueta, dia, P, hoy, fase, ejercicios
 
 function ResumenSemana({ dias }) {
   const conRutina = dias.filter(d => d.rutina || d.hecho);
-  const hechas = conRutina.filter(d => d.estado === 'completada' || (!d.rutina && d.hecho)).length;
+  const hechas = conRutina.filter(d => d.estado === 'completada' || (!d.rutina && d.hecho) || d.hecho?.reemplazo).length;
   const cardio = dias.filter(d => d.actividades.length > 0).length;
   const caja = (k, v, u) => (
     <div style={{ ...vidrioCal, flex: 1, padding: '12px 16px' }}>

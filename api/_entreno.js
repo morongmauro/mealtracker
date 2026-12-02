@@ -80,19 +80,27 @@ export const esOpcional = (r) => r?.opcional === true;
 // no existe (SQL sin correr), se leen sin ella y todo sigue como antes.
 export async function leerRutinas(sb, campos, filtro) {
   const leer = async (c) => { const x = await sb(`rutinas?select=${c}&${filtro}`); return Array.isArray(x) ? x : []; };
-  try { return await leer(`${campos},complementaria,opcional`); }
+  try { return await leer(`${campos},complementaria,opcional,respaldo`); }
+  catch (e0) { try { return await leer(`${campos},complementaria,opcional`); }
   catch (e) {
     try { return await leer(`${campos},complementaria`); }
     catch (e2) { return leer(campos); }
-  }
+  } }
 }
+
+// Rutina «de respaldo» (Plan B): el coach la deja en el ciclo SIN días; el
+// cliente la hace cuando no puede la de siempre (en casa, de viaje). No se
+// reparte en el calendario ni se añade a un día libre: hecha en una fecha,
+// cuenta como el entreno de ese día «en lugar de» la que tocaba.
+// Columna `rutinas.respaldo` (CRM: migraciones/rutina-respaldo.sql).
+export const esRespaldo = (r) => r?.respaldo === true;
 
 // Los bloques complementarios que caen en una fecha, en el orden del coach.
 export function complementariasDe(fase, rutinas, fecha) {
   if (!fase?.fecha_inicio || !fecha || fecha < fase.fecha_inicio || fecha > finDeFase(fase)) return [];
   const [y, m, d] = fecha.split('-').map(Number);
   const letra = DIAS[(new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7];
-  return (rutinas || []).filter(r => esComplementaria(r) && diasDeRutina(r).includes(letra))
+  return (rutinas || []).filter(r => esComplementaria(r) && !esRespaldo(r) && diasDeRutina(r).includes(letra))
     .sort((a, b) => (a.dia_orden || 0) - (b.dia_orden || 0));
 }
 
@@ -100,7 +108,8 @@ export function repartirPorDia(fase, rutinasTodas) {
   const porDia = {};
   DIAS.forEach(d => { porDia[d] = null; });
   // Los bloques complementarios no se reparten: van aparte, debajo de la fuerza.
-  const rutinas = (rutinasTodas || []).filter(r => !esComplementaria(r));
+  // Las de respaldo tampoco: no tienen día, el cliente las usa cuando las necesita.
+  const rutinas = (rutinasTodas || []).filter(r => !esComplementaria(r) && !esRespaldo(r));
 
   // 1. Las que declaran sus días mandan, en orden de `dia_orden` para que un
   //    empate entre dos rutinas sobre el mismo día se resuelva siempre igual.
@@ -542,7 +551,7 @@ export async function agendaDeHoy(sb, hoy) {
     // el día en que empieza, que es cuando de verdad lo ve en su app.
     let cicloNuevo = null;
     if (fase && String(fase.fecha_inicio || '').slice(0, 10) === hoy) {
-      const n = (Array.isArray(rutinas) ? rutinas : []).filter(r => r.fase_id === fase.id && rutinaVisible(r, fase) && !esComplementaria(r)).length;
+      const n = (Array.isArray(rutinas) ? rutinas : []).filter(r => r.fase_id === fase.id && rutinaVisible(r, fase) && !esComplementaria(r) && !esRespaldo(r)).length;
       if (n > 0) cicloNuevo = { nombre: String(fase.nombre || '').trim(), rutinas: n };
     }
     const dato = { rutina, medicion, registros, manana, entrenoHoy, conPlan: !!fase, ...(cicloNuevo ? { cicloNuevo } : {}) };

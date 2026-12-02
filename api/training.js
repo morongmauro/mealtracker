@@ -44,7 +44,7 @@ import { actividadExtra, bonoExtra, slugDeEvento, esDespuesDeEntrenar, opcionesD
 import { guard, cors } from './_guard.js';
 import {
   normalizeName, DIAS, aNumero, hoyBogota, letraDeHoy, semanaISO, semanaDeFase,
-  diasDeRutina, repartirPorDia, esComplementaria, leerRutinas, complementariasDe, FASE_VISIBLE, faseVigente, rutinaVisible, finDeFase,
+  diasDeRutina, repartirPorDia, esComplementaria, esRespaldo, leerRutinas, complementariasDe, FASE_VISIBLE, faseVigente, rutinaVisible, finDeFase,
   expandirEventos, sumarDiasISO, lunesDe, aKg, rutinaPorFecha, movimientosDe, extrasDe, quitadosDe, buscarClientePorNombre, nombreCorto, TIPOS_REGISTRO, nombreFase, objetivoCliente,
 } from './_entreno.js';
 import { alertarCoach } from './_alerta.js';
@@ -292,10 +292,16 @@ async function verPlan(cliente, hoy) {
     const ss = sesiones.filter(x => x.rutina_id === r.id && x.fecha === fecha);
     return ss.find(x => x.estado === 'completada') || ss.find(x => x.estado === 'en_curso') || null;
   };
+  // Plan B: la rutina de respaldo hecha ese día cuenta como el entreno del
+  // día, en lugar de la que tocaba (que no se pierde: la puede mover).
+  const idsRespaldo = new Set(lista.filter(esRespaldo).map(r => r.id));
   const dias = DIAS.map((d, i) => {
     const r = huecos[i].r;
     const fecha = huecos[i].fecha;
     const s = asignadas[i];
+    const rem = r && !(s && s.estado === 'completada')
+      ? sesiones.find(x => x.fecha === fecha && x.estado === 'completada' && idsRespaldo.has(x.rutina_id)) : null;
+    const remR = rem ? lista.find(x => x.id === rem.rutina_id) : null;
     return {
       dia: d, fecha, es_hoy: d === letraHoy,
       descanso: !r,
@@ -305,7 +311,9 @@ async function verPlan(cliente, hoy) {
         minutos: minDe[r.id] || r.duracion_estimada_min || null,
         ejercicios: conteo[r.id] || 0,
       } : null,
-      hecha: !!(s && s.estado === 'completada'),
+      hecha: !!(s && s.estado === 'completada') || !!remR,
+      // La de respaldo que hizo ese día en su lugar.
+      reemplazo: remR ? { id: remR.id, nombre: remR.nombre } : null,
       en_curso: !!(s && s.estado === 'en_curso'),
       saltada: !!(s && s.estado === 'saltada'),
       // Para contar días con actividad física: si el coach le programó una
@@ -354,8 +362,12 @@ async function verPlan(cliente, hoy) {
     // entreno que días declaró en la fase. Se muestran igual, sueltas, en vez
     // de desaparecer sin que nadie se entere.
     // Los bloques complementarios con días van en su día, no aquí.
-    sueltas: lista.filter(r => !Object.values(porDia).some(x => x && x.id === r.id) && !(esComplementaria(r) && diasDeRutina(r).length))
+    // Las de respaldo no son sueltas: van aparte (`respaldo`).
+    sueltas: lista.filter(r => !esRespaldo(r) && !Object.values(porDia).some(x => x && x.id === r.id) && !(esComplementaria(r) && diasDeRutina(r).length))
       .map(r => ({ id: r.id, nombre: r.nombre, tipo: r.tipo_sesion, ejercicios: conteo[r.id] || 0 })),
+    // Plan B: las rutinas de respaldo que le dejó el coach (sin día).
+    respaldo: lista.filter(esRespaldo).map(r => ({ id: r.id, nombre: r.nombre, descripcion: r.descripcion || null,
+      minutos: minDe[r.id] || r.duracion_estimada_min || null, ejercicios: conteo[r.id] || 0 })),
     // Los videos que pidió el coach y todavía no llegan; `hoy`: ese ejercicio
     // está en lo que toca hoy (ahí se recuerda grabarlo). Si el ejercicio ya
     // no está en su ciclo, no se le pide (queda en pausa: el pedido y su
@@ -1449,6 +1461,7 @@ async function verMes(cliente, ym, hoy) {
     ? fechaCorte(y, m, diaPago) : null;
 
   const bloqueIds = new Set(rutinas.filter(esComplementaria).map(r => r.id));
+  const respaldoIds = new Set(rutinas.filter(esRespaldo).map(r => r.id));
   const dias = [];
   for (let d = new Date(Date.UTC(y, m - 1, 1)); d.getUTCMonth() === m - 1; d.setUTCDate(d.getUTCDate() + 1)) {
     const fecha = d.toISOString().slice(0, 10);
@@ -1473,6 +1486,8 @@ async function verMes(cliente, ym, hoy) {
       ? (sesiones.find(x => x.fecha === fecha && x.estado === 'completada' && x.rutina_id && x.rutina_id !== r?.id && !bloqueIds.has(x.rutina_id))
         || (!(s && s.estado) && sesiones.find(x => x.fecha === fecha && x.estado === 'completada' && !x.rutina_id)) || null)
       : null;
+    // La de respaldo hecha en un día con rutina: cuenta como hecho ese día.
+    const reemplazo = !!(r && otra && otra.rutina_id && respaldoIds.has(otra.rutina_id));
     const programados = dentro ? complementariasDe(fase, rutinas, fecha) : [];
     // …y un bloque complementario hecho en un día donde no estaba programado
     // sale también, como hecho.
@@ -1499,7 +1514,8 @@ async function verMes(cliente, ym, hoy) {
       // La cerró hace poco (hoy, menos de 3 h): puede reabrirla si se equivocó.
       reabrible: !!(s && s.estado === 'completada' && esReabrible(s)),
       rpe: s ? s.rpe : (otra ? otra.rpe : null),
-      hecho: otra ? { id: otra.rutina_id || null, nombre: nombreRutina[otra.rutina_id] || 'Entreno', corto: nombreCorto(nombreRutina[otra.rutina_id] || 'Entreno') } : null,
+      hecho: otra ? { id: otra.rutina_id || null, nombre: nombreRutina[otra.rutina_id] || 'Entreno', corto: nombreCorto(nombreRutina[otra.rutina_id] || 'Entreno'),
+        ...(otra.rutina_id && respaldoIds.has(otra.rutina_id) ? { respaldo: true } : {}), ...(reemplazo ? { reemplazo: true } : {}) } : null,
       inicio_ciclo: !!fase?.fecha_inicio && fecha === fase.fecha_inicio,
       fin_ciclo: !!fase?.fecha_inicio && !!fase?.semanas && fecha === finDeFase(fase),
       corte_pago: fecha === corte,
@@ -1533,7 +1549,10 @@ async function verMes(cliente, ym, hoy) {
     // Las rutinas del ciclo, con lo que trabajan: para añadir una a un día
     // libre y para avisar si dos días seguidos cargan los mismos músculos.
     // (Los bloques complementarios no se añaden a un día libre: van en sus días.)
-    rutinas: rutinas.filter(r => !esComplementaria(r)).map(r => ({ id: r.id, nombre: r.nombre, corto: nombreCorto(r.nombre), musculos: musculos[r.id] || [] })),
+    rutinas: rutinas.filter(r => !esComplementaria(r) && !esRespaldo(r)).map(r => ({ id: r.id, nombre: r.nombre, corto: nombreCorto(r.nombre), musculos: musculos[r.id] || [] })),
+    // Plan B: las de respaldo (sin día). Se hacen hoy, en lugar de la del día.
+    respaldo: rutinas.filter(esRespaldo).map(r => ({ id: r.id, nombre: r.nombre, corto: nombreCorto(r.nombre), descripcion: r.descripcion || null,
+      minutos: minDe[r.id] || r.duracion_estimada_min || null, musculos: musculos[r.id] || [] })),
     dias,
     // Viaje, enfermedad…: las del mes y las que vienen (las puede editar).
     ausencias: ausencias.map(a => ({ id: a.id, desde: a.desde, hasta: a.hasta, motivo: a.motivo, nota: a.nota || '', origen: a.origen })),
@@ -1675,7 +1694,8 @@ async function contextoCalendario(cliente) {
   if (!fase) return null;
   const rr = await leerRutinas(sb, 'id,nombre,dia_orden,dia_semana,dias_semana,tipo_sesion,duracion_estimada_min,visible_cliente',
     `fase_id=eq.${fase.id}&archivada=is.false&order=dia_orden.asc`);
-  const rutinas = (Array.isArray(rr) ? rr : []).filter(r => rutinaVisible(r, fase));
+  // Las de respaldo no se mueven ni se añaden a un día: se hacen cuando toca.
+  const rutinas = (Array.isArray(rr) ? rr : []).filter(r => rutinaVisible(r, fase) && !esRespaldo(r));
   const filtro = `cliente_id=eq.${cliente.id}&fase_id=eq.${fase.id}`;
   const rutinaDe = rutinaPorFecha(fase, repartirPorDia(fase, rutinas), await movimientosDe(sb, filtro), await extrasDe(sb, filtro, rutinas), await quitadosDe(sb, filtro));
   return { fase, rutinas, rutinaDe };
@@ -1960,6 +1980,7 @@ async function verRutinas(cliente) {
         tipo: r.tipo_sesion, minutos: minDe[r.id] || r.duracion_estimada_min || null,
         ejercicios: suyos.length, dia, musculos: mus,
         ...(esComplementaria(r) ? { complementaria: true, dias: diasDeRutina(r) } : {}),
+        ...(esRespaldo(r) ? { respaldo: true } : {}),
       };
     }),
   };

@@ -889,7 +889,7 @@ try {
     await fr().evaluate(() => { document.documentElement.classList.add('em-prueba'); if (window.podRender) window.podRender(); }); await espera(600); await foto2('videos');
     await fr().evaluate(() => window.podFiltros && window.podFiltros()); await espera(700); await foto2('videos-hoja');
     await fr().evaluate(() => { const l = document.querySelector('.v2-fil-listo'); if (l) l.click(); });
-    await q.getByRole('button', { name: 'Sobre el programa' }).last().click(); await espera(1800); await foto2('programa');
+    await q.getByRole('button', { name: 'Acerca del programa' }).last().click(); await espera(1800); await foto2('programa');
     await q.locator('[data-filtros-programa]').click(); await espera(600); await foto2('programa-hoja');
     await q.getByRole('button', { name: 'Listo' }).last().click(); await espera(300);
     await q.locator('[data-busca-programa] input').fill('cuanto'); await espera(500); await foto2('programa-busca');
@@ -938,7 +938,7 @@ try {
     await q.screenshot({ path: path.join(CAPTURAS, 'nav-guia.png') });
     await q.getByRole('button', { name: 'Videos', exact: true }).last().click().catch(() => console.log('sin Videos')); await espera(1800); await medir('videos', fr());
     await q.screenshot({ path: path.join(CAPTURAS, 'nav-videos.png') });
-    await q.getByRole('button', { name: 'Sobre el programa' }).last().click().catch(() => console.log('sin Programa')); await espera(1800); await medir('programa');
+    await q.getByRole('button', { name: 'Acerca del programa' }).last().click().catch(() => console.log('sin Programa')); await espera(1800); await medir('programa');
     await q.screenshot({ path: path.join(CAPTURAS, 'nav-programa.png') });
     console.log('errores', lp.errores.slice(0, 3));
     await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
@@ -974,6 +974,45 @@ try {
       await lp.ctx.close();
     }
     await b.close(); await vite.close(); process.exit(0);
+  }
+  // RESPALDO=1: Plan B. Un solo botón para añadir; «Otra rutina» trae las de
+  // respaldo y, hecha, cuenta como el entreno del día en lugar de la base.
+  if (process.env.RESPALDO) {
+    const SHOT = process.env.SHOT_DIR || CAPTURAS;
+    const conRespaldo = (hecha) => (db) => {
+      db.db.rutinas.find(r => r.id === 'r2').dias_semana = ['M', 'X'];
+      db.db.rutinas.push({ id: 'rc', cliente_id: 'c1', fase_id: 'f1', nombre: 'En casa · peso corporal', descripcion: 'Sin equipo', dia_orden: 9, dias_semana: [], archivada: false, respaldo: true, duracion_estimada_min: 25 },
+        { id: 'rh', cliente_id: 'c1', fase_id: 'f1', nombre: 'Hotel con mancuernas', descripcion: 'Un par de mancuernas', dia_orden: 10, dias_semana: [], archivada: false, respaldo: true, duracion_estimada_min: 30 });
+      db.db.rutina_ejercicios.push({ id: 're-rc1', rutina_id: 'rc', ejercicio_id: 'e4', orden: 1, series: 3, reps: '15' }, { id: 're-rh1', rutina_id: 'rh', ejercicio_id: 'e4', orden: 1, series: 3, reps: '12' });
+      if (hecha) db.db.sesiones.push({ id: 's-rc', cliente_id: 'c1', rutina_id: 'rc', fase_id: 'f1', fecha: hoy, estado: 'completada', origen: 'cliente' });
+    };
+    let n = await abrir('Mauro Morón', { caliente: true, ajustar: conRespaldo(false) });
+    const vista = n.p.locator('[data-view="entrena"]');
+    await n.p.getByRole('button', { name: 'Entrenamiento', exact: true }).click(); await espera(1500);
+    const boton = vista.locator('[data-hoy-anadir]');
+    ok('respaldo: un solo botón «Añadir cardio, deporte u otra rutina»', (await boton.innerText()).includes('Añadir cardio, deporte u otra rutina'), await boton.innerText().catch(() => ''));
+    await vista.locator('[data-hoy-te-toca]').screenshot({ path: path.join(SHOT, 'respaldo-1-hoy.png') });
+    await boton.click(); await espera(700);
+    ok('respaldo: pregunta qué vas a añadir (otra rutina · cardio o deporte)', (await n.p.locator('[data-anadir="rutina"]').count()) === 1 && (await n.p.locator('[data-anadir="actividad"]').count()) === 1);
+    await n.p.screenshot({ path: path.join(SHOT, 'respaldo-2-menu.png') });
+    await n.p.locator('[data-anadir="rutina"]').click(); await espera(600);
+    ok('respaldo: «Otra rutina» muestra las 2 de respaldo y la nota «en lugar de»', (await n.p.locator('[data-respaldo]').count()) === 2 && /en lugar de Lower/.test(await n.p.locator('[data-respaldo-nota]').innerText()));
+    await n.p.screenshot({ path: path.join(SHOT, 'respaldo-3-lista.png') });
+    await n.p.locator('[data-respaldo="rc"]').click(); await espera(2500);
+    ok('respaldo: tocarla abre la rutina para hacerla', (await n.p.getByText('En casa · peso corporal').count()) >= 1);
+    await n.p.screenshot({ path: path.join(SHOT, 'respaldo-4-rutina.png') });
+    await n.ctx.close();
+    n = await abrir('Mauro Morón', { caliente: true, ajustar: conRespaldo(true) });
+    const v2 = n.p.locator('[data-view="entrena"]');
+    await n.p.getByRole('button', { name: 'Entrenamiento', exact: true }).click(); await espera(1500);
+    ok('respaldo hecha: Hoy dice «en lugar de Lower»', /en lugar de Lower/.test(await v2.locator('[data-hoy-reemplazo]').innerText().catch(() => '')));
+    const fila = v2.locator(`[data-vista="semana"] [data-fecha="${hoy}"]`);
+    ok('respaldo hecha: en tu semana el día sale hecho, con la de respaldo y «En lugar de Lower»', (await fila.locator('[data-reemplazo]').count()) === 1 && /En lugar de/.test(await fila.innerText()), await fila.innerText());
+    await v2.locator('[data-hoy-te-toca]').screenshot({ path: path.join(SHOT, 'respaldo-5-hecha.png') });
+    await fila.scrollIntoViewIfNeeded(); await espera(300);
+    await v2.locator('[data-vista="semana"]').screenshot({ path: path.join(SHOT, 'respaldo-6-semana.png') });
+    console.log('errores', n.errores.slice(0, 3));
+    await n.ctx.close(); await b.close(); await vite.close(); process.exit(fallos ? 1 : 0);
   }
   // DESCANSO=1: al acabar el descanso suena y la barra se va sola.
   if (process.env.DESCANSO) {
@@ -1776,7 +1815,9 @@ try {
   ok('tu semana: tocar la fecha o el blanco de la fila no abre otra ventana (ya se ve todo ahí)', (await p.locator('[data-hoja-scroll]').count()) === 0
     && (await p.getByText('Para registrar', { exact: true }).count()) === 0);
   // Añadir una rutina hoy (martes, libre): el Push repetiría lo del lunes → avisa
-  await hoyV.getByRole('button', { name: 'Añadir una rutina' }).click();
+  // Un solo botón: pregunta qué vas a añadir; «Otra rutina» (sin respaldo) va a las del ciclo.
+  await hoyV.locator('[data-hoy-anadir]').click();
+  await p.locator('[data-anadir="rutina"]').click();
   await p.locator('[data-elegir-rutina]').waitFor({ timeout: 5000 });
   await p.locator('[data-elegir-rutina] button', { hasText: 'Push' }).click();
   await p.locator('[data-confirmar]').waitFor({ timeout: 5000 });
@@ -2149,7 +2190,7 @@ try {
   await cal.locator(`[data-vista="mes"] [data-fecha="${hoy}"]`).click();
   await p.getByText('Para registrar', { exact: true }).waitFor({ timeout: 5000 });
   ok('al tocar el día: el detalle dice la fecha de corte', (await p.getByText('Fecha de corte de tu mensualidad').count()) === 1);
-  ok('al tocar el día: añadir cardio o deporte (debajo de la rutina)', (await p.locator('[data-acciones-dia] [data-accion="actividad"]').count()) === 1);
+  ok('al tocar el día: añadir cardio o deporte (debajo de la rutina)', (await p.locator('[data-acciones-dia] [data-accion="anadir"]').count()) === 1);
   await espera(300);
   await foto(p, '05b-dia-registrar');
   // Fotos y peso pueden venir ya hechos desde «Hoy» (más arriba en esta prueba).
@@ -2606,7 +2647,7 @@ try {
   await espera(500);
   ok('Videos se pide al centro', /videos/.test(await marco.locator('#t').textContent()), await marco.locator('#t').textContent());
   // ── «Sobre el programa»: el método, sin hablar de dos apps ni de Instagram ──
-  await p.getByRole('button', { name: 'Sobre el programa', exact: true }).click();
+  await p.getByRole('button', { name: 'Acerca del programa', exact: true }).click();
   const prog = p.locator('[data-acerca-programa]');
   await prog.waitFor({ timeout: 8000 });
   await espera(500);
@@ -2645,7 +2686,7 @@ try {
   }
   const ets = vistos.map(v => v.et);
   ok('recorrido: muestra cada parte (rutina, calendario, galería, chat, recetas, calendario de comidas, lecturas, videos, programa, gráficas)',
-    ['Entrenamiento · hoy', 'Tu rutina', 'Calendario', 'Galería', 'Alimentación · hoy', 'Chat', 'Recetas', 'Calendario de comidas', 'Lecturas', 'Videos', 'Sobre el programa', 'Dash'].every(e => ets.includes(e)), JSON.stringify(ets));
+    ['Entrenamiento · hoy', 'Tu rutina', 'Calendario', 'Galería', 'Alimentación · hoy', 'Chat', 'Recetas', 'Calendario de comidas', 'Lecturas', 'Videos', 'Acerca del programa', 'Dash'].every(e => ets.includes(e)), JSON.stringify(ets));
   ok('recorrido: en cada parte se ilumina algo', vistos.filter(v => v.et !== 'Listo').every(v => v.foco === 1), JSON.stringify(vistos));
   ok('recorrido: el último paso dice «Finalizar»', /Finalizar/.test(await rec.locator('[data-rec-siguiente]').innerText()));
   await rec.locator('[data-rec-siguiente]').click(); await espera(900);
