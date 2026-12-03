@@ -16,7 +16,7 @@ const COLOR = { dash: '#3C7BD6', entreno: '#5F6670', comida: '#46965A', aprende:
 
 // `chico`: solo el pie (la cifra va dentro del blob, opción A3); al bajar,
 // la barra de arriba aparece igual.
-export default function NumeroHeroe({ tema, centro, pie, alTocar, activo = true, chico = false }) {
+export default function NumeroHeroe({ tema, centro, pie, titulo, alTocar, activo = true, chico = false }) {
   const ref = useRef(null);
   const [fuera, setFuera] = useState(false);
   useEffect(() => {
@@ -30,7 +30,7 @@ export default function NumeroHeroe({ tema, centro, pie, alTocar, activo = true,
   const Tag = alTocar ? 'button' : 'div';
   return (
     <>
-      <Tag ref={ref} data-numero-heroe={tema} onClick={alTocar} aria-label={alTocar ? `${pie || ''}: ${centro}. Ver cómo se calcula` : undefined} style={{
+      <Tag ref={ref} data-numero-heroe={tema} onClick={alTocar} aria-label={alTocar ? `${pie || titulo || 'Tu semana'}: ${centro}. Ver cómo se calcula` : undefined} style={{
         flex: chico ? undefined : 1, display: chico ? 'block' : undefined, minWidth: 0, textAlign: 'left', border: 0, background: 'none', padding: 0, fontFamily: 'inherit', color: TEXT,
         cursor: alTocar ? 'pointer' : 'default', WebkitTapHighlightColor: 'transparent',
       }}>

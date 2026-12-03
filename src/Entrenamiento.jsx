@@ -593,7 +593,7 @@ function VistaSemana({ plan, onAbrir }) {
         hoy.descanso ? (
           <Tarjeta>
             <Fila icono={<Calendar size={18} color={TEXT_LIGHT} />} titulo={hoy.ausencia ? `${motivoTexto(hoy.ausencia)}: hoy no cuenta` : 'Hoy descansas'} />
-            <Vacio texto={hoy.ausencia ? 'Le avisaste a tu coach. Estos días no cuentan en tu semana.' : 'Sin entreno programado. Descansar también es parte del plan.'} />
+            <Vacio texto={hoy.ausencia ? 'Le avisaste a tu coach. Estos días no cuentan en tu semana.' : 'Sin entreno programado.'} />
           </Tarjeta>
         ) : (
           <button onClick={() => onAbrir(hoy.rutina.id)} style={{
@@ -1626,10 +1626,11 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
         {datos.descripcion && (
           <div style={{ fontSize: 13, color: TEXT_MUTED, marginTop: 7, lineHeight: 1.5 }}>{datos.descripcion}</div>
         )}
-        <button onClick={() => setNota({ titulo: datos.nombre, rutina_id: rutinaId })} style={{
+        {/* Visual nueva: sin esta línea; cada ejercicio ya trae «Nota al coach». */}
+        {!v2 && <button onClick={() => setNota({ titulo: datos.nombre, rutina_id: rutinaId })} style={{
           marginTop: 8, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer',
           fontSize: v2 ? 13.5 : 12.5, fontWeight: 700, color: v2 ? SECCION.entreno.ink : ACCENT_DARK, fontFamily: 'inherit',
-        }}>{v2 ? '¿Escribirle al coach sobre esta rutina?' : 'Escribirle a tu coach sobre esta rutina'}</button>
+        }}>Escribirle a tu coach sobre esta rutina</button>}
         {totalSeries > 0 && !v2 && (
           <div style={{ marginTop: 11 }}>
             <div style={{ height: 5, borderRadius: 99, background: SURFACE_2, overflow: 'hidden' }}>
@@ -1977,7 +1978,7 @@ function HojaFin({ fin, plan = null, rutinaId = null, alCerrar }) {
       <style>{'html.hoja-fin [data-barra-v2], html.hoja-fin [data-barra-compacta] { display: none !important; }'}</style>
       <Reconocimiento tema="entreno" grande especial={semanaCerrada} attrs={{ 'data-fin-entreno': '' }}
         numero={planeadas ? { valor: hechas, sufijo: `/${planeadas}`, pie: 'rutinas · semana' } : { valor: fin.series, pie: 'series' }} puntos={puntos}
-        etiqueta="Entreno hecho" titulo={titulo} linea={frase} lista={lista} chips={chips}
+        etiqueta={null} titulo={titulo} linea={frase} lista={lista} chips={chips}
         boton={{ texto: 'Seguir', onClick: alCerrar }}
         enlace={v2Activa() ? { texto: '¿Bajamos pulsaciones? Respira', icono: <Wind size={18} weight="fill" data-fin-respira-icono="" />, onClick: () => setRespira(true) } : null}
         alCerrar={alCerrar}>

@@ -205,7 +205,7 @@ export default function DiaComidas({ entries = [], alAgregar, alDictar, debajo =
       {prota && (
         <div data-prota-comida style={{ ...TARJETA, borderRadius: 26, padding: 18, marginTop: atras.length ? 12 : 14, boxShadow: '0 2px 4px rgba(20,20,30,.04), 0 18px 40px rgba(20,30,60,.10)' }}>
           <div style={{ fontSize: 22, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em' }}>{PREGUNTA[prota.k]}</div>
-          <div style={{ fontSize: 14.5, color: TEXT_MUTED, fontWeight: 500, margin: '4px 0 16px' }}>Dímelo o escríbelo, en una frase.</div>
+          <div style={{ height: 16 }} />
           <div style={{ display: 'flex', gap: 10 }}>
             <button type="button" data-prota-dictar onClick={alDictar} style={{ flex: 1, height: 52, border: 'none', borderRadius: 999, background: '#F1F2F4', color: TEXT, fontFamily: 'inherit', fontSize: 16, fontWeight: 700,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer' }}><Microphone size={19} weight="fill" />Dictar</button>

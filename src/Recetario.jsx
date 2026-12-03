@@ -3351,7 +3351,7 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
           {/* La voz de la sección, con la letra de la marca y sin curva */}
           <CabeceraHoy tema="comida" fondo={false} voz={vista === 'menus'
             ? { etiqueta: 'Organiza tu día', a: 'Tu día,', b: 'resuelto.', sub: 'Las recetas repartidas en tu día o tu semana, con su lista de mercado.' }
-            : { etiqueta: 'Recetas', a: 'Comer bien', b: 'también es rico.' }} />
+            : { etiqueta: null, a: 'Comer bien', b: 'también es rico.' }} />
         </div>
       ) : (
       <div className="relative w-full overflow-hidden" style={{

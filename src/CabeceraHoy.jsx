@@ -184,7 +184,7 @@ export default function CabeceraHoy({ tema = 'entreno', voz, titulo, firma = fal
         ...(voz.tag === 'Indispensable' ? { background: '#FDE3CC', color: '#A94F12' } : { background: '#F3EEE6', color: '#C95F17' }) }}>{voz.tag}</span>}
       {voz?.sub && <p data-sub style={{ margin: '10px 0 0', fontSize: 16, lineHeight: 1.45, color: TEXT_MUTED, maxWidth: 460 }}>{voz.sub}</p>}
       {/* Sin la barra que aparecía al bajar con la sección y el % (se pidió quitarla). */}
-      {prueba && <NumeroHeroe chico tema={tema} centro={aro.centro} pie={aro.pie} alTocar={aro.alTocar} activo={false} />}
+      {prueba && <NumeroHeroe chico tema={tema} centro={aro.centro} pie={aro.pie} titulo={aro.titulo} alTocar={aro.alTocar} activo={false} />}
       {firma && <FirmaCoach compacta={fondo} />}
       {children}
     </div>
@@ -208,7 +208,7 @@ export default function CabeceraHoy({ tema = 'entreno', voz, titulo, firma = fal
       <div data-vez={vez} aria-hidden={aro.alTocar ? undefined : 'true'} data-ilus-cabecera={tema} data-aro-grande style={{ flex: 'none', alignSelf: 'flex-start', width: 138, marginTop: prueba ? -34 : -18, marginRight: `calc(15px - ${sangria})`, pointerEvents: 'none' }}>
         {/* Con `alTocar`, la gráfica es un botón: abre qué la compone. */}
         <div className="cab-ilus" data-aro-cabecera={tema} data-aro-tocar={aro.alTocar ? '1' : undefined}
-          role={aro.alTocar ? 'button' : undefined} tabIndex={aro.alTocar ? 0 : undefined} aria-label={aro.alTocar ? `${aro.pie}: ${aro.centro}. Ver cómo se calcula` : undefined}
+          role={aro.alTocar ? 'button' : undefined} tabIndex={aro.alTocar ? 0 : undefined} aria-label={aro.alTocar ? `${aro.pie || aro.titulo || 'Tu semana'}: ${aro.centro}. Ver cómo se calcula` : undefined}
           onClick={aro.alTocar} onKeyDown={aro.alTocar ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); aro.alTocar(); } } : undefined}
           style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', animationDelay: '.1s', pointerEvents: aro.alTocar ? 'auto' : undefined, cursor: aro.alTocar ? 'pointer' : undefined }}>
           <div data-blob-cabecera style={{ position: 'relative', width: ARO_G.blob, height: ARO_G.blob }}>
@@ -221,7 +221,7 @@ export default function CabeceraHoy({ tema = 'entreno', voz, titulo, firma = fal
               : <Blob color={pastel(color)} sombraColor={color} tam={ARO_G.blob} />}
             <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
               <CapaActiva.Provider value={activo}>
-              <AnilloMarca plano frac={aro.frac} color={color} tam={ARO_G.tam} grosor={ARO_G.grosor} riel={vidrio ? rielVidrio(color) : 'rgba(255,255,255,0.85)'} etiqueta={aro.pie}>
+              <AnilloMarca plano frac={aro.frac} color={color} tam={ARO_G.tam} grosor={ARO_G.grosor} riel={vidrio ? rielVidrio(color) : 'rgba(255,255,255,0.85)'} etiqueta={aro.pie || aro.titulo}>
                 {prueba ? (() => { const Ic = ICONO_BLOB[tema] || ChartBar; return (
                   <div data-icono-blob={tema} style={{ display: 'grid', placeItems: 'center', gap: 3 }}>
                     <Ic size={18} weight="fill" color={color} />
@@ -297,7 +297,7 @@ export default function CabeceraHoy({ tema = 'entreno', voz, titulo, firma = fal
               display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, animationDelay: '.16s',
               pointerEvents: aro.alTocar ? 'auto' : undefined, cursor: aro.alTocar ? 'pointer' : undefined,
             }}>
-              <AnilloMarca plano frac={aro.frac} color={COLOR_ARO[tema] || TEXT} tam={60} grosor={7} riel="rgba(255,255,255,0.9)" etiqueta={aro.pie}>
+              <AnilloMarca plano frac={aro.frac} color={COLOR_ARO[tema] || TEXT} tam={60} grosor={7} riel="rgba(255,255,255,0.9)" etiqueta={aro.pie || aro.titulo}>
                 <div style={{ fontSize: 15, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{aro.centro}</div>
               </AnilloMarca>
               {aro.pie && <div data-aro-pie style={{ fontSize: 12, fontWeight: 500, color: TEXT_MUTED, textAlign: 'center', lineHeight: 1.2 }}>{aro.pie}</div>}

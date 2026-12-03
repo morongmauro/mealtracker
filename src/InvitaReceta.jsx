@@ -78,8 +78,8 @@ export default function InvitaReceta({ entries = [], goals, consumed, alAbrir, d
   const VERBO = { desayuno: '¿No sabes qué desayunar?', almuerzo: '¿No sabes qué almorzar?', snack: '¿Algo entre comidas?', cena: '¿No sabes qué cenar?' };
   const titulo = manana ? 'Para mañana: desayuno' : cual === 'siguiente' ? `Para tu ${NOMBRE[slot]}` : VERBO[slot];
   const sub = lote.caben
-    ? `${cuantas === 'Una' ? 'Una receta que cabe' : `${cuantas} recetas que caben`} en lo que te queda hoy. La porción ya viene ajustada a tu meta.`
-    : `${cuantas === 'Una' ? 'Una receta' : `${cuantas} recetas`} para tu ${NOMBRE[slot]}. La porción ya viene ajustada a tu meta.`;
+    ? `${cuantas === 'Una' ? 'Una receta que cabe' : `${cuantas} recetas que caben`} en lo que te queda hoy.`
+    : `${cuantas === 'Una' ? 'Una receta' : `${cuantas} recetas`} para tu ${NOMBRE[slot]}.`;
   return (
     <div data-invita-receta={slot} style={dentro ? { marginTop: 16 } : { marginTop: 12, background: '#FFFFFF', borderRadius: 22, padding: '16px 16px 14px', boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 8px 22px rgba(60,60,40,0.07)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>

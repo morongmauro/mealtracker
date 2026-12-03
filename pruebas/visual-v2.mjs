@@ -1687,9 +1687,9 @@ try {
   // El aro de la cabecera se toca y explica qué lo compone, sin deuda.
   // El aro es el PROGRESO de la semana (no «sin deuda» siempre en 100 %): se
   // llena con lo hecho y el pie dice «al día» o cuánto se quedó atrás.
-  ok('Dash: el aro dice «Semana · al día» o «Semana · en marcha» (nunca lo que falta) y el centro es el % de la semana (no 100 % un martes)', /^Semana · (al día|en marcha)$/.test(await dash.locator('[data-aro-pie]').first().innerText())
+  ok('Dash: el aro sin la línea «Semana · …» (sobraba) y el centro es el % de la semana (no 100 % un martes)', (await dash.locator('[data-cabecera-hoy="dash"] [data-aro-pie], [data-cabecera-hoy="dash"] [data-numero-pie]').count()) === 0
     && /^\d+%$/.test(await dash.locator('[data-cabecera-hoy="dash"] [data-aro-centro]').innerText()) && (await dash.locator('[data-cabecera-hoy="dash"] [data-aro-centro]').innerText()) !== '100%',
-    `${await dash.locator('[data-aro-pie]').first().innerText()} · ${await dash.locator('[data-cabecera-hoy="dash"] [data-aro-centro]').innerText()}`);
+    `${await dash.locator('[data-cabecera-hoy="dash"] [data-aro-centro]').innerText()}`);
   await dash.locator('[data-aro-tocar]').first().click();
   await p.locator('[data-explicacion-aro]').waitFor({ timeout: 5000 });
   const txtEx = await p.locator('[data-explicacion-aro]').innerText();
@@ -1879,8 +1879,8 @@ try {
     await cabE.locator('[data-frase]').innerText());
   ok('…sin firma y sin personajes en la cabecera', (await cabE.locator('[data-firma-coach]').count()) === 0 && (await cabE.locator('[data-dibujo]').count()) === 0);
   // El aro de entreno: rutinas hechas de las planeadas (1/3), «al día» o lo hecho en neutro, y se explica al tocarlo.
-  ok('Entreno: el aro son los días con actividad de la semana (N/M) y el pie dice «al día» o lo hecho, nunca lo que falta', /^\d+\/\d+$/.test(await cabE.locator('[data-aro-centro]').innerText())
-    && /^Semana · (al día|en marcha|\d+ (hechas?|días? activos?))$/.test(await cabE.locator('[data-aro-pie]').innerText()) && !/sin/.test(await cabE.locator('[data-aro-pie]').innerText()), `${await cabE.locator('[data-aro-centro]').innerText()} · ${await cabE.locator('[data-aro-pie]').innerText()}`);
+  ok('Entreno: el aro son los días con actividad de la semana (N/M), sin la línea «Semana · …»', /^\d+\/\d+$/.test(await cabE.locator('[data-aro-centro]').innerText())
+    && (await cabE.locator('[data-aro-pie]').count()) === 0, await cabE.locator('[data-aro-centro]').innerText());
   await cabE.locator('[data-aro-tocar]').click();
   await p.locator('[data-explicacion-aro]').waitFor({ timeout: 5000 });
   ok('Entreno: tocar el aro explica (días con actividad, al día)', /\d+ de \d+/.test(await p.locator('[data-explicacion-aro]').innerText()) && /Al día/.test(await p.locator('[data-explicacion-aro]').innerText()), await p.locator('[data-explicacion-aro]').innerText());
@@ -1918,13 +1918,13 @@ try {
   // Desde el lote 26 las fotos se toman en la app («Tomar foto»), no por
   // WhatsApp. Si ya las mandó hoy, la fila dice que está hecho.
   ok('hoy te toca: las fotos se toman desde su fila (sin la hoja del día), o ya salen hechas',
-    ((await hoyFotos.locator('[data-tomar-foto-evento]').count()) === 1 || /Hecho/.test(await hoyFotos.innerText().catch(() => '')))
+    ((await hoyFotos.locator('[data-tomar-foto-evento]').count()) === 1 || /Hecho|Enviado a tu coach/.test(await hoyFotos.innerText().catch(() => '')))
     && (await p.getByText('Para registrar', { exact: true }).count()) === 0, await hoyFotos.innerText().catch(() => 'sin fila'));
   await foto(p, '04f1-hoy-fotos');
   const hoyPeso = hoyV.locator('[data-hoy-te-toca] [data-registro-compacto="peso"], [data-hoy-te-toca] [data-fila-medida]').first();
   // Si ya lo registró (en estos datos sí), la fila dice «Hecho» y es corta.
   ok('hoy te toca: el peso trae «Registrar» (abre peso y % de grasa) con «No tengo cómo pesarme» debajo (o sale hecho)',
-    (((await hoyPeso.locator('[data-registrar-medida-hoy]').count()) === 1 && (await hoyPeso.locator('[data-no-puedo]').count()) === 1) || /Hecho/.test(await hoyPeso.innerText().catch(() => '')))
+    (((await hoyPeso.locator('[data-registrar-medida-hoy]').count()) === 1 && (await hoyPeso.locator('[data-no-puedo]').count()) === 1) || /Hecho|Enviado a tu coach/.test(await hoyPeso.innerText().catch(() => '')))
     && (await hoyPeso.evaluate(el => el.getBoundingClientRect().height)) < 90, await hoyPeso.innerText().catch(() => 'sin fila'));
   await foto(p, '04f2-hoy-peso');
   await filaHoy.locator('[data-evento="actividad"]').click();
@@ -2031,7 +2031,7 @@ try {
   ok('cada ejercicio de fuerza trae Ficha, Historial y Nota (el récord va dentro del historial)', (await p.getByRole('button', { name: /Historial/ }).count()) >= 3
     && (await p.getByRole('button', { name: /Tu récord/ }).count()) === 0);
   ok('sin el mensaje de «no tienes que darle a iniciar» (ocupaba espacio)', (await p.locator('[data-sin-iniciar]').count()) === 0);
-  ok('la nota de la rutina va como pregunta y la de cada ejercicio dice «Nota al coach»', (await p.getByText('¿Escribirle al coach sobre esta rutina?').count()) === 1
+  ok('la nota de la rutina ya no va arriba (sobraba) y la de cada ejercicio dice «Nota al coach»', (await p.getByText('¿Escribirle al coach sobre esta rutina?').count()) === 0
     && (await p.getByRole('button', { name: /Nota al coach/ }).count()) >= 3
     && await p.evaluate(() => [...document.querySelectorAll('[data-botones] button span')].filter(s => s.textContent === 'Nota al coach').every(s => s.scrollWidth <= s.clientWidth + 0.5)));
   ok('los separadores de la rutina con tono propio (calentamiento cálido, fuerza azul, cierre verde)', await p.evaluate(() => {
@@ -2289,6 +2289,8 @@ try {
   ok('mes: cada día con rutina dice su nombre, entero y legible, sin desvanecido', await cal.locator('[data-vista="mes"] [data-chip]').evaluateAll(cs => cs.length >= 8
     && cs.every(c => c.scrollWidth <= c.clientWidth + 1 && c.scrollHeight <= c.clientHeight + 1 && parseFloat(getComputedStyle(c).fontSize) >= 10.5 && c.textContent.trim().length > 1
       && (getComputedStyle(c).maskImage || 'none') === 'none' && (getComputedStyle(c).webkitMaskImage || 'none') === 'none')));
+  ok('mes: la leyenda va plegada en «¿Qué significa cada ícono?»', (await cal.locator('[data-leyenda]').count()) === 0 && (await cal.locator('[data-leyenda-abrir]').count()) === 1);
+  await cal.locator('[data-leyenda-abrir]').click(); await espera(200);
   ok('mes: la leyenda es pequeña y la ayuda va en una sola fila', await cal.locator('[data-leyenda]').evaluate(el => parseFloat(getComputedStyle(el).fontSize) <= 12)
     && /Cómo mover o añadir rutinas/.test(await cal.locator('[data-ten-en-cuenta]').innerText()));
   ok('por hacer en gris; hecha en grafito y con ✓ junto al día', await cal.locator('[data-vista="mes"] [data-chip="pendiente"]').first().evaluate(el => getComputedStyle(el).backgroundColor === 'rgb(242, 242, 247)' && getComputedStyle(el).color === 'rgb(29, 29, 31)')
@@ -2327,8 +2329,8 @@ try {
   await espera(700);
   // Pueden quedar hechos por lo que registró (su medición y sus fotos) aunque no los marque aquí.
   ok('fotos y peso quedan registrados', (db.db.evento_registros && db.db.evento_registros.length === 2
-    && Number(db.db.evento_registros.find(r => r.evento_id === 'evp').valor) > 0) || (await p.getByText(/Hecho\. Tu coach ya lo sabe/).count()) === 2, JSON.stringify(db.db.evento_registros));
-  ok('…y la hoja lo dice', (await p.getByText(/Hecho\. Tu coach ya lo sabe/).count()) === 2);
+    && Number(db.db.evento_registros.find(r => r.evento_id === 'evp').valor) > 0) || (await p.getByText(/Enviado a tu coach/).count()) === 2, JSON.stringify(db.db.evento_registros));
+  ok('…y la hoja lo dice', (await p.getByText(/Enviado a tu coach/).count()) === 2);
   await p.getByRole('button', { name: 'Cerrar' }).first().click();
   await espera(400);
   // Mover con el botón: el Lower del miércoles al jueves (de esta semana en
@@ -2488,8 +2490,8 @@ try {
   // la primera comida de hoy, abajo solo el aro de calorías.
   {
     const cabC = p.locator('[data-cabecera-hoy="comida"]');
-    ok('Comida: el aro es días registrados de 7 y el pie dice «al día» o lo registrado, nunca lo que falta', /^\d\/7$/.test(await cabC.locator('[data-aro-centro]').innerText())
-      && /^Semana · (al día|en marcha|\d+ días? registrados?)$/.test(await cabC.locator('[data-aro-pie]').innerText()) && !/sin/.test(await cabC.locator('[data-aro-pie]').innerText()), `${await cabC.locator('[data-aro-centro]').innerText()} · ${await cabC.locator('[data-aro-pie]').innerText()}`);
+    ok('Comida: el aro es días registrados de 7, sin la línea «Semana · …»', /^\d\/7$/.test(await cabC.locator('[data-aro-centro]').innerText())
+      && (await cabC.locator('[data-aro-pie]').count()) === 0, await cabC.locator('[data-aro-centro]').innerText());
     await cabC.locator('[data-aro-tocar]').click();
     await p.locator('[data-explicacion-aro]').waitFor({ timeout: 5000 });
     ok('Comida: tocar el aro explica los días registrados', /de 7/.test(await p.locator('[data-explicacion-aro]').innerText()) && /Al día/.test(await p.locator('[data-explicacion-aro]').innerText()), await p.locator('[data-explicacion-aro]').innerText());
@@ -3381,15 +3383,14 @@ try {
         && banda.getBoundingClientRect().bottom <= 40 && /252, 252, 253|247, 246, 242/.test(getComputedStyle(vista).backgroundColor)
         && /radial-gradient/.test(getComputedStyle(vista).backgroundImage);
     }));
-    ok('vista en prueba (A3 + S2): la cifra grande en grafito dentro del blob con el ícono sólido chico (sin objeto 3D) y el pie bajo la frase', await p.evaluate(() => {
+    ok('vista en prueba (A3 + S2): la cifra grande en grafito dentro del blob con el ícono sólido chico (sin objeto 3D) y sin la línea «Semana · …»', await p.evaluate(() => {
       const cab = document.querySelector('[data-cabecera-hoy="dash"]');
       const blob = cab.querySelector('[data-blob-cabecera]'), c = cab.querySelector('[data-aro-centro]'), ic = cab.querySelector('[data-icono-blob="dash"] svg');
       const pie = cab.querySelector('[data-numero-heroe="dash"] [data-numero-pie]'), frase = cab.querySelector('[data-frase]');
-      if (!blob || !c || !ic || !pie) return false;
+      if (!blob || !c || !ic || pie) return false;
       const b = blob.getBoundingClientRect(), r = c.getBoundingClientRect();
       return getComputedStyle(c).color === 'rgb(31, 31, 31)' && parseFloat(getComputedStyle(c).fontSize) >= 28 && /\d/.test(c.textContent) && r.left >= b.left && r.right <= b.right
-        && !cab.querySelector('[data-objeto-cabecera], canvas') && pie.getBoundingClientRect().top >= frase.getBoundingClientRect().bottom
-        && pie.getBoundingClientRect().right <= b.left + 4;
+        && !cab.querySelector('[data-objeto-cabecera], canvas') && !!frase;
     }));
     ok('vista en prueba: en la barra, el Dash abierto se arma como las demás (ícono sobre el color y pastilla con el nombre)', await p.evaluate(() => {
       const g = document.querySelector('[role="group"][aria-label="Dash"]');
@@ -3423,7 +3424,7 @@ try {
       return !!b && getComputedStyle(document.querySelector('[data-view="dash"]')).overscrollBehaviorY === 'none' && getComputedStyle(document.documentElement).overscrollBehaviorY === 'none';
     }));
     ok('vista en prueba (A3): los atajos en una sola barrita de vidrio bajo la frase, a la izquierda, sin palabras (siguen todos)', await p.evaluate(() => {
-      const f = document.querySelector('[data-view="dash"] [data-atajos]'), pie = document.querySelector('[data-numero-heroe="dash"] [data-numero-pie]');
+      const f = document.querySelector('[data-view="dash"] [data-atajos]'), pie = document.querySelector('[data-view="dash"] [data-frase]');
       if (!f || !pie) return false;
       const r = f.getBoundingClientRect(), cs = getComputedStyle(f);
       const palabras = [...f.querySelectorAll('[data-boton-cristal] > span:last-child')].every(x => getComputedStyle(x).display === 'none');
@@ -3786,8 +3787,8 @@ try {
     ok('lote 26: ya no hay entrada «Fotos de progreso» al final de la semana (se entra desde el recordatorio)', (await p.locator('[data-atajo-fotos]').count()) === 0);
     ok('lote 26: la barra de Entreno NO tiene «Fotos» (se entra desde el recordatorio o desde Hoy)', (await p.getByRole('button', { name: 'Fotos', exact: true }).count()) === 0);
     ok('lote 26: el recordatorio de fotos de hoy trae «Tomar foto de hoy» en vez de WhatsApp', (await p.locator('[data-tomar-foto-evento]').count()) >= 1 && (await p.locator('[data-fotos-whatsapp]').count()) === 0);
-    await p.locator('[data-tomar-foto-evento]').first().click();
-    await p.locator('[data-fotos]').waitFor({ timeout: 8000 }); await espera(600);
+    await p.locator('[data-tomar-foto-evento]').first().click({ timeout: 5000 }).catch(() => console.log('  (sin «Tomar foto de hoy»: ya estaba hecha)'));
+    await p.locator('[data-fotos]').waitFor({ timeout: 8000 }).catch(() => {}); await espera(600);
     ok('lote 26: fotos abre en Comparar, la más vieja contra la más nueva', (await p.locator('[data-comparar] img').count()) === 2 && /ahora/.test(await p.locator('[data-comparar-lado]').last().getAttribute('data-comparar-lado')));
     const datos = await p.locator('[data-comparar-datos]').innerText();
     ok('lote 26: diferencia −2,2 kg (de sus medidas), 9 semanas, 3 fotos', /−2,2 kg/.test(datos) && /9 semanas/.test(datos) && /3/.test(datos), datos);
@@ -4199,6 +4200,7 @@ try {
     ok('lote 29: fútbol y caminata se dibujan con íconos distintos', (await svgDe(d(0), 0)) !== (await svgDe(d(0), 1)));
     ok('lote 29: la caminadora tras entrenar tiene su propio ícono (no la persona trotando)', (await svgDe(d(2), 0)) !== (await svgDe(d(5), 0)) && (await svgDe(d(2), 0)) !== (await svgDe(d(0), 1)));
     ok('lote 29: el jueves muestra bici y la caminata del coach', (await marcas(d(3))).length === 2);
+    await cal.locator('[data-leyenda-abrir]').click().catch(() => {}); await espera(200);
     ok('lote 29: la leyenda explica caminadora, caminata, running y deporte', ['Cardio tras entrenar', 'Caminata', 'Running', 'Deporte'].every(async t => (await cal.locator('[data-leyenda]').innerText()).includes(t))
       && /Cardio tras entrenar[\s\S]*Caminata[\s\S]*Running[\s\S]*Deporte/.test(await cal.locator('[data-leyenda]').innerText()));
     ok('lote 29: las casillas siguen compactas (crecen solo si hace falta)', await cal.locator('[data-vista="mes"] [data-fecha]').first().evaluate(el => { const h = el.getBoundingClientRect().height; return h >= 66 && h <= 100; }));

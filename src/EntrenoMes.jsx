@@ -706,7 +706,7 @@ function FilaRegistro({ ev, fecha, nombre, futuro, pasada = false, v2, alCambio,
             {marca && !hecho && <div data-marca-fila style={{ fontSize: 11.5, fontWeight: 750, color: '#8A6A10', lineHeight: 1.2, marginBottom: 1 }}>{marca}</div>}
             <div style={{ fontSize: 14.5, fontWeight: 750, color: TEXT, lineHeight: 1.2 }}>{q.nombre}</div>
             <div style={{ fontSize: 12, color: TEXT_LIGHT, lineHeight: 1.25 }}>
-              {hecho ? `${ev.tipo === 'peso' && peso ? `${peso} kg · ` : ''}Hecho. Tu coach ya lo sabe.`
+              {hecho ? `${ev.tipo === 'peso' && peso ? `${peso} kg · ` : ''}Enviado a tu coach`
                 // El peso no lleva instrucción («en ayunas» no es obligatorio): solo si está atrasado, desde cuándo.
                 : (ev.tipo === 'peso' ? (ev.atrasado ? ev.detalle : '') : (ev.detalle || (ev.titulo && ev.titulo !== q.nombre ? ev.titulo : null) || ''))}
             </div>
@@ -811,7 +811,7 @@ function FilaRegistro({ ev, fecha, nombre, futuro, pasada = false, v2, alCambio,
       )}
       {hecho && (
         <div style={{ fontSize: 12.5, color: TEXT_MUTED, marginTop: 8 }}>
-          {ev.tipo === 'peso' && peso ? `${peso} kg · ` : ''}Hecho. Tu coach ya lo sabe.
+          {ev.tipo === 'peso' && peso ? `${peso} kg · ` : ''}Enviado a tu coach
           {ev.tipo === 'fotos' && !lote25() ? ' Si aún no se las mandaste, envíaselas por WhatsApp.' : ''}
         </div>
       )}
@@ -1628,7 +1628,7 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
           <div style={{ ...cajaDia, flexWrap: 'wrap' }}>
             <Moon size={19} color={TEXT_LIGHT} /> <span style={{ flex: 1, minWidth: 0 }}>{bloques.length
               ? <><b style={{ color: TEXT }}>Hoy no toca fuerza.</b> Te queda tu bloque de abajo.</>
-              : <><b style={{ color: TEXT }}>Hoy descansas.</b> Descansar también es parte del plan.</>}</span>
+              : <><b style={{ color: TEXT }}>Hoy descansas.</b></>}</span>
             <button data-descanso-respira onClick={() => setRespira(true)} style={{
               flexBasis: '100%', marginTop: 4, padding: '11px 14px', borderRadius: 14, border: 0, background: '#EFF0F2', color: '#454B54',
               fontSize: 14.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
@@ -2135,7 +2135,10 @@ function CeldaCal({ dia, P, hoy, sobre, origen, arrastrable, alTocar, ajeno, cic
   );
 }
 
+// Plegada: se lee una vez y después solo ocupaba siete líneas. Se abre con
+// «¿Qué significa cada ícono?».
 function LeyendaCal({ ciclo = false }) {
+  const [abierta, setAbierta] = useState(false);
   const item = (muestra, texto) => <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>{muestra}{texto}</span>;
   const caja = (st) => <span style={{ width: 14, height: 10, borderRadius: 3, ...st }} />;
   const icono = (I, c) => <I size={13} weight="bold" color={c} />;
@@ -2146,8 +2149,19 @@ function LeyendaCal({ ciclo = false }) {
       {items}
     </div>
   );
-  return (
-    <div data-leyenda style={{ display: 'grid', gap: 8, fontSize: 12, color: TEXT_MUTED, padding: '12px 4px 0', lineHeight: 1.3 }}>
+  const boton = (
+    <button type="button" data-leyenda-abrir aria-expanded={abierta} onClick={() => setAbierta(a => !a)} style={{
+      display: 'flex', alignItems: 'center', gap: 6, border: 0, background: 'transparent', padding: '12px 4px 0', cursor: 'pointer',
+      fontFamily: 'inherit', fontSize: 13, fontWeight: 700, color: TEXT_MUTED,
+    }}>
+      <Info size={15} weight="bold" />¿Qué significa cada ícono?
+      <CaretRight size={12} weight="bold" style={{ transform: abierta ? 'rotate(90deg)' : 'none', transition: 'transform .2s' }} />
+    </button>
+  );
+  if (!abierta) return boton;
+  return (<>
+    {boton}
+    <div data-leyenda style={{ display: 'grid', gap: 8, fontSize: 12, color: TEXT_MUTED, padding: '10px 4px 0', lineHeight: 1.3 }}>
       {grupo('Rutinas', <>
         {item(<span style={{ width: 13, height: 13, borderRadius: 99, background: AMARILLO_CAL, color: GRAFITO_CAL, display: 'grid', placeItems: 'center' }}><Check size={9} weight="bold" /></span>, 'Entrenaste ese día')}
         {item(caja({ background: GRAFITO_CAL }), 'Rutina hecha')}
@@ -2170,7 +2184,7 @@ function LeyendaCal({ ciclo = false }) {
         {item(<span style={{ width: 8, height: 8, borderRadius: 99, background: ROSA }} />, 'Energía baja')}
       </>)}
     </div>
-  );
+  </>);
 }
 
 function FilaSemanaCal({ primera, fecha, etiqueta, dia, P, hoy, fase, ejerciciosDe, sobre, origen, arrastrable, alTocar, alAgregar }) {

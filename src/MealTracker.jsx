@@ -6758,7 +6758,6 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
                     <div className="num" style={{ color: TEXT, fontSize: '19px', fontWeight: 800, lineHeight: 1.1 }}>
                       <span>0</span><span style={{ color: TEXT_LIGHT, fontWeight: 700, fontSize: '14px' }}> / {Math.round(goals.kcal).toLocaleString('es')} kcal</span>
                     </div>
-                    <div className="text-[12px]" style={{ color: TEXT_MUTED, marginTop: '2px', lineHeight: 1.25 }}>Arranca cuando comas.<br /><span style={{ color: TEXT_LIGHT }}>Los macros aparecen con tu primera comida.</span></div>
                   </div>
                   <RingGauge size={44} stroke={5} pct={0} color="#46965A" track="rgba(138,149,88,0.14)" shadow={null}>
                     <div className="num" style={{ color: TEXT, fontWeight: 500, fontSize: '12px' }}>0%</div>
@@ -8702,7 +8701,7 @@ function NotaRecetario({ onAbrir, query = '', v2 = v2Activa() }) {
         {larga ? <>
           Esto son <strong>proporciones con tus ingredientes registrados</strong> — lo que ya comes, en las cantidades que cuadran tu meta.
           Aparte, está el <strong>Recetario</strong>: platos completos con su paso a paso, algunos con estos mismos ingredientes y otros con ingredientes distintos.
-        </> : <>Proporciones con lo que ya comes. Para platos completos, el <strong>Recetario</strong>.</>}
+        </> : null}
       </div>
       <div className="mt-2.5 flex items-center gap-2 flex-wrap">
         {query && <BotonRecetario v2={v2} label="Recetas con esto" onClick={() => onAbrir({ query })} />}
@@ -9580,7 +9579,7 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
             <div className="p-1 rounded-full" style={{ background: ACCENT_PASTEL + '60' }}>
               <ChefHat size={11} style={{ color: ACCENT_DARK }} strokeWidth={2.2} />
             </div>
-            <span className="text-[12px] font-semibold" style={{ color: ACCENT_DARK }}>{mealLabel} · opciones</span>
+            <span className="text-[12px] font-semibold" style={{ color: ACCENT_DARK }}>{mealLabel} · con lo que sueles comer</span>
           </div>
 
           {missingFavorites ? (
@@ -9596,9 +9595,6 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
             </div>
           ) : (
             <>
-              <div className="text-[12px] mb-3" style={{ color: TEXT_MUTED, lineHeight: 1.5 }}>
-                Basándome en los ingredientes que sueles tener, podrías combinar:
-              </div>
               <div className="space-y-2.5">
                 {options.map((opt, i) => (
                   <div key={i} className="p-3 rounded-xl" style={{ background: ACCENT_PASTEL + '30', boxShadow: '0 1px 0 rgba(255,255,255,0.7) inset, 0 3px 12px rgba(96,102,72,0.10)' }}>
