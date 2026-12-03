@@ -45,7 +45,7 @@ export default function AprendeHoy({ nombre, alAbrir, arriba }) {
         <ExplicacionAro titulo="Tu aprendizaje" grande={conAro ? `${avance.vistas}/${avance.total}` : '—'} alCerrar={() => setExplicarAro(false)}
           que={conAro ? `del material visto: ${avance.vistas} de ${avance.total} piezas` : 'todavía no tengo tu avance'}
           partes={conAro ? (avance.bloques || []).map(b => ({ nombre: b.titulo || b.k, valor: `${b.vistas}/${b.total}` })) : []}
-          nota="Es de todo el programa, no de la semana. Cuenta las cápsulas: lo esencial. La guía y los videos son para profundizar y no entran en este número." />
+          nota="Es de todo el programa, no de la semana. Cuenta las cápsulas: lo indispensable. La guía y los videos son sugeridos, para profundizar y no entran en este número." />
       )}
 
       <h2 style={titulo}>Recomendado para ti</h2>

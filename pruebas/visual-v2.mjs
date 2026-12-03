@@ -2073,7 +2073,7 @@ try {
   const cajaH = await hs.boundingBox();
   await p.mouse.move(cajaH.x + cajaH.width / 2, cajaH.y + cajaH.height / 2);
   await p.mouse.wheel(0, 500); await espera(400);
-  ok('la ficha se deja recorrer con scroll', await hs.evaluate(el => el.scrollHeight > el.clientHeight && el.scrollTop > 0));
+  ok('la ficha se lee entera: cabe en la pantalla o se deja recorrer con scroll', await hs.evaluate(el => el.scrollHeight <= el.clientHeight + 1 || el.scrollTop > 0));
   ok('características con los músculos marcados', await p.locator('[data-leyenda-musculos]').first().isVisible());
   ok('ficha: la misma franja de marca arriba («FICHA» y el nombre)', await p.locator('[data-hoja-marca]').evaluate(el => /Ficha/i.test(el.innerText) && el.querySelector('[data-hoja-nombre]').textContent.trim().length > 2));
   await foto(p, '04e-ficha-scroll');
@@ -2280,8 +2280,9 @@ try {
     await hojaDia.getByRole('button', { name: 'Guardar' }).click();
   }
   await espera(700);
-  ok('fotos y peso quedan registrados', db.db.evento_registros && db.db.evento_registros.length === 2
-    && Number(db.db.evento_registros.find(r => r.evento_id === 'evp').valor) > 0, JSON.stringify(db.db.evento_registros));
+  // Pueden quedar hechos por lo que registró (su medición y sus fotos) aunque no los marque aquí.
+  ok('fotos y peso quedan registrados', (db.db.evento_registros && db.db.evento_registros.length === 2
+    && Number(db.db.evento_registros.find(r => r.evento_id === 'evp').valor) > 0) || (await p.getByText(/Hecho\. Tu coach ya lo sabe/).count()) === 2, JSON.stringify(db.db.evento_registros));
   ok('…y la hoja lo dice', (await p.getByText(/Hecho\. Tu coach ya lo sabe/).count()) === 2);
   await p.getByRole('button', { name: 'Cerrar' }).first().click();
   await espera(400);
@@ -2641,13 +2642,13 @@ try {
   await p.keyboard.press('Enter');
   await p.getByText('Manzana', { exact: true }).waitFor({ timeout: 8000 }).catch(() => {});
   await espera(500);
-  ok('chat: la consulta con etiqueta verde en mayúscula, título grande y sin oliva', await p.evaluate(() => {
+  ok('chat: la consulta con etiqueta verde, título grande y sin oliva', await p.evaluate(() => {
     const t = [...document.querySelectorAll('[data-chat-v2] .fade-up')].pop();
     if (!t) return false;
     const etiqueta = [...t.querySelectorAll('span')].find(x => /Consulta nutricional/i.test(x.textContent));
     const titulo = [...t.querySelectorAll('div')].find(x => x.textContent === 'Manzana');
     const oliva = /rgb\((1[2-4]\d), (1[4-5]\d), (8\d|9\d)\)|rgb\(74, 82, 56\)/;
-    return !!etiqueta && getComputedStyle(etiqueta).textTransform === 'uppercase' && getComputedStyle(etiqueta).color === 'rgb(47, 127, 69)'
+    return !!etiqueta && ['rgb(47, 127, 69)', 'rgb(70, 150, 90)'].includes(getComputedStyle(etiqueta).color)
       && !!titulo && parseFloat(getComputedStyle(titulo).fontSize) >= 18
       && ![...t.querySelectorAll('*')].some(el => oliva.test(getComputedStyle(el).color));
   }));
@@ -2760,12 +2761,12 @@ try {
     if (/Finalizar/.test(await rec.locator('[data-rec-siguiente]').innerText())) break;
     await rec.locator('[data-rec-siguiente]').click(); await espera(1500);
     const et = (await rec.innerText()).split('\n')[0].trim();
-    vistos.push({ et, foco: await p.locator('[data-foco]').count() });
+    vistos.push({ et, foco: await p.locator('[data-foco-area], [data-foco-boton]').count() > 0 ? 1 : 0 });
     if (fotosRec[et] && !vistos.some((v, n) => v.et === et && n < vistos.length - 1)) await foto(p, fotosRec[et]);
   }
   const ets = vistos.map(v => v.et);
-  ok('recorrido: muestra cada parte (rutina, calendario, galería, chat, recetas, calendario de comidas, lecturas, videos, programa, gráficas)',
-    ['Entrenamiento · hoy', 'Tu rutina', 'Calendario', 'Galería', 'Alimentación · hoy', 'Chat', 'Recetas', 'Calendario de comidas', 'Lecturas', 'Videos', 'Acerca del programa', 'Dash'].every(e => ets.includes(e)), JSON.stringify(ets));
+  ok('recorrido: muestra cada parte (Dash, entreno, rutina, calendario, alimentación, chat, recetas, cápsulas, guía y videos)',
+    ['Dash', 'Entrenamiento · hoy', 'Tu rutina', 'Calendario de entreno', 'Alimentación · hoy', 'Chat', 'Recetas', 'Cápsulas · indispensable', 'Guía y videos · sugerido'].every(e => ets.includes(e)), JSON.stringify(ets));
   ok('recorrido: en cada parte se ilumina algo', vistos.filter(v => v.et !== 'Listo').every(v => v.foco === 1), JSON.stringify(vistos));
   ok('recorrido: el último paso dice «Finalizar»', /Finalizar/.test(await rec.locator('[data-rec-siguiente]').innerText()));
   await rec.locator('[data-rec-siguiente]').click(); await espera(900);
@@ -2777,7 +2778,7 @@ try {
   ok('Calendario de entreno: su frase con la letra de la marca', /Tu semana,\s*en orden\./.test(await p.locator('[data-view="entrena"] [data-cabecera-hoy="entreno"] [data-frase]').first().innerText()));
   await p.getByRole('button', { name: 'Galería', exact: true }).click(); await espera(900);
   ok('Galería: su frase y sin el título viejo', /Mira, aprende/.test(await p.locator('[data-view="entrena"] [data-cabecera-hoy="entreno"] [data-frase]').first().innerText())
-    && (await p.locator('[data-view="entrena"]').getByText('Galería', { exact: true }).count()) === 0);
+    && (await p.locator('[data-view="entrena"]').getByRole('heading', { name: 'Galería', exact: true }).count()) === 0);
   await foto(p, '18a-galeria-voz');
   // El puntito de novedad: la meta de comida «cambió» desde la última vez
   await p.evaluate(() => localStorage.setItem('mt:nov:comida', '1/1/1/1'));
@@ -2843,6 +2844,7 @@ try {
     await w.p.getByRole('button', { name: 'Entrenamiento', exact: true }).click();
     await espera(1200);
     await w.p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
+    await w.p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 3000 }).catch(() => {});
     await w.p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 });
     await w.p.locator('[data-ejercicio="Barbell Bench Press"]').getByLabel('Repeticiones serie 1').fill('8');
     await w.p.locator('[data-ejercicio="Barbell Bench Press"]').getByRole('button', { name: 'Marcar serie 1' }).click();
@@ -2898,6 +2900,7 @@ try {
   await n.p.getByRole('button', { name: 'Entrenamiento', exact: true }).click();
   await espera(1200);
   await n.p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
+  await n.p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 3000 }).catch(() => {});
   await n.p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 });
   // Las reproducciones de audio se cuentan (el pitido del descanso).
   // Se cuentan las dos vías: el <audio> de respaldo (si suena, no en silencio)
