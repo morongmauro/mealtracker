@@ -943,6 +943,49 @@ try {
     console.log('errores', lp.errores.slice(0, 3));
     await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
   }
+  // DEPURAR=1: revisa a mano las pruebas que fallaban (ficha, galería, chat, abrir rutina del lunes).
+  if (process.env.DEPURAR) {
+    const SHOT = process.env.SHOT_DIR || CAPTURAS;
+    const n = await abrir('Mauro Morón', { caliente: true });
+    const p = n.p;
+    await p.getByRole('button', { name: 'Entrenamiento', exact: true }).click(); await espera(1500);
+    await p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click(); await espera(1500);
+    await p.screenshot({ path: path.join(SHOT, 'd1-lunes.png') });
+    console.log('lunes: calentamiento=', await p.getByText('Calentamiento y movilidad').count(), 'entrenarla hoy=', await p.getByRole('button', { name: 'Entrenarla hoy' }).count());
+    await p.getByRole('button', { name: 'Entrenarla hoy' }).click().catch(() => {}); await espera(1500);
+    await p.locator('[data-tip-entendido]').click().catch(() => {});
+    const fichas = p.getByRole('button', { name: 'Ficha' });
+    console.log('fichas:', await fichas.count());
+    for (const k of [0, 3]) {
+      if (await fichas.count() <= k) continue;
+      await fichas.nth(k).click(); await p.locator('[data-hoja-scroll]').waitFor({ timeout: 5000 }); await espera(800);
+      const hs = p.locator('[data-hoja-scroll]');
+      const dims = await hs.evaluate(el => ({ sh: el.scrollHeight, ch: el.clientHeight, oy: getComputedStyle(el).overflowY, alto: el.getBoundingClientRect().height, nombre: (document.querySelector('[data-hoja-nombre]') || {}).textContent }));
+      const box = await hs.boundingBox(); await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await p.mouse.wheel(0, 500); await espera(400);
+      console.log('ficha', k, JSON.stringify(dims), 'scrollTop tras rueda=', await hs.evaluate(el => el.scrollTop));
+      await p.screenshot({ path: path.join(SHOT, `d2-ficha-${k}.png`) });
+      await p.getByRole('button', { name: 'Cerrar' }).first().click().catch(() => p.keyboard.press('Escape')); await espera(500);
+    }
+    await p.locator('nav[aria-label="Secciones"]').getByRole('button', { name: 'Entrenamiento', exact: true }).click().catch(() => {}); await espera(800);
+    await p.getByRole('button', { name: 'Galería', exact: true }).click(); await espera(1500);
+    console.log('galería frase:', await p.locator('[data-view="entrena"] [data-cabecera-hoy="entreno"] [data-frase]').first().innerText().catch(() => 'sin frase'),
+      '| textos «Galería» exactos en la vista:', await p.locator('[data-view="entrena"]').getByText('Galería', { exact: true }).count());
+    await p.screenshot({ path: path.join(SHOT, 'd3-galeria.png') });
+    await p.getByRole('button', { name: 'Alimentación', exact: true }).click(); await espera(1200);
+    await p.getByRole('button', { name: 'Chat', exact: true }).click(); await espera(1200);
+    await p.locator('.msg-input').click(); await p.keyboard.type('cuántas calorías tiene una manzana'); await p.keyboard.press('Enter');
+    await p.getByText('Manzana', { exact: true }).waitFor({ timeout: 8000 }).catch(() => console.log('no salió «Manzana»'));
+    await espera(800);
+    console.log('chat:', JSON.stringify(await p.evaluate(() => {
+      const t = [...document.querySelectorAll('[data-chat-v2] .fade-up')].pop();
+      if (!t) return 'sin respuesta';
+      const et = [...t.querySelectorAll('span')].find(x => /Consulta nutricional/i.test(x.textContent));
+      return { etiqueta: et ? { txt: et.textContent, color: getComputedStyle(et).color, tt: getComputedStyle(et).textTransform } : null, texto: t.innerText.slice(0, 160) };
+    })));
+    await p.screenshot({ path: path.join(SHOT, 'd4-chat.png') });
+    console.log('errores', n.errores.slice(0, 3));
+    await n.ctx.close(); await b.close(); await vite.close(); process.exit(0);
+  }
   // NUEVO=1: capturas de Aprendizaje (orden de la barra, pastillas
   // Indispensable/Sugerido, guía compacta), Galería y Recetas (buscador y
   // filtros como en todas las secciones). Con la vista de todos.
