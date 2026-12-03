@@ -106,6 +106,23 @@ sb.db.clientes.push({ id: 'c2', user_id: 'coach-1', nombre: 'Luz Mar', estado: '
 r = await llamar(handler, { accion: 'ausencia_quitar', name: 'Luz Mar', id: sb.db.ausencias[1].id });
 ok('la de otra persona no se toca', r.ok === false && !sb.db.ausencias[1].anulada_en);
 
+// Pausa del plan: desde 7 días la pide; el coach la aprueba en el CRM.
+sb = preparar();
+r = await pedir('ausencia_guardar', { motivo: 'viaje', desde: mas(10), hasta: mas(13), pausa: true });
+ok('pausa: con menos de 7 días no se pide (queda ausencia)', r.ok && !sb.db.ausencias[0].pausa, JSON.stringify(sb.db.ausencias[0]));
+r = await pedir('ausencia_guardar', { motivo: 'viaje', desde: mas(20), hasta: mas(33), pausa: true });
+const pz = sb.db.ausencias[1];
+ok('pausa: 14 días → queda pendiente de su coach', r.ok && pz.pausa === 'pendiente' && pz.pausa_dias === 14 && r.ausencia.pausa === 'pendiente', JSON.stringify(pz));
+// El coach la aprueba (lo hace el CRM): se corre su ciclo.
+Object.assign(pz, { pausa: 'aprobada', pausa_resuelta_en: new Date().toISOString(), pausa_cambios: { ciclo: { fin_nuevo: mas(60) }, pago: { dia_nuevo: 1 } } });
+r = await pedir('ausencia_guardar', { id: pz.id, motivo: 'viaje', desde: mas(21), hasta: mas(33), pausa: true });
+ok('aprobada: el cliente ya no la cambia ni la quita', r.ok === false && r.motivo === 'pausa_aprobada' && (await pedir('ausencia_quitar', { id: pz.id })).ok === false && !pz.anulada_en);
+const dsh = await pedir('dash');
+const pzD = (dsh.pausas || [])[0];
+ok(`aprobada: en su app le sale el aviso con los días que le quedan (${JSON.stringify(pzD)})`, !!pzD && pzD.dias === 14 && pzD.restantes === 27);
+const lista = await pedir('ausencias');
+ok('aprobada: al cliente no le llega nada del pago', !JSON.stringify(lista).includes('dia_nuevo') && !JSON.stringify(dsh.pausas).includes('pago'), JSON.stringify(lista));
+
 // Sin las tablas (SQL sin correr): nada se rompe.
 sb = preparar({ conTablas: false });
 r = await pedir('plan');

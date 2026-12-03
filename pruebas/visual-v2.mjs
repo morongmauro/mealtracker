@@ -946,6 +946,36 @@ try {
     console.log('errores', lp.errores.slice(0, 3));
     await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
   }
+  // PAUSA=1: capturas de la pausa del plan (pedirla, pendiente y el aviso al aprobarla).
+  if (process.env.PAUSA) {
+    const SHOT = process.env.SHOT_DIR || CAPTURAS;
+    const n = await abrir('Mauro Morón', { caliente: true, ajustar: (db) => { db.db.ausencias = []; } });
+    const p = n.p;
+    await p.evaluate(() => document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove()));
+    await p.getByRole('button', { name: 'Entrenamiento', exact: true }).first().evaluate(b => b.click()); await espera(1500);
+    await p.getByRole('button', { name: 'Calendario', exact: true }).first().click(); await espera(2000);
+    await p.locator('[data-ausencia-nueva]').evaluate(el => el.scrollIntoView({ block: 'center' })); await espera(600);
+    await p.locator('[data-ausencia-nueva]').click(); await espera(900);
+    await p.locator('[data-desde]').fill(sumarDiasISO(hoy, 10)); await p.locator('[data-hasta]').fill(sumarDiasISO(hoy, 23));
+    await p.locator('[data-hoja-ausencia] textarea').fill('Me voy de viaje con la familia, no voy a tener gym');
+    await espera(500);
+    await p.screenshot({ path: path.join(SHOT, 'p1-pedir.png') });
+    await p.locator('[data-ausencia-enviar]').click(); await espera(4500);
+    await p.locator('[data-ausencia-nueva]').evaluate(el => el.scrollIntoView({ block: 'center' })); await espera(800);
+    await p.screenshot({ path: path.join(SHOT, 'p2-pendiente.png') });
+    console.log('guardada:', JSON.stringify(await p.evaluate(() => null)));
+    await n.ctx.close();
+    // Aprobada por el coach: el aviso en la campanita.
+    const m = await abrir('Mauro Morón', { caliente: true, extra: { 'mt:pruebaTodos': null }, ajustar: (db) => { db.db.ausencias = [{ id: 'pz1', cliente_id: 'c1', user_id: 'coach', desde: sumarDiasISO(hoy, 10), hasta: sumarDiasISO(hoy, 23), motivo: 'viaje', origen: 'cliente', pausa: 'aprobada', pausa_dias: 14, pausa_resuelta_en: new Date().toISOString(), pausa_cambios: { ciclo: { fin_nuevo: sumarDiasISO(hoy, 60) } } }]; } });
+    const q = m.p;
+    await m.ctx.clock?.runFor?.(3500).catch?.(() => {}); await espera(3500);
+    await q.evaluate(() => { document.body.classList.add('app-ready'); document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove()); });
+    await q.locator('[data-campanita]').first().click().catch(e => console.log('sin campanita', e.message));
+    await espera(1200);
+    await q.screenshot({ path: path.join(SHOT, 'p3-campanita.png') });
+    console.log('errores', n.errores.slice(0, 3), m.errores.slice(0, 3));
+    await m.ctx.close(); await b.close(); await vite.close(); process.exit(0);
+  }
   // VIAJE=1: capturas del paso a paso de «Voy a estar fuera» (para mandarle al cliente).
   if (process.env.VIAJE) {
     const SHOT = process.env.SHOT_DIR || CAPTURAS;

@@ -1555,7 +1555,7 @@ async function verMes(cliente, ym, hoy) {
       minutos: minDe[r.id] || r.duracion_estimada_min || null, musculos: musculos[r.id] || [] })),
     dias,
     // Viaje, enfermedad…: las del mes y las que vienen (las puede editar).
-    ausencias: ausencias.map(a => ({ id: a.id, desde: a.desde, hasta: a.hasta, motivo: a.motivo, nota: a.nota || '', origen: a.origen })),
+    ausencias: ausencias.map(a => ({ id: a.id, desde: a.desde, hasta: a.hasta, motivo: a.motivo, nota: a.nota || '', origen: a.origen, ...(a.pausa ? { pausa: a.pausa, pausa_dias: a.pausa_dias || diasDe(a), restantes: a.pausa === 'aprobada' ? restantesAlVolver(a) : null } : {}) })),
   };
 }
 
