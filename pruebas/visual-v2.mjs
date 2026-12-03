@@ -3317,6 +3317,18 @@ try {
     const p = vp.p;
     const dash = p.locator('[data-view="dash"]');
     await dash.getByText('Tu semana', { exact: true }).waitFor({ timeout: 25000 }); await espera(2600);
+    // «Tu balance» se abre sola una vez (medición nueva): se cierra para revisar el Dash.
+    if (await p.locator('[data-pantalla-resumen]').count()) { await p.locator('[data-pantalla-resumen]').getByRole('button', { name: /Cerrar|Seguir|Listo/ }).first().click().catch(() => {}); await espera(600); }
+    await p.evaluate(() => document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove()));
+    const medidaDash = await p.evaluate(() => {
+      const h = document.documentElement, pild = document.querySelector('[data-pildora-marca]'), banda = document.querySelector('[data-cabecera-hoy="dash"] [data-banda]');
+      const vista = document.querySelector('[data-view="dash"]'), nav = document.querySelector('nav[aria-label="Secciones"]'), r = nav && nav.getBoundingClientRect(), velo = document.querySelector('[data-velo-barra]');
+      return { prueba: h.hasAttribute('data-vista-prueba'), blanco: h.hasAttribute('data-fondo-blanco'), pild: pild ? getComputedStyle(pild).display : 'no hay', banda: banda ? Math.round(banda.getBoundingClientRect().bottom) : 'no hay',
+        fondo: getComputedStyle(vista).backgroundColor, img: getComputedStyle(vista).backgroundImage.slice(0, 80),
+        nav: r ? { izq: Math.round(r.left), der: Math.round(innerWidth - r.right), alto: Math.round(r.height), top: Math.round(r.top) } : null, velo: velo ? Math.round(velo.getBoundingClientRect().top) : 'no hay',
+        cubiertos: !!document.querySelector('nav [data-seccion-boton="comida"] svg') };
+    });
+    console.log('   medidas vista en prueba:', JSON.stringify(medidaDash));
     ok('vista en prueba: blanco que predomina, sin la píldora negra y con la franja curva corta', await p.evaluate(() => {
       const h = document.documentElement, pild = document.querySelector('[data-pildora-marca]'), banda = document.querySelector('[data-cabecera-hoy="dash"] [data-banda]');
       const vista = document.querySelector('[data-view="dash"]');
