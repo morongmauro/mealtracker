@@ -34,7 +34,7 @@ import Reconocimiento, { COLOR_MODULO } from './Reconocimiento.jsx';
 import { diasConComida } from './resumenMes.js';
 import { motivoTexto } from './Ausencias.jsx';
 import { prepararSonido, sonarInicioDescanso, programarFinDescanso, programarAviso, sonarFinDescanso } from './sonidoDescanso.js';
-import { EjercicioV2, CircuitoV2, SeparadorMomento, fasesDeTramos, claseMomento, CuentaEjercicio, porLado, TipIconos, AvisoComentarios } from './EntrenoEjercicioV2.jsx';
+import { EjercicioV2, CircuitoV2, PAUSA_HECHO_MS, PLIEGUE_MS, SeparadorMomento, fasesDeTramos, claseMomento, CuentaEjercicio, porLado, TipIconos, AvisoComentarios } from './EntrenoEjercicioV2.jsx';
 import { rutinaLigera, enPrueba, COLORES_MODULO, aclarar, fondoBlanco } from './vistaApp.js';
 import { Trophy as TrophyV2, TrendUp as TrendUpV2 } from '@phosphor-icons/react';
 import { Dumbbell, Calendar, ChevronLeft, Check, Play, Loader2, Info, Timer, CloudOff } from 'lucide-react';
@@ -932,7 +932,9 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
       while (sc && sc !== document.body && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight + 1)) sc = sc.parentElement;
       if (sc && sc !== document.body) sc.scrollBy({ top: d, behavior: 'smooth' });
       else window.scrollBy({ top: d, behavior: 'smooth' });
-    }, 450);
+      // Después de que la tarjeta terminada se pliega (suave, EntrenoEjercicioV2):
+      // primero se ve el check, luego se encoge y recién ahí, si hace falta, se baja.
+    }, v2 ? PAUSA_HECHO_MS + PLIEGUE_MS + 80 : 450);
     return undefined;
   });
   useEffect(() => () => clearTimeout(bajarRef.current), []);
@@ -2577,7 +2579,11 @@ function HojaCierre({ hechas, total, onCerrar, onSaltar, onCancelar, guardando, 
 // (--mt-reloj-alto) para que no tape lo último de la hoja.
 // Con una hoja abierta, los relojes (descanso y ejercicio por tiempo) bajan
 // al borde de la pantalla: la hoja se levanta sobre ellos.
-const RELOJ_CON_HOJA = 'html[data-hoja-abierta] [data-descanso],html[data-hoja-abierta] [data-cuenta-ejercicio]{bottom:calc(14px + env(safe-area-inset-bottom, 0px))!important}';
+const RELOJ_CON_HOJA = 'html[data-hoja-abierta] [data-descanso],html[data-hoja-abierta] [data-cuenta-ejercicio]{bottom:calc(14px + env(safe-area-inset-bottom, 0px))!important}'
+  // El descanso entra deslizando desde abajo (antes aparecía de golpe).
+  + '@keyframes descanso-entra{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}'
+  + '[data-descanso]{animation:descanso-entra .26s cubic-bezier(.2,.8,.2,1)}'
+  + '@media (prefers-reduced-motion: reduce){[data-descanso]{animation:none}}';
 function EncimaDeTodo({ children }) {
   useEffect(() => {
     const raiz = document.documentElement;

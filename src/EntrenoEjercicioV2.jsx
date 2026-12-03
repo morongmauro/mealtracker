@@ -18,7 +18,7 @@
 // El historial y el récord están a un toque, en sus botones. En los
 // ejercicios de peso corporal solo se piden reps.
 // ─────────────────────────────────────────────────────────────────────────
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Play, Check, CaretDown, CaretUp, Fire, Barbell, Wind, Trophy, Info, ChatCircleText, Timer, ArrowsClockwise, ClockCounterClockwise, ListBullets, PushPin, VideoCamera } from '@phosphor-icons/react';
 import EntrenoFicha from './EntrenoFicha.jsx';
 import HojaVideo from './EntrenoVideo.jsx';
@@ -57,6 +57,48 @@ const TARJETA = {
   background: SURFACE, borderRadius: 22, marginBottom: 12,
   boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 8px 22px -12px rgba(0,0,0,0.16)',
 };
+// ── Al terminar un ejercicio: se pliega SUAVE ────────────────────────────
+// Antes se cerraba de golpe: la tarjeta (unos 800 px) pasaba a una línea en
+// un solo cuadro y todo lo de abajo saltaba hacia arriba. Ahora: el check
+// verde de la última serie se ve un momento, y la tarjeta se encoge hasta la
+// línea de «hecho» en un tercio de segundo; lo de abajo sube acompañándola.
+export const PAUSA_HECHO_MS = 400;
+export const PLIEGUE_MS = 340;
+const sinMovimiento = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+function usePliegue(completo) {
+  const [plegado, setPlegado] = useState(completo);
+  const antes = useRef(completo);
+  const abiertaRef = useRef(null);   // la tarjeta abierta: su alto es el punto de partida
+  const plegadaRef = useRef(null);   // el envoltorio de la línea de «hecho»
+  const desde = useRef(0);
+  useEffect(() => {
+    let t = null;
+    if (completo && !antes.current) {
+      t = setTimeout(() => {
+        desde.current = abiertaRef.current ? abiertaRef.current.getBoundingClientRect().height : 0;
+        setPlegado(true);
+      }, sinMovimiento() ? 0 : PAUSA_HECHO_MS);
+    }
+    if (!completo) setPlegado(false);
+    antes.current = completo;
+    return () => clearTimeout(t);
+  }, [completo]);
+  useLayoutEffect(() => {
+    const el = plegadaRef.current, h0 = desde.current;
+    desde.current = 0;
+    if (!plegado || !el || !h0 || sinMovimiento()) return undefined;
+    const h1 = el.getBoundingClientRect().height;
+    if (h0 <= h1 + 4) return undefined;
+    el.style.height = `${h0}px`; el.style.overflow = 'hidden';
+    el.getBoundingClientRect();   // fija el alto de partida antes de animar
+    el.style.transition = `height ${PLIEGUE_MS}ms cubic-bezier(.2,.8,.2,1)`;
+    el.style.height = `${h1}px`;
+    const fin = setTimeout(() => { el.style.height = ''; el.style.overflow = ''; el.style.transition = ''; }, PLIEGUE_MS + 40);
+    return () => clearTimeout(fin);
+  }, [plegado]);
+  return { plegado, setPlegado, abiertaRef, plegadaRef };
+}
+
 const CSS_RUTINA = `
 .rv2-campo:focus { background: #FFFFFF !important; box-shadow: inset 0 0 0 2px ${'#1D1D1F'} !important; }
 .rv2-campo::placeholder { color: #B4B4BA; opacity: 1; -webkit-text-fill-color: #B4B4BA; font-weight: 600; }
@@ -673,24 +715,19 @@ export function EjercicioV2({ re, marcadas, onMarcar, onDesmarcar, unidad = 'kg'
   const lado = porLado(re);
   const completo = series.every(s => marcadas[`${re.id}:${s}`]);
 
-  // Terminado → se pliega solo. Se puede volver a abrir con un toque.
-  const [plegado, setPlegado] = useState(completo);
-  const antes = useRef(completo);
-  useEffect(() => {
-    if (completo && !antes.current) setPlegado(true);
-    if (!completo) setPlegado(false);
-    antes.current = completo;
-  }, [completo]);
+  // Terminado → se pliega solo (suave, usePliegue). Se vuelve a abrir con un toque.
+  const { plegado, setPlegado, abiertaRef, plegadaRef } = usePliegue(completo);
 
   if (plegado) {
     return (
       // Hecho = otro color: la tarjeta plegada se tiñe del amarillo suave de
       // la marca, para ver de un vistazo qué ya está.
       // Tocarlo lo vuelve a abrir (en la compacta, además, queda como el abierto).
+      <div ref={plegadaRef} data-pliegue style={{ marginBottom: 10 }}>
       <button data-plegado data-re-plegado={re.id} onClick={() => { setPlegado(false); if (compacta && alAbrir) alAbrir(); }} style={{
         ...TARJETA, background: HECHO_FONDO, boxShadow: 'none',
         width: '100%', border: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
-        display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', marginBottom: 10,
+        display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', marginBottom: 0,
       }}>
         <span style={{ width: 26, height: 26, borderRadius: 99, background: VERDE_HECHO, color: '#FFFFFF', display: 'grid', placeItems: 'center', flex: 'none' }}>
           <Check size={14} weight="bold" />
@@ -704,6 +741,7 @@ export function EjercicioV2({ re, marcadas, onMarcar, onDesmarcar, unidad = 'kg'
         <span style={{ fontSize: 12.5, color: GRIS, flex: 'none' }}>{`${series.length}/${series.length}`}</span>
         <CaretDown size={15} color="#C7C7CC" />
       </button>
+      </div>
     );
   }
 
@@ -719,7 +757,7 @@ export function EjercicioV2({ re, marcadas, onMarcar, onDesmarcar, unidad = 'kg'
   }
 
   return (
-    <div data-ejercicio={e?.alias || e?.nombre} data-re-id={re.id} data-ahora={ahora ? '1' : undefined} data-compacta={compacta ? '1' : undefined} data-ligera={ligera && !compacta ? '1' : undefined} style={{ ...TARJETA, padding: compacta ? '10px 12px 8px' : '11px 13px 9px', scrollMarginTop: 96 }}>
+    <div ref={abiertaRef} data-ejercicio={e?.alias || e?.nombre} data-re-id={re.id} data-ahora={ahora ? '1' : undefined} data-compacta={compacta ? '1' : undefined} data-ligera={ligera && !compacta ? '1' : undefined} style={{ ...TARJETA, padding: compacta ? '10px 12px 8px' : '11px 13px 9px', scrollMarginTop: 96 }}>
       <style>{CSS_RUTINA}</style>
       {compacta ? (
         // Compacta: foto chica, el nombre en inglés, lo recetado en una línea
@@ -843,23 +881,18 @@ export function CircuitoV2({ tramo, marcadas, onMarcar, onDesmarcar, unidadDe, o
   const total = vueltas.reduce((t, v) => t + v.length, 0);
   const completo = total > 0 && hechas === total;
 
-  // Igual que un ejercicio suelto: terminado → se pliega solo, con el color
-  // de «hecho», y se vuelve a abrir con un toque.
-  const [plegado, setPlegado] = useState(completo);
-  const antes = useRef(completo);
-  useEffect(() => {
-    if (completo && !antes.current) setPlegado(true);
-    if (!completo) setPlegado(false);
-    antes.current = completo;
-  }, [completo]);
+  // Igual que un ejercicio suelto: terminado → se pliega solo (suave), con el
+  // color de «hecho», y se vuelve a abrir con un toque.
+  const { plegado, setPlegado, abiertaRef, plegadaRef } = usePliegue(completo);
 
   if (plegado) {
     const nombres = (vueltas[0] || []).map(re => nombresEj(re.ejercicio).grande).join(' · ');
     return (
+      <div ref={plegadaRef} data-pliegue style={{ marginBottom: 10 }}>
       <button data-plegado data-circuito-plegado onClick={() => { setPlegado(false); if (compacta && alAbrir) alAbrir(); }} style={{
         ...TARJETA, background: HECHO_FONDO, boxShadow: 'none',
         width: '100%', border: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
-        display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', marginBottom: 10,
+        display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', marginBottom: 0,
       }}>
         <span style={{ width: 26, height: 26, borderRadius: 99, background: VERDE_HECHO, color: '#FFFFFF', display: 'grid', placeItems: 'center', flex: 'none' }}>
           <Check size={14} weight="bold" />
@@ -873,6 +906,7 @@ export function CircuitoV2({ tramo, marcadas, onMarcar, onDesmarcar, unidadDe, o
         <span style={{ fontSize: 12.5, color: GRIS, flex: 'none' }}>{`${hechas}/${total}`}</span>
         <CaretDown size={15} color="#C7C7CC" />
       </button>
+      </div>
     );
   }
 
@@ -896,7 +930,7 @@ export function CircuitoV2({ tramo, marcadas, onMarcar, onDesmarcar, unidadDe, o
   }
 
   return (
-    <div data-circuito data-re-id={tramo.clave} style={{ ...TARJETA, padding: '14px 12px 10px', scrollMarginTop: 96 }}>
+    <div ref={abiertaRef} data-circuito data-re-id={tramo.clave} style={{ ...TARJETA, padding: '14px 12px 10px', scrollMarginTop: 96 }}>
       <style>{CSS_RUTINA}</style>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <span style={{ width: 30, height: 30, borderRadius: 99, background: SECCION.entreno.tint, color: AZUL_TINTA, display: 'grid', placeItems: 'center', flex: 'none' }}>

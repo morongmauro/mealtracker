@@ -256,6 +256,9 @@ async function abrir(nombre, { ancho = 390, pago = null, aviso = false, nube = n
   // `caliente`: la usó hace un rato (antes caía en el Chat; ahora, en el Dash).
   if (caliente) await ctx.addInitScript(() => localStorage.setItem('mt:lastActiveAt', String(Date.now() - 5 * 60 * 1000)));
   if (!aviso) await ctx.addInitScript((f) => sessionStorage.setItem('mt:avisoRegistro', f), hoy);
+  // «Tu balance» (resumen del mes) se abre sola y tapa la barra de abajo: en
+  // estas pruebas no se mira, así que no estorba los toques.
+  await ctx.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '[data-pantalla-resumen]{visibility:hidden!important;pointer-events:none!important}'; document.head.appendChild(st); }); });
   if (nube) await ctx.addInitScript(() => { localStorage.setItem('cloudConsent', 'accepted'); localStorage.setItem('cloudUserId', 'u-nube'); });
   // `instalada`: abierta desde el ícono de la pantalla de inicio.
   if (instalada) await ctx.addInitScript(() => { try { Object.defineProperty(navigator, 'standalone', { get: () => true }); } catch (e) {} });
@@ -942,6 +945,48 @@ try {
     await q.screenshot({ path: path.join(CAPTURAS, 'nav-programa.png') });
     console.log('errores', lp.errores.slice(0, 3));
     await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
+  }
+  // SALTO=1: mide qué se mueve en pantalla al marcar una serie (cuadro a cuadro).
+  if (process.env.SALTO) {
+    const SHOT = process.env.SHOT_DIR || CAPTURAS;
+    const n = await abrir('Mauro Morón', { caliente: true });
+    const p = n.p;
+    await p.getByRole('button', { name: 'Entrenamiento', exact: true }).click(); await espera(1500);
+    await p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click(); await espera(1500);
+    await p.getByRole('button', { name: 'Entrenarla hoy' }).click().catch(() => {}); await espera(1500);
+    await p.locator('[data-tip-entendido]').click().catch(() => {});
+    const banca = p.locator('[data-ejercicio="Barbell Bench Press"]');
+    await banca.scrollIntoViewIfNeeded(); await p.mouse.wheel(0, 120); await espera(600);
+    for (const k of [1, 2, 3]) {
+      const fila = banca.locator(`[data-serie$=":${k}"]`).first();
+      const clave = await fila.getAttribute('data-serie');
+      await p.evaluate((c) => {
+        window.__cuadros = []; window.__shift = [];
+        try { new PerformanceObserver(l => l.getEntries().forEach(e => window.__shift.push({ t: Math.round(e.startTime), v: +e.value.toFixed(3), src: (e.sources || []).map(s => (s.node && (s.node.getAttribute?.('data-serie') || s.node.getAttribute?.('data-descanso') !== null && 'descanso' || s.node.nodeName)) + ` ${Math.round(s.previousRect.y)}→${Math.round(s.currentRect.y)} h${Math.round(s.previousRect.height)}→${Math.round(s.currentRect.height)}`) }))).observe({ type: 'layout-shift' }); } catch (e) {}
+        const t0 = performance.now();
+        const paso = () => {
+          const f = document.querySelector(`[data-serie="${c}"]`);
+          const r = f && f.getBoundingClientRect();
+          let e = f && f.parentElement; while (e && e !== document.body && !(/(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1)) e = e.parentElement;
+          const S = e && e !== document.body ? e : document.scrollingElement;
+          const nx = document.querySelector('[data-ejercicio="Dumbbell Lateral Raise"]'); const rn = nx && nx.getBoundingClientRect();
+          window.__cuadros.push({ t: Math.round(performance.now() - t0), y: r ? Math.round(r.top) : null, h: r ? Math.round(r.height) : null, sc: Math.round(S.scrollTop), alto: S.scrollHeight, sig: rn ? Math.round(rn.top) : null });
+          if (performance.now() - t0 < 2500) requestAnimationFrame(paso);
+        };
+        requestAnimationFrame(paso);
+      }, clave);
+      await p.screenshot({ path: path.join(SHOT, `salto-${k}-antes.png`) });
+      await fila.locator('button[aria-label^="Marcar serie"]').click();
+      await espera(120); await p.screenshot({ path: path.join(SHOT, `salto-${k}-120ms.png`) });
+      await espera(500); await p.screenshot({ path: path.join(SHOT, `salto-${k}-600ms.png`) });
+      await espera(2000);
+      const r = await p.evaluate(() => ({ c: window.__cuadros, s: window.__shift }));
+      const cambios = r.c.filter((x, i) => i === 0 || x.y !== r.c[i - 1].y || x.h !== r.c[i - 1].h || x.sc !== r.c[i - 1].sc || x.alto !== r.c[i - 1].alto || x.sig !== r.c[i - 1].sig);
+      console.log(`serie ${k} (${clave}) cuadros con cambio:`, JSON.stringify(cambios));
+      console.log('layout-shift:', JSON.stringify(r.s));
+    }
+    console.log('errores', n.errores.slice(0, 3));
+    await n.ctx.close(); await b.close(); await vite.close(); process.exit(0);
   }
   // DEPURAR=1: revisa a mano las pruebas que fallaban (ficha, galería, chat, abrir rutina del lunes).
   if (process.env.DEPURAR) {
@@ -2057,7 +2102,7 @@ try {
   await espera(300);
   ok('…y al tocarlo sale la ventanita negra con la cuenta del ejercicio', /Running/.test(await p.locator('[data-cuenta-ejercicio]').innerText()));
   await p.locator('[data-cuenta-ejercicio]').getByRole('button', { name: 'Listo' }).click();
-  await espera(300);
+  await espera(1100);   // el check se ve un momento y luego se pliega suave
   ok('el calentamiento se marca con un toque y se pliega', (await p.getByText('1 de 3', { exact: true }).count()) === 1 && (await p.locator('[data-plegado]').count()) >= 1);
   ok('el avance sube por ejercicio terminado', (await p.getByText('1/7 ejercicios').count()) === 1);
   ok('con la primera serie arranca el reloj del entreno', await p.locator('[data-reloj-sesion]').isVisible());
@@ -3526,7 +3571,7 @@ try {
       await vm.ctx.clock.runFor(3500); await espera(1500); await m.evaluate(() => document.body.classList.add('app-ready'));
       // «Tu balance» se abre sola una vez (medición nueva) y tapa la barra: se quita.
       await m.evaluate(() => document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove())); await espera(300);
-      await m.locator('[data-seccion-boton="entreno"]').first().click(); await espera(1500);
+      await m.evaluate(() => document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove())); await m.locator('[data-seccion-boton="entreno"]').first().evaluate(b => b.click()); await espera(1500);
       await m.locator('[data-barra-v2]').getByRole('button', { name: 'Calendario', exact: true }).first().click(); await espera(1800);
       await m.locator(`[data-fecha="${sumarDiasISO(lunes, 2)}"]`).first().click(); await espera(1400);
       await m.getByText(nomX, { exact: true }).last().click(); await vm.ctx.clock.runFor(1500); await espera(1800);
@@ -3554,7 +3599,7 @@ try {
       } });
       const o = vo.p;
       await vo.ctx.clock.runFor(3500); await espera(1500); await o.evaluate(() => document.body.classList.add('app-ready'));
-      await o.locator('[data-seccion-boton="entreno"]').first().click(); await espera(1500);
+      await o.evaluate(() => document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove())); await o.locator('[data-seccion-boton="entreno"]').first().evaluate(b => b.click()); await espera(1500);
       await o.locator('[data-barra-v2]').getByRole('button', { name: 'Calendario', exact: true }).first().click(); await espera(1800);
       await o.locator(`[data-fecha="${sumarDiasISO(lunes, 2)}"]`).first().click(); await espera(1400);
       await o.getByText(nomX2, { exact: true }).last().click(); await vo.ctx.clock.runFor(1500); await espera(1800);

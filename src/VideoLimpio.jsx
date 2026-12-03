@@ -45,6 +45,7 @@ export default function VideoLimpio({ src, miniatura, titulo }) {
   const url = src + (src.includes('?') ? '&' : '?') + 'enablejsapi=1&origin=' + encodeURIComponent(window.location.origin);
   const inicio = Number((src.match(/[?&]start=(\d+)/) || [])[1]) || 0;
   const durRef = useRef(0);
+  const hablo = useRef(false);   // el reproductor ya respondió algo
 
   const mandar = (func, args = []) => {
     try { marco.current && marco.current.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*'); } catch (e) { /* sin reproductor */ }
@@ -57,7 +58,11 @@ export default function VideoLimpio({ src, miniatura, titulo }) {
       let d; try { d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch (e) { return; }
       if (!d || (d.event !== 'infoDelivery' && d.event !== 'onStateChange' && d.event !== 'initialDelivery')) return;
       const info = d.event === 'onStateChange' ? { playerState: d.info } : (d.info || {});
+      hablo.current = true;
       if (info.duration) { setDur(info.duration); durRef.current = info.duration; }
+      // Si el video ya avanza, está reproduciendo: se destapa ya (no hay que
+      // esperar a que YouTube avise «reproduciendo»).
+      if (info.currentTime != null && info.currentTime > inicio + 0.25) setListo(true);
       if (info.currentTime != null && !arrastrando.current) setT(info.currentTime);
       // El bucle propio: antes de que termine, de vuelta al inicio.
       const d0 = durRef.current;
@@ -68,16 +73,20 @@ export default function VideoLimpio({ src, miniatura, titulo }) {
         setPausado(false);
         // Lo de YouTube queda fuera del cuadro: solo hay que tapar el negro
         // del arranque.
-        if (!tapa) tapa = setTimeout(() => setListo(true), 250);
+        if (!tapa) tapa = setTimeout(() => setListo(true), 120);
       } else if (info.playerState === 2) setPausado(true);
     };
     window.addEventListener('message', alMensaje);
     // Pedirle al reproductor que nos cuente cómo va.
     const escuchar = () => { try { marco.current && marco.current.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'v' }), '*'); } catch (e) { /* nada */ } };
     const iv = setInterval(escuchar, 500);
-    // Si el reproductor no responde, igual se destapa a los 1,2 s.
-    const respaldo = setTimeout(() => setListo(true), 1200);
-    return () => { window.removeEventListener('message', alMensaje); clearInterval(iv); clearTimeout(tapa); clearTimeout(respaldo); };
+    // Si el reproductor no responde nada, igual se destapa a los 1,2 s. Si
+    // responde pero aún está cargando, la miniatura sigue tapando: así no se
+    // ve el negro con el circulito de carga de YouTube encima del ejercicio
+    // (tope: 5 s).
+    const respaldo = setTimeout(() => { if (!hablo.current) setListo(true); }, 1200);
+    const tope = setTimeout(() => setListo(true), 5000);
+    return () => { window.removeEventListener('message', alMensaje); clearInterval(iv); clearTimeout(tapa); clearTimeout(respaldo); clearTimeout(tope); };
   }, [src]);
 
   // Al darle play, el botón y la tapa se van AL INSTANTE (un video de 13 s no
@@ -99,7 +108,7 @@ export default function VideoLimpio({ src, miniatura, titulo }) {
       {/* Toque: pausa / sigue */}
       <button data-video-pausa onClick={alternarPausa} aria-label={pausado ? 'Seguir' : 'Pausar'} style={{ position: 'absolute', inset: 0, border: 0, background: 'transparent', cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
         {pausado && <span style={{ width: 54, height: 54, borderRadius: 99, background: 'rgba(255,255,255,0.94)', display: 'grid', placeItems: 'center' }}><Play size={24} weight="fill" color="#1F1F1F" /></span>}
-        {!listo && !pausado && <span style={{ width: 24, height: 24, borderRadius: 99, border: '2.5px solid rgba(255,255,255,.3)', borderTopColor: '#fff', animation: 'vl-gira .8s linear infinite' }} />}
+        {!listo && !pausado && <span data-video-cargando style={{ width: 18, height: 18, borderRadius: 99, border: '2px solid rgba(255,255,255,.28)', borderTopColor: '#fff', animation: 'vl-gira .8s linear infinite' }} />}
       </button>
       <style>{CSS_VL}</style>
       {/* Abajo: tiempo, barrita y sonido */}
