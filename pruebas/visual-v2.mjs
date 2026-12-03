@@ -3509,8 +3509,11 @@ try {
     const sent = p.locator('[data-ejercicio="Barbell Back Squat"]');
     await sent.getByLabel('Repeticiones serie 1').fill('6');
     await sent.getByRole('button', { name: 'Marcar serie 1' }).click(); await espera(900);
-    ok('rutina de otro día con la de hoy ya empezada: ni pregunta ni mueve (la de hoy no se toca)', (await p.locator('[data-pregunta-mover]').count()) === 0
-      && (vp.db.db.rutina_movimientos || []).length === 0 && (await p.locator('[data-aviso-movida]').count()) === 0, JSON.stringify(vp.db.db.rutina_movimientos || []));
+    // Hoy (martes) no tiene rutina propia (lo empezado es el Push del lunes, repetido): la regla es
+    // «hoy estaba libre → la rutina pasa a hoy», sin preguntar y con aviso.
+    ok('rutina de otro día en un día libre: no pregunta y pasa sola a hoy, con aviso', (await p.locator('[data-pregunta-mover]').count()) === 0
+      && (vp.db.db.rutina_movimientos || []).length === 1 && vp.db.db.rutina_movimientos[0].desde === sumarDiasISO(lunes, 2) && vp.db.db.rutina_movimientos[0].hasta === hoy,
+      JSON.stringify(vp.db.db.rutina_movimientos || []));
     await vp.ctx.close();
     // Con la de hoy sin tocar: la del miércoles hecha hoy se pasa sola a hoy, y la de hoy queda para el miércoles (con aviso que lo dice).
     {
@@ -3521,6 +3524,8 @@ try {
       } });
       const m = vm.p;
       await vm.ctx.clock.runFor(3500); await espera(1500); await m.evaluate(() => document.body.classList.add('app-ready'));
+      // «Tu balance» se abre sola una vez (medición nueva) y tapa la barra: se quita.
+      await m.evaluate(() => document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove())); await espera(300);
       await m.locator('[data-seccion-boton="entreno"]').first().click(); await espera(1500);
       await m.locator('[data-barra-v2]').getByRole('button', { name: 'Calendario', exact: true }).first().click(); await espera(1800);
       await m.locator(`[data-fecha="${sumarDiasISO(lunes, 2)}"]`).first().click(); await espera(1400);
