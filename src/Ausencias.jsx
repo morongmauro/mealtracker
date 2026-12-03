@@ -37,6 +37,15 @@ export function ausenciasVigentes(meses, hoy = hoyLocal()) {
   return [...vistas.values()].filter(a => a.hasta >= hoy).sort((a, b) => a.desde.localeCompare(b.desde));
 }
 
+// Pausa del plan: desde 7 días fuera se le puede pedir a su coach.
+export const PAUSA_MIN_DIAS = 7;
+const diasEntre = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000) + 1;
+function subAusencia(a) {
+  if (a.pausa === 'pendiente') return 'Pausa pedida: tu coach la está revisando';
+  if (a.pausa === 'aprobada') return a.restantes ? `Plan en pausa · al volver te quedan ${a.restantes} días de tu ciclo` : 'Plan en pausa: tu ciclo se corre esos días';
+  return 'Esos días no cuentan en tu semana';
+}
+
 const estiloCaja = { background: '#fff', borderRadius: 20, boxShadow: '0 1px 2px rgba(40,40,30,.04),0 8px 22px rgba(60,60,40,.06)' };
 
 // Debajo del calendario: lo que tiene marcado y el botón.
@@ -50,7 +59,7 @@ export function AusenciasCalendario({ ausencias, alNueva, alEditar }) {
             <span style={{ flex: 'none', width: 38, height: 38, borderRadius: 12, background: 'rgba(95,102,112,.12)', display: 'grid', placeItems: 'center' }}><M.I size={21} weight="bold" color={TONO} /></span>
             <span style={{ flex: 1, minWidth: 0 }}>
               <b style={{ display: 'block', fontSize: 15.5, color: TEXT }}>{motivoTexto(a.motivo)} · {rangoTexto(a)}</b>
-              <span style={{ display: 'block', fontSize: 13.5, color: '#55565B', lineHeight: 1.3, marginTop: 2 }}>Esos días no cuentan en tu semana</span>
+              <span data-ausencia-sub style={{ display: 'block', fontSize: 13.5, color: a.pausa === 'aprobada' ? '#2F5FA6' : '#55565B', lineHeight: 1.3, marginTop: 2 }}>{subAusencia(a)}</span>
             </span>
             <button type="button" onClick={() => alEditar(a)} style={{ border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: 14, color: GRAFITO, background: GRIS, borderRadius: 999, padding: '7px 12px' }}>Editar</button>
           </div>
@@ -70,6 +79,7 @@ export function HojaAusencia({ abierta, nombre, ausencia = null, alCerrar, alGua
   const [desde, setDesde] = useState(hoy);
   const [hasta, setHasta] = useState(hoy);
   const [nota, setNota] = useState('');
+  const [pausar, setPausar] = useState(true);
   const [estado, setEstado] = useState(null);
   useEffect(() => {
     if (!abierta) return;
@@ -77,6 +87,7 @@ export function HojaAusencia({ abierta, nombre, ausencia = null, alCerrar, alGua
     setDesde(ausencia ? ausencia.desde : hoy);
     setHasta(ausencia ? ausencia.hasta : hoy);
     setNota(ausencia ? ausencia.nota || '' : '');
+    setPausar(ausencia ? !!ausencia.pausa : true);
     setEstado(null);
   }, [abierta, ausencia && ausencia.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -84,11 +95,12 @@ export function HojaAusencia({ abierta, nombre, ausencia = null, alCerrar, alGua
     orden: '«Hasta» no puede ser antes de «Desde».', muy_larga: 'Como mucho 120 días seguidos.',
     muy_atras: 'Solo puedes marcar algo de los últimos 60 días.', fechas: 'Revisa las fechas.',
     sin_tabla: 'Esto aún no está listo. Avísale a tu coach por WhatsApp.', sin_red: 'Sin conexión. Inténtalo cuando tengas señal.',
+    pausa_aprobada: 'Tu coach ya aprobó esta pausa. Para cambiarla, escríbele.',
   }[m] || 'No se guardó. Inténtalo en un momento.');
   const guardar = async () => {
     if (hasta < desde) return setEstado(error('orden'));
     setEstado('enviando');
-    const r = await api.ausenciaGuardar(nombre, { id: ausencia ? ausencia.id : undefined, motivo, desde, hasta, nota: nota.trim() });
+    const r = await api.ausenciaGuardar(nombre, { id: ausencia ? ausencia.id : undefined, motivo, desde, hasta, nota: nota.trim(), pausa: puedePausar && pausar });
     if (r && r.ok) { alGuardar(r.ausencia || { desde, hasta }, ausencia ? 'editada' : 'nueva'); return; }
     setEstado(error(r && r.motivo));
   };
@@ -98,11 +110,20 @@ export function HojaAusencia({ abierta, nombre, ausencia = null, alCerrar, alGua
     if (r && r.ok) { alGuardar(ausencia, 'quitada'); return; }
     setEstado(error(r && r.motivo));
   };
+  const dias = hasta >= desde ? diasEntre(desde, hasta) : 0;
+  const puedePausar = dias >= PAUSA_MIN_DIAS && hasta >= hoy;
+  const aprobada = !!(ausencia && ausencia.pausa === 'aprobada');
   const campo = { flex: 1, minWidth: 0, background: GRIS, borderRadius: 16, padding: '10px 14px', display: 'block' };
   const input = { width: '100%', border: 'none', background: 'transparent', fontFamily: 'inherit', fontSize: 16.5, fontWeight: 800, color: GRAFITO, padding: 0, marginTop: 2, outline: 'none', minHeight: 24, WebkitAppearance: 'none', appearance: 'none' };
   return (
     <Hoja abierta={abierta} alCerrar={alCerrar} titulo={ausencia ? 'Editar · Voy a estar fuera' : 'Avísale a tu coach · Voy a estar fuera'} alto="82vh">
       <div data-hoja-ausencia>
+        {aprobada ? (
+          <div data-pausa-aprobada style={{ background: '#E9F1FC', borderRadius: 16, padding: '14px 16px', color: '#24456F', fontSize: 15, lineHeight: 1.4 }}>
+            <b style={{ display: 'block', fontSize: 16 }}>Tu plan está en pausa del {rangoTexto(ausencia)}</b>
+            {ausencia.restantes ? `Al volver te quedan ${ausencia.restantes} días de tu ciclo. ` : ''}Tu coach ya la aprobó: para cambiarla, escríbele.
+          </div>
+        ) : <>
         <div style={{ fontSize: 14.5, color: '#6B6B6B', lineHeight: 1.35 }}>Esos días no cuentan en tu semana. Puede ser hacia adelante o algo que ya pasó.</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
           {MOTIVOS.map(m => (
@@ -122,12 +143,25 @@ export function HojaAusencia({ abierta, nombre, ausencia = null, alCerrar, alGua
           width: '100%', boxSizing: 'border-box', marginTop: 10, padding: '12px 14px', borderRadius: 16, border: 'none', background: GRIS,
           fontSize: 16, color: TEXT, fontFamily: 'inherit', resize: 'none', outline: 'none', lineHeight: 1.4,
         }} />
+        {puedePausar && (
+          <button type="button" data-pausa-pedir aria-pressed={pausar} onClick={() => setPausar(v => !v)} style={{
+            width: '100%', marginTop: 10, display: 'flex', alignItems: 'flex-start', gap: 12, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
+            border: `1.5px solid ${pausar ? '#3C7BD6' : '#E2DED5'}`, background: pausar ? '#F2F7FE' : '#fff', borderRadius: 16, padding: '12px 14px',
+          }}>
+            <i style={{ flex: 'none', width: 22, height: 22, marginTop: 1, borderRadius: 7, border: `2px solid ${pausar ? '#3C7BD6' : '#C9C2B6'}`, background: pausar ? '#3C7BD6' : 'transparent', color: '#fff', display: 'grid', placeItems: 'center', fontStyle: 'normal', fontSize: 14, fontWeight: 900 }}>{pausar ? '✓' : ''}</i>
+            <span>
+              <b style={{ display: 'block', fontSize: 15.5, color: GRAFITO }}>Pausar mi plan esos {dias} días</b>
+              <span style={{ display: 'block', fontSize: 13.5, color: '#55565B', lineHeight: 1.35, marginTop: 2 }}>Tu ciclo no corre mientras estás fuera. Se lo pedimos a tu coach y te avisamos cuando la apruebe.</span>
+            </span>
+          </button>
+        )}
+        </>}
         {estado && estado !== 'enviando' && <div role="alert" style={{ marginTop: 10, fontSize: 13.5, color: '#8A3A2C' }}>{estado}</div>}
-        <button type="button" data-ausencia-enviar disabled={estado === 'enviando'} onClick={guardar} style={{
+        {!aprobada && <button type="button" data-ausencia-enviar disabled={estado === 'enviando'} onClick={guardar} style={{
           width: '100%', marginTop: 16, border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 14, borderRadius: 999,
           background: GRAFITO, color: '#fff', fontWeight: 800, fontSize: 16, opacity: estado === 'enviando' ? 0.6 : 1,
-        }}>{estado === 'enviando' ? 'Enviando…' : ausencia ? 'Guardar cambios' : 'Avisar a mi coach'}</button>
-        {ausencia && (
+        }}>{estado === 'enviando' ? 'Enviando…' : ausencia ? 'Guardar cambios' : puedePausar && pausar ? 'Pedir pausa a mi coach' : 'Avisar a mi coach'}</button>}
+        {ausencia && !aprobada && (
           <button type="button" data-ausencia-quitar disabled={estado === 'enviando'} onClick={quitar} style={{
             width: '100%', marginTop: 8, border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 12, borderRadius: 999,
             background: 'transparent', color: TEXT_MUTED, fontWeight: 700, fontSize: 15,

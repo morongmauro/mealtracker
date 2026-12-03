@@ -226,7 +226,7 @@ async function abrir(nombre, { ancho = 390, pago = null, aviso = false, nube = n
   // `ajustar`: tocar la base falsa antes de abrir (otra fase, otro ciclo…).
   if (ajustar) ajustar(db);
   globalThis.fetch = db.fetch;
-  const ctx = await b.newContext({ viewport: { width: ancho, height: 844 }, deviceScaleFactor: 2, hasTouch: true, timezoneId: 'America/Bogota', ...(ua ? { userAgent: ua } : {}) });
+  const ctx = await b.newContext({ viewport: { width: ancho, height: 844 }, deviceScaleFactor: 2, hasTouch: true, timezoneId: 'America/Bogota', ...(process.env.VIAJE ? { locale: 'es-CO' } : {}), ...(ua ? { userAgent: ua } : {}) });
   // `instalable`: el navegador ya ofreció su instalador (beforeinstallprompt).
   // La regla «marca a menos de 20 s de la anterior = está anotando, sin
   // descanso» se apaga: las pruebas marcan series en milisegundos. Solo la
@@ -945,6 +945,30 @@ try {
     await q.screenshot({ path: path.join(CAPTURAS, 'nav-programa.png') });
     console.log('errores', lp.errores.slice(0, 3));
     await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
+  }
+  // VIAJE=1: capturas del paso a paso de «Voy a estar fuera» (para mandarle al cliente).
+  if (process.env.VIAJE) {
+    const SHOT = process.env.SHOT_DIR || CAPTURAS;
+    const n = await abrir('Mauro Morón', { caliente: true, ajustar: (db) => { db.db.ausencias = []; } });
+    const p = n.p;
+    await p.evaluate(() => document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove()));
+    await p.getByRole('button', { name: 'Entrenamiento', exact: true }).first().evaluate(b => b.click()); await espera(1500);
+    await p.getByRole('button', { name: 'Calendario', exact: true }).first().click(); await espera(2000);
+    await p.screenshot({ path: path.join(SHOT, 'v1-calendario.png') });
+    await p.locator('[data-ausencia-nueva]').evaluate(el => el.scrollIntoView({ block: 'center' })); await espera(800);
+    await p.screenshot({ path: path.join(SHOT, 'v2-boton.png') });
+    await p.locator('[data-ausencia-nueva]').click(); await espera(900);
+    await p.locator('[data-motivo="viaje"]').click();
+    const d1 = sumarDiasISO(hoy, 10), d2 = sumarDiasISO(hoy, 14);
+    await p.locator('[data-desde]').fill(d1); await p.locator('[data-hasta]').fill(d2);
+    await p.locator('[data-hoja-ausencia] textarea').fill('Me voy de viaje con la familia, no voy a tener gym');
+    await espera(500);
+    await p.screenshot({ path: path.join(SHOT, 'v3-hoja.png') });
+    await p.locator('[data-ausencia-enviar]').click(); await espera(4500);
+    await p.locator('[data-ausencia-nueva]').evaluate(el => el.scrollIntoView({ block: 'center' })); await espera(800);
+    await p.screenshot({ path: path.join(SHOT, 'v4-listo.png') });
+    console.log('errores', n.errores.slice(0, 3));
+    await n.ctx.close(); await b.close(); await vite.close(); process.exit(0);
   }
   // SALTO=1: mide qué se mueve en pantalla al marcar una serie (cuadro a cuadro).
   if (process.env.SALTO) {

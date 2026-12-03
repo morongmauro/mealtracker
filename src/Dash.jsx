@@ -19,7 +19,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Briefcase, Bell, CaretDown, Barbell, Stack, ForkKnife, Mountains, WhatsappLogo, ChatCircle, CaretRight, CaretLeft, CalendarBlank, Heartbeat, CalendarCheck, Sparkle, CheckCircle, BookOpenText, UsersThree, GearSix, Gauge, VideoCamera, CaretUp } from '@phosphor-icons/react';
+import { PauseCircle, Briefcase, Bell, CaretDown, Barbell, Stack, ForkKnife, Mountains, WhatsappLogo, ChatCircle, CaretRight, CaretLeft, CalendarBlank, Heartbeat, CalendarCheck, Sparkle, CheckCircle, BookOpenText, UsersThree, GearSix, Gauge, VideoCamera, CaretUp } from '@phosphor-icons/react';
 import Comunidad, { leerComunidad, firmaComunidad } from './Comunidad.jsx';
 import RespuestaCoach from './RespuestaCoach.jsx';
 import { publicarAvisos, useAvisosCoach } from './avisosCoach.js';
@@ -647,7 +647,7 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
       <RecordatoriosLinea name={name} hoy={hoy} aprende={aprende} medidas={ent?.medidas} cierre={ent?.cierre} cargandoMedidas={entrenoOn && !ent && !falloEnt}
         coach={acciones.recordatoriosCoach || []} alMarcarCoach={acciones.marcarRecordatorio}
         alPrograma={acciones.programa} alMedir={() => setMidiendo(true)} alAbrir={acciones.abrirAprendizaje}
-        plan={entrenoOn ? plan : null} coachHoy={entrenoOn ? (ent?.semana?.hoy || []) : []} pedidosCoach={entrenoOn ? (ent?.pedidos_coach || []) : []} lecturasCoach={entrenoOn ? (ent?.lecturas_coach || []) : []} kcalHoy={kcalHoy} alIr={alIr} />
+        plan={entrenoOn ? plan : null} coachHoy={entrenoOn ? (ent?.semana?.hoy || []) : []} pedidosCoach={entrenoOn ? (ent?.pedidos_coach || []) : []} lecturasCoach={entrenoOn ? (ent?.lecturas_coach || []) : []} pausas={ent?.pausas || []} kcalHoy={kcalHoy} alIr={alIr} />
 
       {explicar && (
         <ExplicacionSemana semana={semana} history={history} goals={goals} hoy={hoy} alCerrar={() => setExplicar(false)} />
@@ -1486,7 +1486,7 @@ function DetalleComposicion({ ent, cargando, alMedir }) {
 // del coach, cierre de ciclo, medida del mes, cápsulas y videos) se despliega
 // con «Ver todo». Un recordatorio de leer no tapa el entreno de hoy.
 function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargandoMedidas, coach, alMarcarCoach, alPrograma, alMedir, alAbrir,
-  plan = null, coachHoy = [], pedidosCoach = [], lecturasCoach = [], kcalHoy = 0, alIr = null }) {
+  plan = null, coachHoy = [], pedidosCoach = [], lecturasCoach = [], pausas = [], kcalHoy = 0, alIr = null }) {
   const [todos, setTodos] = useState(false);
   // Al terminar una lectura en el centro, su pendiente se marca hecho al momento.
   const [, setVistas] = useState(0);
@@ -1613,7 +1613,17 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
   for (let k = 0; k < items.length; k++) items[k] = conToque(items[k], items[k].coach ? 'coach' : 'app');
   // Lo que no es de hoy vive en la campanita («Avisos de tu coach»): se le
   // publica aquí, menos las notas escritas del coach (esas ya las tiene ella).
+  // Pausa del plan que su coach aprobó: el mensaje va en la campanita.
+  const MESES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const fCorta = (f) => `${Number(f.slice(8, 10))} ${MESES_C[Number(f.slice(5, 7)) - 1]}`;
+  const avisosPausa = (pausas || []).map(pz => ({
+    id: `pausa:${pz.id}`, Icono: PauseCircle, color: '#3C7BD6',
+    texto: `Pausamos tu plan ${pz.dias} días (${fCorta(pz.desde)} al ${fCorta(pz.hasta)})`,
+    sub: pz.restantes ? `Cuando retomes, te quedan ${pz.restantes} días de tu ciclo. Buen viaje.` : 'Tu ciclo no corre esos días. Buen viaje.',
+    ir: alIr ? () => alIr('entreno', 'calendario') : null,
+  }));
   const avisos = [
+    ...avisosPausa,
     ...lecturasPend.map(l => ({ id: l.id, texto: l.texto, sub: 'Se marca sola al terminar de leerla', Icono: BookOpenText, color: '#C95F17', ir: l.ir })),
     ...items.filter(i => !/^c-/.test(i.id)).map(i => ({
       id: i.rid, texto: i.texto, Icono: i.Icono, color: i.color, ir: i.ir, enDash: i.id === 'aprende',

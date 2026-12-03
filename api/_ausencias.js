@@ -40,16 +40,31 @@ export function ausenciaDe(lista, fecha) {
 
 // Las de un cliente que tocan [desde, hasta]. Sin la tabla (SQL sin correr), ninguna.
 export async function leerAusencias(sb, clienteId, desde, hasta) {
-  try {
-    const r = await sb(`ausencias?select=id,desde,hasta,motivo,nota,origen,anulada_en&cliente_id=eq.${clienteId}`
-      + `&anulada_en=is.null&hasta=gte.${desde}&desde=lte.${hasta}&order=desde.asc`);
-    return Array.isArray(r) ? r : [];
-  } catch (e) { return []; }
+  const q = (campos) => sb(`ausencias?select=${campos}&cliente_id=eq.${clienteId}`
+    + `&anulada_en=is.null&hasta=gte.${desde}&desde=lte.${hasta}&order=desde.asc`);
+  const base = 'id,desde,hasta,motivo,nota,origen,anulada_en';
+  // Con la pausa (migraciones/pausa-plan.sql); sin esas columnas, como antes.
+  try { const r = await q(`${base},pausa,pausa_dias,pausa_resuelta_en,pausa_cambios`); return Array.isArray(r) ? r : []; } catch (e) { /* sin las columnas */ }
+  try { const r = await q(base); return Array.isArray(r) ? r : []; } catch (e) { return []; }
+}
+
+// ── Pausa del plan ───────────────────────────────────────────────────────
+// Desde 7 días fuera el cliente puede pedir pausar su plan. Se la pide a su
+// coach (`pausa = 'pendiente'`); si la aprueba, el CRM corre su ciclo (y lo
+// que haga falta de lo suyo) y guarda en `pausa_cambios` qué movió. Aquí no
+// se habla de pagos: eso lo habla el coach con él.
+export const PAUSA_MIN_DIAS = 7;
+export const diasDe = (a) => entre(a.desde, a.hasta) + 1;
+// Cuántos días de ciclo le quedan al volver (con el ciclo ya corrido).
+export function restantesAlVolver(a) {
+  const fin = a && a.pausa_cambios && a.pausa_cambios.ciclo && a.pausa_cambios.ciclo.fin_nuevo;
+  return fechaOk(fin) && fin > a.hasta ? entre(a.hasta, fin) : null;
 }
 // Sin la tabla (SQL sin correr) PostgREST contesta 404; cualquier otro
 // error es otra cosa (se registra para verlo en los logs de Vercel).
 const motivoDe = (e, que) => { const m = String(e && e.message || ''); console.error(`[${que}]`, m); return /supabase 404/.test(m) ? 'sin_tabla' : 'error'; };
-const publica = (a) => ({ id: a.id, desde: a.desde, hasta: a.hasta, motivo: a.motivo, nota: a.nota || '', origen: a.origen });
+const publica = (a) => ({ id: a.id, desde: a.desde, hasta: a.hasta, motivo: a.motivo, nota: a.nota || '', origen: a.origen,
+  ...(a.pausa ? { pausa: a.pausa, pausa_dias: a.pausa_dias || diasDe(a), restantes: a.pausa === 'aprobada' ? restantesAlVolver(a) : null } : {}) });
 
 // Las que vienen o están en curso (y las de los últimos 60 días): lo que
 // ve en su calendario y puede editar.
@@ -67,33 +82,57 @@ export function validarAusencia(cuerpo, hoy) {
   if (desde > masDias(hoy, 365)) return { error: 'muy_adelante' };
   const motivo = MOTIVOS.includes(String(cuerpo.motivo)) ? String(cuerpo.motivo) : 'otro';
   const nota = String(cuerpo.nota || '').trim().slice(0, 400) || null;
-  return { desde, hasta, motivo, nota };
+  // Pedir pausa: solo desde 7 días y no hacia atrás (lo que ya pasó no se pausa).
+  const pausa = !!cuerpo.pausa && entre(desde, hasta) + 1 >= PAUSA_MIN_DIAS && hasta >= hoy;
+  return { desde, hasta, motivo, nota, pausa };
+}
+
+// Una pausa ya aprobada (o resuelta por el coach) no la cambia el cliente:
+// el coach ya corrió su ciclo con esas fechas.
+async function pausaResuelta(sb, cliente, id) {
+  try {
+    const r = await sb(`ausencias?select=id,pausa&id=eq.${encodeURIComponent(id)}&cliente_id=eq.${cliente.id}`);
+    return Array.isArray(r) && r[0] && r[0].pausa === 'aprobada';
+  } catch (e) { return false; }
 }
 
 export async function guardarAusencia(sb, cliente, cuerpo, hoy) {
   const v = validarAusencia(cuerpo, hoy);
   if (v.error) return { ok: false, motivo: v.error };
   const ahora = new Date().toISOString();
+  const { pausa, ...fila } = v;
+  // Con pausa pedida: pendiente de su coach. Sin las columnas (SQL sin
+  // correr) se guarda igual, como ausencia.
+  const conPausa = pausa ? { pausa: 'pendiente', pausa_dias: entre(v.desde, v.hasta) + 1, pausa_resuelta_en: null } : { pausa: null, pausa_dias: null };
+  const intenta = async (f) => {
+    try { return await f(conPausa); } catch (e) {
+      // 400: la columna aún no existe → se guarda como ausencia, sin pausa.
+      if (/supabase 400/.test(String(e && e.message || ''))) return f({});
+      throw e;
+    }
+  };
   try {
     if (cuerpo.id) {
+      if (await pausaResuelta(sb, cliente, cuerpo.id)) return { ok: false, motivo: 'pausa_aprobada' };
       // Solo las suyas. Al editarla vuelve a llegarle al coach como nueva.
-      const r = await sb(`ausencias?id=eq.${encodeURIComponent(cuerpo.id)}&cliente_id=eq.${cliente.id}&anulada_en=is.null`, {
+      const r = await intenta((extra) => sb(`ausencias?id=eq.${encodeURIComponent(cuerpo.id)}&cliente_id=eq.${cliente.id}&anulada_en=is.null`, {
         method: 'PATCH', headers: { Prefer: 'return=representation' },
-        body: JSON.stringify({ desde: v.desde, hasta: v.hasta, motivo: v.motivo, nota: v.nota, vista_en: null, updated_at: ahora }),
-      });
+        body: JSON.stringify({ ...fila, ...extra, vista_en: null, updated_at: ahora }),
+      }));
       if (!Array.isArray(r) || !r.length) return { ok: false, motivo: 'no_es_suya' };
       return { ok: true, ausencia: publica(r[0]) };
     }
-    const r = await sb('ausencias', {
+    const r = await intenta((extra) => sb('ausencias', {
       method: 'POST', headers: { Prefer: 'return=representation' },
-      body: JSON.stringify({ user_id: cliente.user_id, cliente_id: cliente.id, ...v, origen: 'cliente' }),
-    });
+      body: JSON.stringify({ user_id: cliente.user_id, cliente_id: cliente.id, ...fila, ...extra, origen: 'cliente' }),
+    }));
     return { ok: true, ausencia: publica(Array.isArray(r) ? r[0] : r) };
   } catch (e) { return { ok: false, motivo: motivoDe(e, 'ausencias') }; }
 }
 
 export async function quitarAusencia(sb, cliente, cuerpo) {
   if (!cuerpo.id) return { ok: false, motivo: 'sin_id' };
+  if (await pausaResuelta(sb, cliente, cuerpo.id)) return { ok: false, motivo: 'pausa_aprobada' };
   try {
     const r = await sb(`ausencias?id=eq.${encodeURIComponent(cuerpo.id)}&cliente_id=eq.${cliente.id}&anulada_en=is.null`, {
       method: 'PATCH', headers: { Prefer: 'return=representation' },

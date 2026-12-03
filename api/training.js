@@ -59,7 +59,7 @@ import { sesionValida } from './authorize.js';
 import manejarBitacora from './_bitacora.js';
 import manejarRecordatorios from './_recordatorios.js';
 import manejarUso from './_uso.js';
-import { diasAusente, ausenciaDe, leerAusencias, verAusencias, guardarAusencia, quitarAusencia, verBienestar, responderBienestar } from './_ausencias.js';
+import { diasAusente, ausenciaDe, leerAusencias, verAusencias, guardarAusencia, quitarAusencia, verBienestar, responderBienestar, restantesAlVolver, diasDe } from './_ausencias.js';
 import { verCiclo, activarCiclo, guardarCiclo } from './_ciclo.js';
 
 const CRM_URL = process.env.CRM_SUPABASE_URL;
@@ -2853,7 +2853,12 @@ async function verDash(cliente, hoy) {
   // el pedido) o el coach lo marque entregado en el CRM.
   const pedidosCoach = await pedidosDelCoach(cliente, Array.isArray(medidas) ? medidas : []).catch(() => []);
   const lecturasCoach = await lecturasDelCoach(cliente).catch(() => []);
-  return { cierre, sexo, pedidos_coach: pedidosCoach, lecturas_coach: lecturasCoach, ...armarDash({
+  // Pausas que su coach aprobó (las de hace poco o en curso): le sale el
+  // aviso en la campanita con cuántos días de ciclo le quedan al volver.
+  const pausas = (await leerAusencias(sb, cliente.id, sumarDiasISO(hoy, -7), sumarDiasISO(hoy, 400)).catch(() => []))
+    .filter(a => a.pausa === 'aprobada' && a.pausa_resuelta_en && String(a.pausa_resuelta_en).slice(0, 10) >= sumarDiasISO(hoy, -21))
+    .map(a => ({ id: a.id, desde: a.desde, hasta: a.hasta, dias: a.pausa_dias || diasDe(a), restantes: restantesAlVolver(a), aprobada_en: a.pausa_resuelta_en }));
+  return { cierre, sexo, pedidos_coach: pedidosCoach, lecturas_coach: lecturasCoach, pausas, ...armarDash({
     hoy, fases: listaFases, sesiones: sesiones.map(x => (bloques.has(x.rutina_id) ? { ...x, bloque: true } : x)), series, nombres, alias, programa,
     actividades: Array.isArray(actividades) ? actividades : [],
     medidas: Array.isArray(medidas) ? medidas : [],
