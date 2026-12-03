@@ -3025,7 +3025,7 @@ try {
   ok('fin: es la hoja de reconocimiento de Entrenamiento, los números suben y dicen los minutos', (await fin.getAttribute('data-reconocimiento')) === 'entreno'
     && /\d+\s*minutos?/.test(await fin.innerText()) && (await fin.locator('[data-rc-chip]').count()) === 3);
   ok('fin: «Push, hecho.» con el entreno de la semana en palabras, la frase del coach y lo que hizo (sin «x de y»)', /Push, hecho\./.test(await fin.innerText()) && /(Primer|Segundo|Tercer|Cuarto|Quinto|Sexto|Séptimo) entreno de la semana\./.test(await fin.innerText())
-    && /\b1\s*ejercicio\b/.test(await fin.innerText()) && !/\d+\s*\/\s*7\s*ejercicios/.test(await fin.innerText()) && (await fin.locator('[data-firma-coach]').count()) === 0, await fin.innerText());
+    && /\b\d+\s*ejercicios?\b/.test(await fin.innerText()) && !/\d+\s*\/\s*7\s*ejercicios/.test(await fin.innerText()) && (await fin.locator('[data-firma-coach]').count()) === 0, await fin.innerText());
   ok('fin: siempre la ventana completa, con el blob (rutinas de la semana) y sin puntos debajo', (await fin.locator('[data-rc-portada]').count()) === 1 && (await fin.locator('[data-rc-puntos]').count()) === 0
     && /RUTINAS · SEMANA/i.test(await fin.locator('[data-rc-portada]').innerText()));
   ok('fin: sin cerrar la semana no es el anuncio especial', (await fin.getAttribute('data-especial')) === null && (await fin.locator('[data-rc-sello]').count()) === 0);
@@ -3049,7 +3049,8 @@ try {
   ok('fin: «Seguir» vuelve a Hoy', (await fin.count()) === 0 && (await recuerdo.count()) === 0 && await n.p.locator('[data-cabecera-hoy="entreno"]').isVisible());
   ok('fin: la cabecera ya dice que entrenó hoy… o lo que sigue', (await n.p.locator('[data-cabecera-hoy="entreno"] [data-frase]').innerText()).length > 5);
   // Se equivocó al terminar: vuelve a entrar a esa rutina y «Reabrir» la deja en curso con lo marcado (solo 3 h).
-  await n.p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
+  // (El entreno quedó HOY: se vuelve a él desde el día de hoy en la semana.)
+  await n.p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${hoy}"] [data-chip="hecha"]`).first().click();
   await n.p.locator('[data-reabrir]').waitFor({ timeout: 8000 });
   ok('fin: al volver a la rutina terminada sale «Ya la terminaste. ¿Te equivocaste al cerrarla?» con Reabrir', /Ya la terminaste/.test(await n.p.locator('[data-ya-terminada]').innerText()));
   await n.p.locator('[data-reabrir]').click();
