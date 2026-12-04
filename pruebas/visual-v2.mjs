@@ -1106,7 +1106,7 @@ try {
     const fr = () => q.frames().find(f => f.url().startsWith('https://centro.test'));
     await q.getByRole('button', { name: 'Aprendizaje', exact: true }).last().click().catch(() => console.log('sin Aprendizaje')); await espera(6000);
     await tomar('a1-capsulas-atajos');
-    await fr().locator('[data-atajo="letra"]').first().click().catch(e => console.log('sin Aa', e.message)); await espera(600);
+    await fr().locator('[data-atajo="ajustes"]').first().click().catch(e => console.log('sin Aa', e.message)); await espera(600);
     await tomar('a2-letra-normal');
     await fr().locator('[data-letra-op="grande"]').click().catch(e => console.log('sin op', e.message)); await espera(500);
     await tomar('a3-letra-grande');
