@@ -54,6 +54,11 @@ const CAPSULAS = [
   { id: 'bie-26-ciclo-menstrual', cat: 'Bienestar general', title: 'Entrenar con tu ciclo menstrual', soloMujeres: true },
   { id: 'bie-27-semana-mala', cat: 'Bienestar general', title: 'La semana mala' },
 ];
+// En el orden del centro: Nutrición, Entrenamiento y Bienestar general (la
+// siguiente que se le sugiere es la primera sin leer en ese orden).
+const ORDEN_CAT = ['Nutrición', 'Entrenamiento', 'Bienestar general'];
+const rangoCat = (c) => { const i = ORDEN_CAT.indexOf(c); return i < 0 ? 2 : i; };
+CAPSULAS.splice(0, CAPSULAS.length, ...CAPSULAS.map((x, i) => [x, i]).sort((a, b) => rangoCat(a[0].cat) - rangoCat(b[0].cat) || a[1] - b[1]).map(x => x[0]));
 
 const GUIA = [
   { id: 'no-es-una-decision-aislada-es-un-sistema', cat: 'Apertura', title: 'No es una decisión aislada, es un sistema' },
