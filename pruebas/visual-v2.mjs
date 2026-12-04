@@ -1088,6 +1088,38 @@ try {
   // NUEVO=1: capturas de Aprendizaje (orden de la barra, pastillas
   // Indispensable/Sugerido, guía compacta), Galería y Recetas (buscador y
   // filtros como en todas las secciones). Con la vista de todos.
+  if (process.env.ATAJOS) {
+    const SHOT = process.env.SHOT_DIR || CAPTURAS;
+    const CENTRO = process.env.CENTRO_DIR || path.join(import.meta.dirname, '..', '..', 'centrorecursosentrenametodo');
+    const lp = await abrir('Mauro Morón', { caliente: true, instalada: true, extra: { 'mt:pruebaTodos': null }, ajustar: (db) => { db.db.clientes[0].sexo = 'M'; } });
+    await lp.p.route('https://centro.test/**', r => {
+      const u = new URL(r.request().url());
+      const f = path.join(CENTRO, u.pathname === '/' ? 'index.html.html' : decodeURIComponent(u.pathname));
+      if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
+      const tipo = /\.html?$/.test(f) ? 'text/html' : /\.js$/.test(f) ? 'application/javascript' : /\.css$/.test(f) ? 'text/css' : /\.jpe?g$/.test(f) ? 'image/jpeg' : /\.png$/.test(f) ? 'image/png' : 'application/octet-stream';
+      return r.fulfill({ status: 200, contentType: tipo, body: fs.readFileSync(f) });
+    });
+    const q = lp.p;
+    await espera(3500);
+    await q.evaluate(() => { document.body.classList.add('app-ready'); document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove()); });
+    const tomar = (n) => q.screenshot({ path: path.join(SHOT, n + '.png') });
+    const fr = () => q.frames().find(f => f.url().startsWith('https://centro.test'));
+    await q.getByRole('button', { name: 'Aprendizaje', exact: true }).last().click().catch(() => console.log('sin Aprendizaje')); await espera(6000);
+    await tomar('a1-capsulas-atajos');
+    await fr().locator('[data-atajo="letra"]').first().click().catch(e => console.log('sin Aa', e.message)); await espera(600);
+    await tomar('a2-letra-normal');
+    await fr().locator('[data-letra-op="grande"]').click().catch(e => console.log('sin op', e.message)); await espera(500);
+    await tomar('a3-letra-grande');
+    await fr().locator('[data-letra-listo]').click().catch(() => {}); await espera(400);
+    await q.getByRole('button', { name: 'Guía', exact: true }).last().click().catch(() => q.getByRole('button', { name: 'Guía de alimentación', exact: true }).last().click().catch(() => console.log('sin Guía'))); await espera(2500);
+    await tomar('a4-guia-grande');
+    await fr().evaluate(() => { try { localStorage.setItem('em:letra', 'normal'); } catch (e) {} document.documentElement.removeAttribute('data-letra'); }); await espera(400);
+    await tomar('a5-guia-normal');
+    await fr().locator('[data-atajo="avisos"]').first().click().catch(e => console.log('sin campanita', e.message)); await espera(1200);
+    await tomar('a6-campanita');
+    console.log('errores', lp.errores.slice(0, 3));
+    await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
+  }
   if (process.env.NUEVO) {
     const SHOT = process.env.SHOT_DIR || CAPTURAS;
     const CENTRO = process.env.CENTRO_DIR || path.join(import.meta.dirname, '..', '..', 'centrorecursosentrenametodo');

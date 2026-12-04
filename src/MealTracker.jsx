@@ -1088,6 +1088,24 @@ export default function MealTracker() {
   // no se muestran en ninguna parte de la app. Se siguen guardando y
   // sincronizando tal cual (nada se borra); solo no se pintan.
   const notasCoach = useMemo(() => coachReminders.filter(notaVisible), [coachReminders]);
+  // Aprendizaje (el centro, en un iframe) tiene bajo su título los mismos
+  // atajos que las otras secciones: le contamos cuántos avisos hay y abrimos
+  // aquí lo que pide (la campanita o escribirle al coach).
+  const avisosAprende = notasCoach.filter(r => !r.done_at).length + avisosSinLeer;
+  useEffect(() => {
+    const w = learningFrameRef.current && learningFrameRef.current.contentWindow;
+    if (w) { try { w.postMessage({ tipo: 'em-avisos', n: avisosAprende }, '*'); } catch (e) { /* sin centro */ } }
+  }, [avisosAprende, showLearning]);
+  useEffect(() => {
+    const alAtajo = (ev) => {
+      const d = ev && ev.data;
+      if (!d || d.tipo !== 'em-atajo') return;
+      if (d.que === 'avisos') { haptic(8); setActiveModal('reminders'); }
+      else if (d.que === 'coach' && WHATSAPP_COACH) window.open(`https://wa.me/${WHATSAPP_COACH}?text=${encodeURIComponent('Hola Mau!')}`, '_blank', 'noopener');
+    };
+    window.addEventListener('message', alAtajo);
+    return () => window.removeEventListener('message', alAtajo);
+  }, []);
   const remindersMetaRef = useRef(null);
   const applyServerRemindersRef = useRef(() => {});
   // Ediciones de comidas hechas por el COACH desde su dashboard (cola de
@@ -7067,6 +7085,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
                 try { w.postMessage({ tipo: 'em-vista', prueba: true, banda, lote25: lote25() }, '*'); } catch (e) { /* sin centro */ }
               }
               // Con sus partes: el centro explica el aro al tocarlo, como los demás.
+              try { if (w) w.postMessage({ tipo: 'em-avisos', n: avisosAprende }, '*'); } catch (e) { /* sin centro */ }
               leerAprendizajeConCache(name).then(a => { if (a && w) { try { w.postMessage({ tipo: 'em-aprende', pct: a.pct, vistas: a.vistas, total: a.total, bloques: (a.bloques || []).map(b => ({ titulo: b.titulo, vistas: b.vistas, total: b.total, cuenta: b.cuenta !== false })) }, '*'); } catch (e) { /* sin centro */ } } }).catch(() => {});
             } : undefined}
             style={{
