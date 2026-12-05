@@ -1050,17 +1050,21 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
       const d = Math.round((Number(marcada.peso) - Number(asumido)) * 100) / 100;
       if (Number.isFinite(d) && d !== 0) {
         const pesoC = d > 0
-          ? { texto: `▲ +${coma(d)}`, ...VERDE, leido: `${coma(d)} ${unidad} más que la última vez`, tipo: 'peso' }
-          : { texto: `▼ −${coma(-d)}`, ...NARANJA, leido: `${coma(-d)} ${unidad} menos que la última vez`, tipo: 'peso' };
-        // Cambió el peso y además hizo más reps: las dos etiquetas (subir
-        // las dos cosas es doble progreso; bajar peso y subir reps no es
-        // solo un retroceso). Menos reps con más peso es lo normal: solo el peso.
+          ? { texto: `▲ +${coma(d)} ${unidad}`, ...VERDE, leido: `${coma(d)} ${unidad} más que la última vez`, tipo: 'peso' }
+          : { texto: `▼ −${coma(-d)} ${unidad}`, ...NARANJA, leido: `${coma(-d)} ${unidad} menos que la última vez`, tipo: 'peso' };
+        // Si también cambiaron las reps, UNA etiqueta: la más relevante.
+        //  · una sube y la otra baja: la que sube (es el progreso; con más
+        //    peso es normal hacer menos reps, y al revés);
+        //  · las dos suben o las dos bajan: la que más cambió en proporción
+        //    (de 70 a 75 kg es +7 %; de 8 a 10 reps, +25 %).
         const dr = repsAsumidas != null && marcada?.reps != null ? Number(marcada.reps) - Number(repsAsumidas) : 0;
-        if (dr > 0) {
-          const masReps = { texto: `▲ +${dr} ${dr === 1 ? 'rep' : 'reps'}`, ...VERDE, tipo: 'reps' };
-          return { ...pesoC, tipo: 'ambos', leido: `${pesoC.leido}, ${dr} ${dr === 1 ? 'rep' : 'reps'} más`, extra: masReps };
-        }
-        return pesoC;
+        if (!dr || !(Number(repsAsumidas) > 0)) return pesoC;
+        const rep = (k) => `${k} ${k === 1 ? 'rep' : 'reps'}`;
+        const repsC = dr > 0
+          ? { texto: `▲ +${rep(dr)}`, ...VERDE, leido: `${rep(dr)} más que la última vez`, tipo: 'reps' }
+          : { texto: `▼ −${rep(-dr)}`, ...NARANJA, leido: `${rep(-dr)} menos que la última vez`, tipo: 'reps' };
+        if ((d > 0) !== (dr > 0)) return d > 0 ? pesoC : repsC;
+        return Math.abs(dr) / Number(repsAsumidas) > Math.abs(d) / Number(asumido) ? repsC : pesoC;
       }
     } else if (!soloReps) {
       return null;   // con peso y sin con qué comparar: queda lo de la última vez

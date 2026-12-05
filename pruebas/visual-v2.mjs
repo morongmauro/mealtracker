@@ -1526,16 +1526,30 @@ try {
     await banca.getByLabel('Repeticiones serie 2').fill('10'); await banca.getByLabel('Peso serie 2').fill('75');
     await banca.getByRole('button', { name: 'Marcar serie 2' }).click(); await espera(900);
     const tb2 = (await banca.locator('[data-serie="re-e1:2"] [data-serie-anterior]').innerText()).trim();
-    ok('con peso: sube peso y reps, salen las dos («▲ +3,75» y «▲ +2 reps»)', /▲ \+3,75/.test(tb2) && /\+2 reps/.test(tb2), tb2);
+    ok('con peso: sube peso (+5 %) y reps (+25 %): una sola, la más relevante «▲ +2 reps»', /\+2 reps/.test(tb2) && !/kg/.test(tb2), tb2);
     // Sube peso Y reps: manda el peso. Baja peso y sube reps: las dos.
     await banca.getByLabel('Repeticiones serie 3').fill('10'); await banca.getByLabel('Peso serie 3').fill('65');
     await banca.getByRole('button', { name: 'Marcar serie 3' }).click(); await espera(1200);
     await q.locator('[data-re-plegado="re-e1"]').click().catch(() => {}); await espera(700);
     const tb3 = (await banca.locator('[data-serie="re-e1:3"] [data-serie-anterior]').innerText()).replace(/\s+/g, ' ').trim();
-    ok('baja peso y sube reps: salen las dos («▼ −…» y «▲ +3 reps»)', /▼ −[\d,]+/.test(tb3) && /\+3 reps/.test(tb3), tb3);
+    ok('baja peso y sube reps: solo lo que sube «▲ +3 reps»', /\+3 reps/.test(tb3) && !/kg/.test(tb3), tb3);
     await banca.locator('[data-aviso-peso-entendido]').click().catch(() => {}); await espera(300);
     await banca.evaluate(el => el.scrollIntoView({ block: 'center' })); await espera(300);
     await foto(q, 'reps-3-banca');
+    // Elevación lateral (la última vez 10 × 31,25): solo sube el peso → con
+    // la unidad; sube peso +28 % y reps +20 % → gana el peso.
+    const lat = q.locator('[data-ejercicio="Dumbbell Lateral Raise"]');
+    await lat.evaluate(el => el.scrollIntoView({ block: 'center' })); await espera(300);
+    await lat.getByLabel('Repeticiones serie 1').fill('10'); await lat.getByLabel('Peso serie 1').fill('35');
+    await lat.getByRole('button', { name: 'Marcar serie 1' }).click(); await espera(900);
+    await lat.getByLabel('Repeticiones serie 2').fill('12'); await lat.getByLabel('Peso serie 2').fill('40');
+    await lat.getByRole('button', { name: 'Marcar serie 2' }).click(); await espera(900);
+    const tl1 = (await lat.locator('[data-serie="re-e4:1"] [data-serie-anterior]').innerText()).trim();
+    const tl2 = (await lat.locator('[data-serie="re-e4:2"] [data-serie-anterior]').innerText()).trim();
+    ok('peso con unidad: «▲ +3,75 kg»', /▲ \+3,75 kg/.test(tl1), tl1);
+    ok('sube peso (+28 %) y reps (+20 %): gana el peso «▲ +8,75 kg»', /▲ \+8,75 kg/.test(tl2) && !/reps/.test(tl2), tl2);
+    await lat.evaluate(el => el.scrollIntoView({ block: 'center' })); await espera(300);
+    await foto(q, 'reps-4-lateral');
     console.log('errores', vp.errores.slice(0, 3));
     await vp.ctx.close(); await b.close(); await vite.close(); process.exit(fallos ? 1 : 0);
   }
