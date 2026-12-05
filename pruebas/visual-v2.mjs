@@ -1523,10 +1523,18 @@ try {
     await banca.getByRole('button', { name: 'Marcar serie 1' }).click(); await espera(900);
     const tb = (await banca.locator('[data-serie="re-e1:1"] [data-serie-anterior]').innerText()).trim();
     ok('con peso: mismo peso, 8 → 10 reps, «▲ +2 reps» (antes «= igual»)', /\+2 reps/.test(tb), tb);
-    await banca.getByLabel('Repeticiones serie 2').fill('8'); await banca.getByLabel('Peso serie 2').fill('75');
+    await banca.getByLabel('Repeticiones serie 2').fill('10'); await banca.getByLabel('Peso serie 2').fill('75');
     await banca.getByRole('button', { name: 'Marcar serie 2' }).click(); await espera(900);
     const tb2 = (await banca.locator('[data-serie="re-e1:2"] [data-serie-anterior]').innerText()).trim();
-    ok('con peso: si sube el peso manda el peso «▲ +…»', /▲ \+\d/.test(tb2) && !/reps/.test(tb2), tb2);
+    ok('con peso: sube peso y reps, manda el peso «▲ +…»', /▲ \+\d/.test(tb2) && !/reps/.test(tb2), tb2);
+    // Sube peso Y reps: manda el peso. Baja peso y sube reps: las dos.
+    await banca.getByLabel('Repeticiones serie 3').fill('10'); await banca.getByLabel('Peso serie 3').fill('65');
+    await banca.getByRole('button', { name: 'Marcar serie 3' }).click(); await espera(1200);
+    await q.locator('[data-re-plegado="re-e1"]').click().catch(() => {}); await espera(700);
+    const tb3 = (await banca.locator('[data-serie="re-e1:3"] [data-serie-anterior]').innerText()).replace(/\s+/g, ' ').trim();
+    ok('baja peso y sube reps: salen las dos («▼ −…» y «▲ +3 reps»)', /▼ −[\d,]+/.test(tb3) && /\+3 reps/.test(tb3), tb3);
+    await banca.locator('[data-aviso-peso-entendido]').click().catch(() => {}); await espera(300);
+    await banca.evaluate(el => el.scrollIntoView({ block: 'center' })); await espera(300);
     await foto(q, 'reps-3-banca');
     console.log('errores', vp.errores.slice(0, 3));
     await vp.ctx.close(); await b.close(); await vite.close(); process.exit(fallos ? 1 : 0);

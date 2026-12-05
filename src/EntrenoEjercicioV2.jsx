@@ -1049,9 +1049,16 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
     if (asumido != null && marcada?.peso != null && (marcada.unidad || unidad) === unidad) {
       const d = Math.round((Number(marcada.peso) - Number(asumido)) * 100) / 100;
       if (Number.isFinite(d) && d !== 0) {
-        return d > 0
-          ? { texto: `▲ +${coma(d)}`, ...VERDE, leido: `${coma(d)} ${unidad} más que la última vez`, tipo: 'peso' }
-          : { texto: `▼ −${coma(-d)}`, ...NARANJA, leido: `${coma(-d)} ${unidad} menos que la última vez`, tipo: 'peso' };
+        if (d > 0) return { texto: `▲ +${coma(d)}`, ...VERDE, leido: `${coma(d)} ${unidad} más que la última vez`, tipo: 'peso' };
+        const baja = { texto: `▼ −${coma(-d)}`, ...NARANJA, leido: `${coma(-d)} ${unidad} menos que la última vez`, tipo: 'peso' };
+        // Bajó el peso pero hizo más reps: las dos, para que no parezca solo
+        // un retroceso.
+        const dr = repsAsumidas != null && marcada?.reps != null ? Number(marcada.reps) - Number(repsAsumidas) : 0;
+        if (dr > 0) {
+          const masReps = { texto: `▲ +${dr} ${dr === 1 ? 'rep' : 'reps'}`, ...VERDE, tipo: 'reps' };
+          return { ...baja, tipo: 'ambos', leido: `${baja.leido}, ${dr} ${dr === 1 ? 'rep' : 'reps'} más`, extra: masReps };
+        }
+        return baja;
       }
     } else if (!soloReps) {
       return null;   // con peso y sin con qué comparar: queda lo de la última vez
@@ -1193,7 +1200,11 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
           <div data-serie-anterior style={{ width: ANCHO_ULTIMA, flex: 'none', textAlign: 'right', fontSize: 13, fontWeight: 600, color: '#737373',
             whiteSpace: 'nowrap', overflow: cambio ? 'visible' : 'hidden', textOverflow: 'ellipsis', fontVariantNumeric: 'tabular-nums' }}>
             {cambio
-              ? <span data-cambio={cambio.tipo} data-cambio-peso={cambio.tipo !== 'reps' ? '' : undefined} aria-label={cambio.leido} style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 8px', borderRadius: 99, background: cambio.fondo, color: cambio.color, fontSize: 12, fontWeight: 800 }}>{cambio.texto}</span>
+              ? <span data-cambio={cambio.tipo} data-cambio-peso={cambio.tipo !== 'reps' ? '' : undefined} aria-label={cambio.leido} style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3 }}>
+                  {[cambio, cambio.extra].filter(Boolean).map((c, i) => (
+                    <span key={i} aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 8px', borderRadius: 99, background: c.fondo, color: c.color, fontSize: 12, fontWeight: 800 }}>{c.texto}</span>
+                  ))}
+                </span>
               : (anterior || '')}
           </div>
         )
