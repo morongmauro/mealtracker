@@ -1091,8 +1091,19 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
 
   // `silencio`: sin la nota de «empieza el descanso» (al acabar un ejercicio
   // por tiempo ya sonó el pitido del final).
-  const marcar = useCallback((re, serie, reps, peso, descansoSeg, unidad = 'kg', { silencio = false } = {}) => {
+  const marcar = useCallback((re, serie, reps, peso, descansoSeg, unidad = 'kg', { silencio = false, corregir = false } = {}) => {
     const clave = `${re.id}:${serie}`;
+    // Corregir una serie ya marcada (tocó el número y puso otro): se guarda
+    // encima, sin descanso, sin reloj y sin cambiarle la hora a la serie.
+    if (corregir) {
+      setMarcadas(m => ({ ...m, [clave]: { reps, peso, unidad } }));
+      tocadas.current[clave] = { reps, peso, unidad };
+      escribirSerie({
+        rutina_ejercicio_id: re.id, ejercicio_id: re.ejercicio.id,
+        serie_num: serie, reps, peso, unidad, completada: true,
+      });
+      return;
+    }
     if (!silencio) vibrarL25('medio');
     arrancarReloj();
     setMarcadas(m => ({ ...m, [clave]: { reps, peso, unidad } }));   // optimista: el check no espera a la red

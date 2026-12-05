@@ -1088,6 +1088,94 @@ try {
   // NUEVO=1: capturas de Aprendizaje (orden de la barra, pastillas
   // Indispensable/Sugerido, guía compacta), Galería y Recetas (buscador y
   // filtros como en todas las secciones). Con la vista de todos.
+  if (process.env.VIDEO) {
+    const SHOT = process.env.SHOT_DIR || CAPTURAS;
+    const CENTRO = process.env.CENTRO_DIR || path.join(import.meta.dirname, '..', '..', 'centrorecursosentrenametodo');
+    const lp = await abrir('Mauro Morón', { caliente: true, instalada: true, extra: { 'mt:pruebaTodos': null }, ajustar: (db) => { db.db.clientes[0].sexo = 'M'; (db.db.ejercicios || []).forEach(e => { e.video_fuente = 'youtube'; e.video_ref = 'vid-' + e.id; }); } });
+    await lp.p.route('https://centro.test/**', r => {
+      const u = new URL(r.request().url());
+      const f = path.join(CENTRO, u.pathname === '/' ? 'index.html.html' : decodeURIComponent(u.pathname));
+      if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
+      const tipo = /\.html?$/.test(f) ? 'text/html' : /\.js$/.test(f) ? 'application/javascript' : /\.css$/.test(f) ? 'text/css' : /\.jpe?g$/.test(f) ? 'image/jpeg' : /\.png$/.test(f) ? 'image/png' : 'application/octet-stream';
+      return r.fulfill({ status: 200, contentType: tipo, body: fs.readFileSync(f) });
+    });
+    const q = lp.p;
+    const PREV = process.env.PREV_DIR;
+    await q.route(/\/vi\/vid-e\d+\//, (r) => { const id = (r.request().url().match(/vid-(e\d+)/) || [])[1]; const f = path.join(PREV, id + '.jpg'); return fs.existsSync(f) ? r.fulfill({ contentType: 'image/jpeg', body: fs.readFileSync(f) }) : r.fulfill({ contentType: 'image/jpeg', body: fs.readFileSync(path.join(PREV, 'e1.jpg')) }); });
+    const OUT = process.env.VIDEO_DIR; fs.mkdirSync(path.join(OUT, 'f'), { recursive: true });
+    await espera(3500);
+    await q.evaluate(() => { document.body.classList.add('app-ready'); document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove()); });
+    // El dedo: un círculo que se ve donde se toca.
+    await q.addStyleTag({ content: '.__dedo{position:fixed;z-index:2147483647;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:99px;background:rgba(31,31,31,.18);box-shadow:0 0 0 2px rgba(255,255,255,.9);pointer-events:none;animation:__d .6s ease-out forwards}@keyframes __d{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.25);opacity:0}}' });
+    const tocar = async (loc) => {
+      const el = loc.first(); await el.scrollIntoViewIfNeeded().catch(() => {});
+      const bx = await el.boundingBox().catch(() => null);
+      if (bx) await q.evaluate(([x, y]) => { const d = document.createElement('div'); d.className = '__dedo'; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 700); }, [bx.x + bx.width / 2, bx.y + bx.height / 2]);
+      await espera(180); await el.click({ timeout: 4000 }).catch(e => console.log('no se pudo tocar', String(e.message).slice(0, 80)));
+    };
+    const bajar = async (px, pasos = 14) => { await q.mouse.move(195, 480); for (let k = 0; k < pasos; k++) { await q.mouse.wheel(0, px / pasos); await espera(22); } };
+    // Grabación: cuadros del navegador con su hora (calidad alta).
+    const cdp = await lp.ctx.newCDPSession(q);
+    const cuadros = []; let n = 0; const t0 = Date.now() / 1000;
+    cdp.on('Page.screencastFrame', async (f) => {
+      const nombre = `f${String(++n).padStart(5, '0')}.jpg`;
+      fs.writeFileSync(path.join(OUT, 'f', nombre), Buffer.from(f.data, 'base64'));
+      cuadros.push({ nombre, t: f.metadata.timestamp });
+      cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
+    });
+    const rap = (ms) => espera(Math.round(ms * 0.55));
+    const marcas = [];
+    const marca = (texto) => marcas.push({ texto, cuadro: cuadros.length });
+    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 780, maxHeight: 1688, everyNthFrame: 1 });
+    await rap(400);
+    // 1. Dash
+    marca('dash'); await rap(2600); await bajar(520); await rap(1800); await bajar(-520); await rap(600);
+    // 2. Entreno: la rutina de hoy, serie por serie
+    marca('entreno');
+    await tocar(q.getByRole('button', { name: 'Entrenamiento', exact: true })); await rap(1600);
+    await tocar(q.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`)); await rap(1400);
+    await tocar(q.getByRole('button', { name: 'Entrenarla hoy' })); await rap(1600);
+    await q.locator('[data-tip-entendido]').click().catch(() => {});
+    const banca = q.locator('[data-ejercicio="Barbell Bench Press"]');
+    await banca.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(1100);
+    marca('ficha');
+    await tocar(banca.getByRole('button', { name: /Ficha/ })); await rap(2200);
+    await q.locator('[data-leyenda-musculos]').first().evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(2600);
+    await q.keyboard.press('Escape'); await rap(900);
+    await banca.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'smooth' })).catch(() => {}); await rap(1200);
+    await bajar(-90, 8); await rap(500);
+    marca('series');
+    for (const k of [1, 2, 3]) {
+      await tocar(banca.locator(`[data-serie$=":${k}"] button[aria-label^="Marcar serie"]`)); await rap(k === 3 ? 2200 : 1500);
+      if (k < 3) await tocar(q.locator('[data-descanso] button:has-text("Saltar")')); await rap(500);
+    }
+    await rap(800);
+    // 3. Calendario
+    marca('calendario');
+    await tocar(q.getByRole('button', { name: /Mi semana|Volver/ })); await rap(1000);
+    await tocar(q.getByRole('button', { name: 'Calendario', exact: true })); await rap(2200); await bajar(300); await rap(1500);
+    // 4. Comida
+    marca('comida');
+    await tocar(q.getByRole('button', { name: /^(Comida|Alimentación)$/ })); await rap(2200);
+    await bajar(380); await rap(1400); await bajar(-380); await rap(400);
+    marca('chat');
+    await tocar(q.getByRole('button', { name: 'Chat', exact: true })); await rap(1200);
+    await q.locator('.msg-input').click().catch(() => {});
+    await q.keyboard.type('desayuné 2 huevos revueltos', { delay: 45 }); await rap(300); await q.keyboard.press('Enter');
+    await rap(4200);
+    // 5. Recetas
+    marca('recetas');
+    await tocar(q.getByRole('button', { name: 'Recetas', exact: true })); await rap(2200); await bajar(600, 36); await rap(1500);
+    // 6. Aprendizaje
+    marca('aprende');
+    await tocar(q.getByRole('button', { name: 'Aprendizaje', exact: true }).last()); await rap(5000);
+    await q.mouse.move(195, 600); for (let k = 0; k < 30; k++) { await q.mouse.wheel(0, 18); await rap(25); } await rap(1800);
+    marca('fin'); await rap(600);
+    await cdp.send('Page.stopScreencast');
+    fs.writeFileSync(path.join(OUT, 'cuadros.json'), JSON.stringify({ cuadros, marcas, t0 }));
+    console.log('cuadros', cuadros.length, 'marcas', marcas.map(m => m.texto).join(','), 'errores', lp.errores.slice(0, 3));
+    await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
+  }
   if (process.env.ATAJOS) {
     const SHOT = process.env.SHOT_DIR || CAPTURAS;
     const CENTRO = process.env.CENTRO_DIR || path.join(import.meta.dirname, '..', '..', 'centrorecursosentrenametodo');
@@ -1393,6 +1481,56 @@ try {
   // descanso, unidades); el sonido nunca va por <audio> (corta la música);
   // el aviso al minimizar solo en descansos de 90 s o más; y el ejercicio
   // terminado dice «toca para abrir».
+  // REPS=1: lo de las dominadas. Marcada la serie, la columna de la derecha
+  // compara también las REPS (no solo el peso), y una serie marcada se puede
+  // corregir tocando el número (se guarda encima, sin desmarcar).
+  if (process.env.REPS) {
+    const vp = await abrir('Mauro Morón', { caliente: true, extra: { 'mt:pruebaTodos': null }, ajustar: (db) => {
+      const ses = db.db.sesiones.filter(x => x.rutina_id === 'r1').sort((a, b) => a.fecha < b.fecha ? 1 : -1)[0];
+      for (let s = 1; s <= 3; s++) db.db.series_log.push({ id: `lpu${s}`, sesion_id: ses.id, ejercicio_id: 'e11', rutina_ejercicio_id: 're-e11', serie_num: s, reps: 8, peso: null, unidad: 'kg', completada: true });
+    } });
+    const q = vp.p;
+    await q.locator('[data-view="dash"]').getByText('Tu semana', { exact: true }).waitFor({ timeout: 25000 });
+    await q.evaluate(() => document.body.classList.add('app-ready'));
+    await q.getByRole('button', { name: /Entreno|Entrenamiento/ }).first().click(); await espera(1200);
+    await q.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
+    await q.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await q.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 });
+    await q.locator('[data-tip-entendido]').click().catch(() => {});
+    const pu = q.locator('[data-re-id="re-e11"]');
+    await pu.evaluate(el => el.scrollIntoView({ block: 'center' })); await espera(300);
+    await foto(q, 'reps-0-antes');
+    await pu.getByLabel('Repeticiones serie 1').fill('10');
+    await pu.getByRole('button', { name: 'Marcar serie 1' }).click(); await espera(900);
+    const fila = (n) => pu.locator(`[data-serie="re-e11:${n}"]`);
+    const txt = async (n) => (await fila(n).locator('[data-serie-anterior]').innerText().catch(() => '')).trim();
+    ok('reps: dominadas 8 → 10, a la derecha «▲ +2 reps» (antes seguía «8 reps»)', /\+2 reps/.test(await txt(1)), await txt(1));
+    await pu.getByRole('button', { name: 'Marcar serie 2' }).click(); await espera(900);
+    ok('reps: sin escribir (las 8 de la última vez), «= igual»', /igual/.test(await txt(2)), await txt(2));
+    await foto(q, 'reps-1-marcadas');
+    // Corregir la serie 2 ya marcada: toca el número, pone 10 y sale.
+    const r2 = pu.getByLabel(/Repeticiones serie 2/);
+    await r2.click(); await r2.fill('10'); await r2.press('Enter'); await espera(1200);
+    ok('corregir: la serie marcada se edita y pasa a «▲ +2 reps»', /\+2 reps/.test(await txt(2)), await txt(2));
+    const guardada = (n) => vp.db.db.series_log.find(x => x.rutina_ejercicio_id === 're-e11' && x.serie_num === n && !String(x.id).startsWith('lpu') && x.completada);
+    ok('corregir: en la base queda 10 reps (encima, sin duplicar)', guardada(2)?.reps === 10
+      && vp.db.db.series_log.filter(x => x.rutina_ejercicio_id === 're-e11' && x.serie_num === 2 && !String(x.id).startsWith('lpu')).length === 1, JSON.stringify(guardada(2)));
+    ok('corregir: sigue marcada y sin descanso nuevo', (await pu.getByRole('button', { name: 'Deshacer serie 2' }).count()) === 1);
+    await foto(q, 'reps-2-corregida');
+    // Con peso: mismo peso y más reps ya no dice «= igual».
+    const banca = q.locator('[data-ejercicio="Barbell Bench Press"]');
+    await banca.evaluate(el => el.scrollIntoView({ block: 'center' })); await espera(300);
+    await banca.getByLabel('Repeticiones serie 1').fill('10');
+    await banca.getByRole('button', { name: 'Marcar serie 1' }).click(); await espera(900);
+    const tb = (await banca.locator('[data-serie="re-e1:1"] [data-serie-anterior]').innerText()).trim();
+    ok('con peso: mismo peso, 8 → 10 reps, «▲ +2 reps» (antes «= igual»)', /\+2 reps/.test(tb), tb);
+    await banca.getByLabel('Repeticiones serie 2').fill('8'); await banca.getByLabel('Peso serie 2').fill('75');
+    await banca.getByRole('button', { name: 'Marcar serie 2' }).click(); await espera(900);
+    const tb2 = (await banca.locator('[data-serie="re-e1:2"] [data-serie-anterior]').innerText()).trim();
+    ok('con peso: si sube el peso manda el peso «▲ +…»', /▲ \+\d/.test(tb2) && !/reps/.test(tb2), tb2);
+    await foto(q, 'reps-3-banca');
+    console.log('errores', vp.errores.slice(0, 3));
+    await vp.ctx.close(); await b.close(); await vite.close(); process.exit(fallos ? 1 : 0);
+  }
   if (process.env.AJUSTES) {
     const vp = await abrir('Mauro Morón', { caliente: true, extra: { 'mt:pruebaTodos': null }, ajustar: (db) => {
       // El Pull del viernes, con una sola serie: para ver que la última serie de la rutina no arranca descanso.

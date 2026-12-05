@@ -1036,16 +1036,33 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
   // coach es una sugerencia, no se pone sola).
   const previa = sinCarga ? null : valoresSerieAnterior(re, n, unidad);
   const repsAsumidas = previa && previa.reps != null ? previa.reps : null;
-  // Ya marcada: contra el peso de la última vez, «= igual», «▲ +1,25» o «▼ −2,5».
+  // Ya marcada: contra la última vez EN ESA serie. Manda el peso («▲ +1,25»,
+  // «▼ −2,5»); con el mismo peso (o sin peso, como las dominadas) mandan las
+  // reps («▲ +2 reps», «▼ −1 rep»). Antes solo se miraba el peso: subir de 8 a
+  // 10 dominadas seguía mostrando «8 reps» y con el mismo peso decía «= igual»,
+  // y parecía que la app no había guardado.
   const cambio = (() => {
-    if (!hecha || asumido == null || marcada?.peso == null) return null;
-    if ((marcada.unidad || unidad) !== unidad) return null;
-    const d = Math.round((Number(marcada.peso) - Number(asumido)) * 100) / 100;
-    if (!Number.isFinite(d)) return null;
-    if (d === 0) return { texto: '= igual', color: '#6E6E73', fondo: '#F0F0F2', leido: 'igual que la última vez' };
-    return d > 0
-      ? { texto: `▲ +${coma(d)}`, color: '#2F7F45', fondo: 'rgba(70,150,90,0.14)', leido: `${coma(d)} ${unidad} más que la última vez` }
-      : { texto: `▼ −${coma(-d)}`, color: '#B5552B', fondo: 'rgba(238,132,52,0.14)', leido: `${coma(-d)} ${unidad} menos que la última vez` };
+    if (!hecha) return null;
+    const VERDE = { color: '#2F7F45', fondo: 'rgba(70,150,90,0.14)' };
+    const NARANJA = { color: '#B5552B', fondo: 'rgba(238,132,52,0.14)' };
+    const IGUAL = { texto: '= igual', color: '#6E6E73', fondo: '#F0F0F2', leido: 'igual que la última vez', tipo: 'igual' };
+    if (asumido != null && marcada?.peso != null && (marcada.unidad || unidad) === unidad) {
+      const d = Math.round((Number(marcada.peso) - Number(asumido)) * 100) / 100;
+      if (Number.isFinite(d) && d !== 0) {
+        return d > 0
+          ? { texto: `▲ +${coma(d)}`, ...VERDE, leido: `${coma(d)} ${unidad} más que la última vez`, tipo: 'peso' }
+          : { texto: `▼ −${coma(-d)}`, ...NARANJA, leido: `${coma(-d)} ${unidad} menos que la última vez`, tipo: 'peso' };
+      }
+    } else if (!soloReps) {
+      return null;   // con peso y sin con qué comparar: queda lo de la última vez
+    }
+    if (repsAsumidas == null || marcada?.reps == null) return asumido != null ? IGUAL : null;
+    const dr = Number(marcada.reps) - Number(repsAsumidas);
+    if (!Number.isFinite(dr) || dr === 0) return IGUAL;
+    const rep = (k) => `${k} ${k === 1 ? 'rep' : 'reps'}`;
+    return dr > 0
+      ? { texto: `▲ +${rep(dr)}`, ...VERDE, leido: `${rep(dr)} más que la última vez`, tipo: 'reps' }
+      : { texto: `▼ −${rep(-dr)}`, ...NARANJA, leido: `${rep(-dr)} menos que la última vez`, tipo: 'reps' };
   })();
   // Escribir no es hacer: con números y sin check la serie sigue «por
   // marcar» (el check gris lo dice; en ámbar parecía hecha) y al terminar la
@@ -1083,6 +1100,20 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
     onMarcar(re, n, r, p != null ? p : asumido, descansoSeg, unidad);
     celebrar();
   };
+  // Ya marcada, los números se pueden tocar y corregir: al salir de la cajita
+  // se guarda encima (sin desmarcar ni volver a arrancar el descanso).
+  const corregir = () => {
+    if (!hecha) return;
+    const r = numero(reps);
+    const p = soloReps ? null : numero(peso);
+    if (r == null) { setReps(marcada.reps != null ? String(marcada.reps) : ''); return; }
+    const pf = soloReps ? null : (p != null ? p : (marcada.peso ?? null));
+    if (p == null && !soloReps) setPeso(marcada.peso != null ? String(marcada.peso).replace('.', ',') : '');
+    if (r === Number(marcada.reps) && (soloReps || Number(pf) === Number(marcada.peso))) return;
+    onMarcar(re, n, r, pf, descansoSeg, unidad, { corregir: true });
+    vibrar(10);
+  };
+  const alEnter = (ev) => { if (ev.key === 'Enter') ev.currentTarget.blur(); };
   const brillo = pop > 0 && hecha ? <span key={pop} className="mt-barrido" aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', pointerEvents: 'none' }} /> : null;
 
   // Movilidad, estiramiento y cardio: la misma fila que fuerza (número de
@@ -1143,14 +1174,16 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
         <input ref={repsRef} inputMode="numeric" value={reps} className="rv2-campo"
           onChange={ev => { setReps(ev.target.value); if (falta) setFalta(false); }}
           placeholder={!hecha && repsAsumidas != null ? String(repsAsumidas) : undefined}
-          aria-label={`Repeticiones serie ${n}`}
-          style={campo(falta)} disabled={hecha} />
+          onBlur={corregir} onKeyDown={alEnter} enterKeyHint="done"
+          aria-label={hecha ? `Repeticiones serie ${n}, toca para corregir` : `Repeticiones serie ${n}`}
+          style={campo(falta)} />
       </div>
       {!soloReps && (
       <div style={CAJA}>
         <input inputMode="decimal" value={peso} onChange={ev => setPeso(ev.target.value)} className="rv2-campo"
           placeholder={!hecha && asumido != null ? coma(asumido) : undefined}
-          aria-label={`Peso serie ${n}`} style={campo(false)} disabled={hecha} />
+          onBlur={corregir} onKeyDown={alEnter} enterKeyHint="done"
+          aria-label={hecha ? `Peso serie ${n}, toca para corregir` : `Peso serie ${n}`} style={campo(false)} />
       </div>
       )}
       {/* Lo que hizo en esta serie la última vez, en gris: solo de dato (no
@@ -1160,7 +1193,7 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
           <div data-serie-anterior style={{ width: ANCHO_ULTIMA, flex: 'none', textAlign: 'right', fontSize: 13, fontWeight: 600, color: '#737373',
             whiteSpace: 'nowrap', overflow: cambio ? 'visible' : 'hidden', textOverflow: 'ellipsis', fontVariantNumeric: 'tabular-nums' }}>
             {cambio
-              ? <span data-cambio-peso aria-label={cambio.leido} style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 8px', borderRadius: 99, background: cambio.fondo, color: cambio.color, fontSize: 12, fontWeight: 800 }}>{cambio.texto}</span>
+              ? <span data-cambio={cambio.tipo} data-cambio-peso={cambio.tipo !== 'reps' ? '' : undefined} aria-label={cambio.leido} style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 8px', borderRadius: 99, background: cambio.fondo, color: cambio.color, fontSize: 12, fontWeight: 800 }}>{cambio.texto}</span>
               : (anterior || '')}
           </div>
         )
