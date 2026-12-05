@@ -1526,7 +1526,7 @@ try {
     await banca.getByLabel('Repeticiones serie 2').fill('10'); await banca.getByLabel('Peso serie 2').fill('75');
     await banca.getByRole('button', { name: 'Marcar serie 2' }).click(); await espera(900);
     const tb2 = (await banca.locator('[data-serie="re-e1:2"] [data-serie-anterior]').innerText()).trim();
-    ok('con peso: sube peso y reps, manda el peso «▲ +…»', /▲ \+\d/.test(tb2) && !/reps/.test(tb2), tb2);
+    ok('con peso: sube peso y reps, salen las dos («▲ +3,75» y «▲ +2 reps»)', /▲ \+3,75/.test(tb2) && /\+2 reps/.test(tb2), tb2);
     // Sube peso Y reps: manda el peso. Baja peso y sube reps: las dos.
     await banca.getByLabel('Repeticiones serie 3').fill('10'); await banca.getByLabel('Peso serie 3').fill('65');
     await banca.getByRole('button', { name: 'Marcar serie 3' }).click(); await espera(1200);

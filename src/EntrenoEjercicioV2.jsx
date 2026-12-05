@@ -1049,16 +1049,18 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
     if (asumido != null && marcada?.peso != null && (marcada.unidad || unidad) === unidad) {
       const d = Math.round((Number(marcada.peso) - Number(asumido)) * 100) / 100;
       if (Number.isFinite(d) && d !== 0) {
-        if (d > 0) return { texto: `▲ +${coma(d)}`, ...VERDE, leido: `${coma(d)} ${unidad} más que la última vez`, tipo: 'peso' };
-        const baja = { texto: `▼ −${coma(-d)}`, ...NARANJA, leido: `${coma(-d)} ${unidad} menos que la última vez`, tipo: 'peso' };
-        // Bajó el peso pero hizo más reps: las dos, para que no parezca solo
-        // un retroceso.
+        const pesoC = d > 0
+          ? { texto: `▲ +${coma(d)}`, ...VERDE, leido: `${coma(d)} ${unidad} más que la última vez`, tipo: 'peso' }
+          : { texto: `▼ −${coma(-d)}`, ...NARANJA, leido: `${coma(-d)} ${unidad} menos que la última vez`, tipo: 'peso' };
+        // Cambió el peso y además hizo más reps: las dos etiquetas (subir
+        // las dos cosas es doble progreso; bajar peso y subir reps no es
+        // solo un retroceso). Menos reps con más peso es lo normal: solo el peso.
         const dr = repsAsumidas != null && marcada?.reps != null ? Number(marcada.reps) - Number(repsAsumidas) : 0;
         if (dr > 0) {
           const masReps = { texto: `▲ +${dr} ${dr === 1 ? 'rep' : 'reps'}`, ...VERDE, tipo: 'reps' };
-          return { ...baja, tipo: 'ambos', leido: `${baja.leido}, ${dr} ${dr === 1 ? 'rep' : 'reps'} más`, extra: masReps };
+          return { ...pesoC, tipo: 'ambos', leido: `${pesoC.leido}, ${dr} ${dr === 1 ? 'rep' : 'reps'} más`, extra: masReps };
         }
-        return baja;
+        return pesoC;
       }
     } else if (!soloReps) {
       return null;   // con peso y sin con qué comparar: queda lo de la última vez
