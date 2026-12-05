@@ -1208,7 +1208,7 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
             {cambio
               ? <span data-cambio={cambio.tipo} data-cambio-peso={cambio.tipo !== 'reps' ? '' : undefined} aria-label={cambio.leido} style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3 }}>
                   {[cambio, cambio.extra].filter(Boolean).map((c, i) => (
-                    <span key={i} aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 8px', borderRadius: 99, background: c.fondo, color: c.color, fontSize: 12, fontWeight: 800 }}>{c.texto}</span>
+                    <span key={i} aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', height: 22, color: c.color, fontSize: 13, fontWeight: 800 }}>{c.texto}</span>
                   ))}
                 </span>
               : (anterior || '')}
