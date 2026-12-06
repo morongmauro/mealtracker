@@ -164,14 +164,14 @@ function summarize(row) {
     }
   }
 
-  // month_days: los últimos 62 días con registro (calorías, su meta de ese
+  // month_days: los últimos 93 días con registro (calorías, su meta de ese
   // día y el puntaje del día). Lo usa Seguimiento del CRM para el % del mes
-  // (este mes y el pasado completo). recent_days se queda en 14: lo usan la
+  // (este mes, el pasado y el anterior para comparar). recent_days se queda en 14: lo usan la
   // Bandeja y las lecturas de la semana.
   const monthDays = {};
   {
     const cutoff = new Date(todayStr + 'T00:00:00');
-    cutoff.setDate(cutoff.getDate() - 62);
+    cutoff.setDate(cutoff.getDate() - 93);
     const cutoffKey = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;
     for (const date of Object.keys(history)) {
       if (date < cutoffKey || date > todayStr) continue;
