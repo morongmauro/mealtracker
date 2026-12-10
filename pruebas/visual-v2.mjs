@@ -1127,49 +1127,48 @@ try {
     const marcas = [];
     const marca = (texto) => marcas.push({ texto, cuadro: cuadros.length });
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 780, maxHeight: 1688, everyNthFrame: 1 });
-    await rap(400);
+    await rap(300);
+    // Guion corto (~20 s en el video final). Cada marca abre un tramo; el
+    // armado del video le da a cada tramo su duración (VIDEO_TRAMOS).
     // 1. Dash
-    marca('dash'); await rap(2600); await bajar(520); await rap(1800); await bajar(-520); await rap(600);
-    // 2. Entreno: la rutina de hoy, serie por serie
-    marca('entreno');
-    await tocar(q.getByRole('button', { name: 'Entrenamiento', exact: true })); await rap(1600);
-    await tocar(q.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`)); await rap(1400);
-    await tocar(q.getByRole('button', { name: 'Entrenarla hoy' })); await rap(1600);
+    marca('dash'); await rap(1600); await bajar(420); await rap(900); await bajar(-420); await rap(300);
+    // 2. La rutina de hoy
+    marca('rutina');
+    await tocar(q.getByRole('button', { name: 'Entrenamiento', exact: true })); await rap(900);
+    await tocar(q.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`)); await rap(800);
+    await tocar(q.getByRole('button', { name: 'Entrenarla hoy' })); await rap(1200);
     await q.locator('[data-tip-entendido]').click().catch(() => {});
+    await q.locator('[data-aviso-peso-entendido]').click().catch(() => {});
     const banca = q.locator('[data-ejercicio="Barbell Bench Press"]');
     await banca.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(1100);
+    // 3. La tarjeta del ejercicio: músculos
     marca('ficha');
-    await tocar(banca.getByRole('button', { name: /Ficha/ })); await rap(2200);
-    await q.locator('[data-leyenda-musculos]').first().evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(2600);
-    await q.keyboard.press('Escape'); await rap(900);
-    await banca.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'smooth' })).catch(() => {}); await rap(1200);
-    await bajar(-90, 8); await rap(500);
+    await tocar(banca.getByRole('button', { name: /Ficha/ })); await rap(1500);
+    await q.locator('[data-leyenda-musculos]').first().evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(1800);
+    await q.keyboard.press('Escape'); await rap(700);
+    await banca.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(900);
+    // 4. Cómo se diligencia: reps de hoy, marcar, y la comparación con la última vez
     marca('series');
-    for (const k of [1, 2, 3]) {
-      await tocar(banca.locator(`[data-serie$=":${k}"] button[aria-label^="Marcar serie"]`)); await rap(k === 3 ? 2200 : 1500);
-      if (k < 3) await tocar(q.locator('[data-descanso] button:has-text("Saltar")')); await rap(500);
-    }
-    await rap(800);
-    // 3. Calendario
-    marca('calendario');
-    await tocar(q.getByRole('button', { name: /Mi semana|Volver/ })); await rap(1000);
-    await tocar(q.getByRole('button', { name: 'Calendario', exact: true })); await rap(2200); await bajar(300); await rap(1500);
-    // 4. Comida
+    await tocar(banca.getByLabel('Repeticiones serie 1')); await q.keyboard.type('10', { delay: 90 }); await rap(300);
+    await tocar(banca.locator('[data-serie$=":1"] button[aria-label^="Marcar serie"]')); await rap(1300);
+    await tocar(q.locator('[data-descanso] button:has-text("Saltar")')); await rap(300);
+    await tocar(banca.locator('[data-serie$=":2"] button[aria-label^="Marcar serie"]')); await rap(1400);
+    await tocar(q.locator('[data-descanso] button:has-text("Saltar")')); await rap(300);
+    // 5. Registrar comida escribiendo
     marca('comida');
-    await tocar(q.getByRole('button', { name: /^(Comida|Alimentación)$/ })); await rap(2200);
-    await bajar(380); await rap(1400); await bajar(-380); await rap(400);
-    marca('chat');
-    await tocar(q.getByRole('button', { name: 'Chat', exact: true })); await rap(1200);
+    await tocar(q.getByRole('button', { name: /^(Comida|Alimentación)$/ })); await rap(900);
+    await tocar(q.getByRole('button', { name: 'Chat', exact: true })); await rap(700);
     await q.locator('.msg-input').click().catch(() => {});
-    await q.keyboard.type('desayuné 2 huevos revueltos', { delay: 45 }); await rap(300); await q.keyboard.press('Enter');
-    await rap(4200);
-    // 5. Recetas
+    await q.keyboard.type('desayuné 2 huevos revueltos', { delay: 35 }); await rap(200); await q.keyboard.press('Enter');
+    await rap(3600);
+    // 6. Recetario
     marca('recetas');
-    await tocar(q.getByRole('button', { name: 'Recetas', exact: true })); await rap(2200); await bajar(600, 36); await rap(1500);
-    // 6. Aprendizaje
+    await tocar(q.getByRole('button', { name: 'Recetas', exact: true })); await rap(1200); await bajar(520, 24); await rap(900);
+    // 7. Aprendizaje (la carga del centro se acorta en el armado)
+    marca('aprende_carga');
+    await tocar(q.getByRole('button', { name: 'Aprendizaje', exact: true }).last()); await rap(4500);
     marca('aprende');
-    await tocar(q.getByRole('button', { name: 'Aprendizaje', exact: true }).last()); await rap(5000);
-    await q.mouse.move(195, 600); for (let k = 0; k < 30; k++) { await q.mouse.wheel(0, 18); await rap(25); } await rap(1800);
+    await q.mouse.move(195, 600); for (let k = 0; k < 20; k++) { await q.mouse.wheel(0, 18); await rap(25); } await rap(1200);
     marca('fin'); await rap(600);
     await cdp.send('Page.stopScreencast');
     fs.writeFileSync(path.join(OUT, 'cuadros.json'), JSON.stringify({ cuadros, marcas, t0 }));
