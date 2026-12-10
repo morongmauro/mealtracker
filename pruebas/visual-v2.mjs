@@ -1115,9 +1115,9 @@ try {
     await q.addStyleTag({ content: `
       @font-face{font-family:'FigtreeLanding';font-style:normal;font-weight:800 900;src:${fuente('fig-normal.woff2')}}
       @font-face{font-family:'FigtreeLanding';font-style:italic;font-weight:800 900;src:${fuente('fig-italic.woff2')}}
-      .__rot{position:fixed;z-index:2147483646;left:16px;top:62px;max-width:calc(100% - 32px);padding:14px 18px 15px;border-radius:22px;background:#F3F1EB;color:#1F1F1F;font-family:'FigtreeLanding',system-ui,sans-serif;font-weight:900;font-size:27px;line-height:1.02;letter-spacing:-.035em;box-shadow:0 22px 44px -20px rgba(31,31,31,.42),0 0 0 1px rgba(31,31,31,.05);pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .32s cubic-bezier(.2,.7,.2,1),transform .42s cubic-bezier(.2,.7,.2,1)}
-      .__rot i{font-style:italic;background:linear-gradient(transparent 58%,#F2C94C 58%,#F2C94C 92%,transparent 92%);padding:0 .06em}
-      .__rot.on{opacity:1;transform:none}
+      .__rot{position:fixed;z-index:2147483646;left:50%;top:10px;white-space:nowrap;padding:7px 14px 8px;border-radius:99px;background:rgba(243,241,235,.96);color:#1F1F1F;font-family:'FigtreeLanding',system-ui,sans-serif;font-weight:900;font-size:16px;line-height:1;letter-spacing:-.025em;box-shadow:0 10px 24px -12px rgba(31,31,31,.35),0 0 0 1px rgba(31,31,31,.06);pointer-events:none;opacity:0;transform:translate(-50%,-6px);transition:opacity .3s cubic-bezier(.2,.7,.2,1),transform .4s cubic-bezier(.2,.7,.2,1)}
+      .__rot i{font-style:italic;background:linear-gradient(transparent 60%,#F2C94C 60%,#F2C94C 94%,transparent 94%);padding:0 .05em}
+      .__rot.on{opacity:1;transform:translate(-50%,0)}
       .__velo{position:fixed;inset:0;z-index:2147483645;background:#F3F1EB;opacity:0;pointer-events:none;transition:opacity .3s ease}
       .__velo.on{opacity:1}` });
     await q.evaluate(() => document.fonts && document.fonts.load("italic 900 27px FigtreeLanding")).catch(() => {});
@@ -1128,7 +1128,7 @@ try {
     const rotulo = (texto, ms = 1500) => q.evaluate(([t, ms]) => {
       document.querySelectorAll('.__rot').forEach(e => e.remove());
       const [uno, dos] = t.split('|');
-      const r = document.createElement('div'); r.className = '__rot'; r.innerHTML = uno + (dos ? '<br><i>' + dos + '</i>' : ''); document.body.appendChild(r);
+      const r = document.createElement('div'); r.className = '__rot'; r.innerHTML = uno + (dos ? ' <i>' + dos + '</i>' : ''); document.body.appendChild(r);
       requestAnimationFrame(() => requestAnimationFrame(() => r.classList.add('on')));
       setTimeout(() => r.classList.remove('on'), ms); setTimeout(() => r.remove(), ms + 400);
     }, [texto, ms]);
