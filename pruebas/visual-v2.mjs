@@ -1131,16 +1131,18 @@ try {
     // Guion corto (~20 s en el video final). Cada marca abre un tramo; el
     // armado del video le da a cada tramo su duración (VIDEO_TRAMOS).
     // 1. Dash
-    marca('dash'); await rap(1600); await bajar(420); await rap(900); await bajar(-420); await rap(300);
-    // 2. La rutina de hoy
-    marca('rutina');
-    await tocar(q.getByRole('button', { name: 'Entrenamiento', exact: true })); await rap(900);
-    await tocar(q.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`)); await rap(800);
-    await tocar(q.getByRole('button', { name: 'Entrenarla hoy' })); await rap(1200);
+    marca('dash'); await rap(3000);
+    // 2. La rutina del día. El camino hasta abrirla se corta en el armado
+    // (tramo «ir»): del Dash se pasa directo a la rutina.
+    marca('ir');
+    await q.getByRole('button', { name: 'Entrenamiento', exact: true }).click().catch(() => {}); await rap(700);
+    await q.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click().catch(() => {}); await rap(600);
+    await q.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 2000 }).catch(() => {}); await rap(1200);
     await q.locator('[data-tip-entendido]').click().catch(() => {});
-    await q.locator('[data-aviso-peso-entendido]').click().catch(() => {});
+    await q.locator('[data-aviso-peso-entendido]').click().catch(() => {}); await rap(300);
+    marca('rutina'); await rap(900);
     const banca = q.locator('[data-ejercicio="Barbell Bench Press"]');
-    await banca.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(1100);
+    await banca.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(1300);
     // 3. La tarjeta del ejercicio: músculos
     marca('ficha');
     await tocar(banca.getByRole('button', { name: /Ficha/ })); await rap(1500);
