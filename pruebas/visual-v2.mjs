@@ -1106,13 +1106,34 @@ try {
     await espera(3500);
     await q.evaluate(() => { document.body.classList.add('app-ready'); document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove()); });
     // El dedo: un círculo que se ve donde se toca.
-    await q.addStyleTag({ content: '.__dedo{position:fixed;z-index:2147483647;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:99px;background:rgba(31,31,31,.18);box-shadow:0 0 0 2px rgba(255,255,255,.9);pointer-events:none;animation:__d .6s ease-out forwards}@keyframes __d{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.25);opacity:0}}' });
+    // El dedo: un círculo amarillo de la marca, grande, que se ve ANTES de
+    // tocar (se queda un instante) y se abre al soltar. Los rótulos: una
+    // pastilla grafito arriba que dice en qué parte de la app vamos. El velo:
+    // un fundido a crema para pasar de una parte a otra sin corte seco.
+    await q.addStyleTag({ content: `
+      .__dedo{position:fixed;z-index:2147483647;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:99px;background:rgba(242,201,76,.38);box-shadow:0 0 0 3px #F2C94C, 0 6px 18px rgba(31,31,31,.18);pointer-events:none;animation:__d .95s ease-out forwards}
+      @keyframes __d{0%{transform:scale(.55);opacity:0}18%{transform:scale(.9);opacity:1}55%{transform:scale(.8);opacity:1}100%{transform:scale(1.35);opacity:0}}
+      .__rot{position:fixed;z-index:2147483646;left:50%;top:64px;transform:translate(-50%,-8px);opacity:0;display:flex;align-items:center;gap:8px;padding:9px 16px 9px 12px;border-radius:99px;background:rgba(31,31,31,.92);color:#fff;font:800 15px/1 Inter,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;box-shadow:0 10px 24px rgba(31,31,31,.25);pointer-events:none;transition:opacity .28s ease,transform .28s ease}
+      .__rot i{width:9px;height:9px;border-radius:99px;background:#F2C94C;display:block}
+      .__rot.on{opacity:1;transform:translate(-50%,0)}
+      .__velo{position:fixed;inset:0;z-index:2147483645;background:#F7F6F2;opacity:0;pointer-events:none;transition:opacity .3s ease}
+      .__velo.on{opacity:1}` });
     const tocar = async (loc) => {
       const el = loc.first(); await el.scrollIntoViewIfNeeded().catch(() => {});
       const bx = await el.boundingBox().catch(() => null);
-      if (bx) await q.evaluate(([x, y]) => { const d = document.createElement('div'); d.className = '__dedo'; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 700); }, [bx.x + bx.width / 2, bx.y + bx.height / 2]);
-      await espera(180); await el.click({ timeout: 4000 }).catch(e => console.log('no se pudo tocar', String(e.message).slice(0, 80)));
+      if (bx) await q.evaluate(([x, y]) => { const d = document.createElement('div'); d.className = '__dedo'; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 1000); }, [bx.x + bx.width / 2, bx.y + bx.height / 2]);
+      await espera(380); await el.click({ timeout: 4000 }).catch(e => console.log('no se pudo tocar', String(e.message).slice(0, 80)));
     };
+    const rotulo = (texto, ms = 1500) => q.evaluate(([t, ms]) => {
+      document.querySelectorAll('.__rot').forEach(e => e.remove());
+      const r = document.createElement('div'); r.className = '__rot'; r.innerHTML = '<i></i>' + t; document.body.appendChild(r);
+      requestAnimationFrame(() => requestAnimationFrame(() => r.classList.add('on')));
+      setTimeout(() => r.classList.remove('on'), ms); setTimeout(() => r.remove(), ms + 400);
+    }, [texto, ms]);
+    const velo = (on) => q.evaluate((on) => {
+      let v = document.querySelector('.__velo'); if (!v) { v = document.createElement('div'); v.className = '__velo'; document.body.appendChild(v); }
+      requestAnimationFrame(() => v.classList.toggle('on', on));
+    }, on);
     const bajar = async (px, pasos = 14) => { await q.mouse.move(195, 480); for (let k = 0; k < pasos; k++) { await q.mouse.wheel(0, px / pasos); await espera(22); } };
     // Grabación: cuadros del navegador con su hora (calidad alta).
     const cdp = await lp.ctx.newCDPSession(q);
@@ -1131,46 +1152,47 @@ try {
     // Guion corto (~20 s en el video final). Cada marca abre un tramo; el
     // armado del video le da a cada tramo su duración (VIDEO_TRAMOS).
     // 1. Dash
-    marca('dash'); await rap(3000);
-    // 2. La rutina del día. El camino hasta abrirla se corta en el armado
-    // (tramo «ir»): del Dash se pasa directo a la rutina.
+    marca('dash'); await rotulo('Tu día, de un vistazo', 2200); await rap(3000);
+    // 2. La rutina del día: fundido a crema, se abre por detrás (el tramo
+    // «ir» se corta en el armado) y aparece la rutina.
+    await velo(true); await espera(420);
     marca('ir');
     await q.getByRole('button', { name: 'Entrenamiento', exact: true }).click().catch(() => {}); await rap(700);
     await q.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click().catch(() => {}); await rap(600);
     await q.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 2000 }).catch(() => {}); await rap(1200);
     await q.locator('[data-tip-entendido]').click().catch(() => {});
-    await q.locator('[data-aviso-peso-entendido]').click().catch(() => {}); await rap(300);
-    marca('rutina'); await rap(900);
+    await q.locator('[data-aviso-peso-entendido]').click().catch(() => {});
     const banca = q.locator('[data-ejercicio="Barbell Bench Press"]');
-    await banca.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(1300);
-    // 3. La tarjeta del ejercicio: músculos
-    marca('ficha');
+    await banca.evaluate(el => el.scrollIntoView({ block: 'center' })).catch(() => {}); await rap(500);
+    marca('rutina'); await velo(false); await rotulo('Tu rutina de hoy', 1700); await espera(1900);
+    // 3. La tarjeta del ejercicio: video y músculos
+    marca('ficha'); await rotulo('Cada ejercicio, con su video', 1900);
     await tocar(banca.getByRole('button', { name: /Ficha/ })); await rap(1500);
     await q.locator('[data-leyenda-musculos]').first().evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(1800);
-    await q.keyboard.press('Escape'); await rap(700);
-    await banca.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(900);
-    // 4. Cómo se diligencia: reps de hoy, marcar, y la comparación con la última vez
-    marca('series');
-    await tocar(banca.getByLabel('Repeticiones serie 1')); await q.keyboard.type('10', { delay: 90 }); await rap(300);
-    await tocar(banca.locator('[data-serie$=":1"] button[aria-label^="Marcar serie"]')); await rap(1300);
+    await q.keyboard.press('Escape'); await rap(600);
+    await banca.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(800);
+    // 4. Cómo se anota: reps de hoy, marcar y la comparación con la última vez
+    marca('series'); await rotulo('Anotas y ves si subiste', 2000);
+    await tocar(banca.getByLabel('Repeticiones serie 1')); await q.keyboard.type('10', { delay: 110 }); await rap(300);
+    await tocar(banca.locator('[data-serie$=":1"] button[aria-label^="Marcar serie"]')); await rap(1500);
     await tocar(q.locator('[data-descanso] button:has-text("Saltar")')); await rap(300);
-    await tocar(banca.locator('[data-serie$=":2"] button[aria-label^="Marcar serie"]')); await rap(1400);
+    await tocar(banca.locator('[data-serie$=":2"] button[aria-label^="Marcar serie"]')); await rap(1300);
     await tocar(q.locator('[data-descanso] button:has-text("Saltar")')); await rap(300);
     // 5. Registrar comida escribiendo
     marca('comida');
-    await tocar(q.getByRole('button', { name: /^(Comida|Alimentación)$/ })); await rap(900);
-    await tocar(q.getByRole('button', { name: 'Chat', exact: true })); await rap(700);
-    await q.locator('.msg-input').click().catch(() => {});
+    await tocar(q.getByRole('button', { name: /^(Comida|Alimentación)$/ })); await rotulo('Registras tu comida escribiendo', 2300); await rap(900);
+    await tocar(q.getByRole('button', { name: 'Chat', exact: true })); await rap(600);
+    await tocar(q.locator('.msg-input'));
     await q.keyboard.type('desayuné 2 huevos revueltos', { delay: 35 }); await rap(200); await q.keyboard.press('Enter');
-    await rap(3600);
+    await rap(3000);
     // 6. Recetario
     marca('recetas');
-    await tocar(q.getByRole('button', { name: 'Recetas', exact: true })); await rap(1200); await bajar(520, 24); await rap(900);
+    await tocar(q.getByRole('button', { name: 'Recetas', exact: true })); await rotulo('Recetas en tu porción', 1800); await rap(1200); await bajar(520, 24); await rap(900);
     // 7. Aprendizaje (la carga del centro se acorta en el armado)
     marca('aprende_carga');
-    await tocar(q.getByRole('button', { name: 'Aprendizaje', exact: true }).last()); await rap(4500);
-    marca('aprende');
-    await q.mouse.move(195, 600); for (let k = 0; k < 20; k++) { await q.mouse.wheel(0, 18); await rap(25); } await rap(1200);
+    await tocar(q.getByRole('button', { name: 'Aprendizaje', exact: true }).last()); await rap(4200);
+    marca('aprende'); await rotulo('Y aprendes el porqué', 1800);
+    await q.mouse.move(195, 600); for (let k = 0; k < 20; k++) { await q.mouse.wheel(0, 18); await rap(25); } await espera(1900);
     marca('fin'); await rap(600);
     await cdp.send('Page.stopScreencast');
     fs.writeFileSync(path.join(OUT, 'cuadros.json'), JSON.stringify({ cuadros, marcas, t0 }));
