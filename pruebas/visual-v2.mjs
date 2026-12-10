@@ -1106,27 +1106,29 @@ try {
     await espera(3500);
     await q.evaluate(() => { document.body.classList.add('app-ready'); document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove()); });
     // El dedo: un círculo que se ve donde se toca.
-    // El dedo: un círculo amarillo de la marca, grande, que se ve ANTES de
-    // tocar (se queda un instante) y se abre al soltar. Los rótulos: una
-    // pastilla grafito arriba que dice en qué parte de la app vamos. El velo:
-    // un fundido a crema para pasar de una parte a otra sin corte seco.
+    // Sin dedo en pantalla (le quitaba clase). Los rótulos: el título de cada
+    // parte con la letra y el estilo de la landing (Figtree 900, la segunda
+    // parte en cursiva con el subrayado amarillo de marca) en una tarjeta
+    // crema. El velo: un fundido a crema para pasar del Dash a la rutina.
+    const FU = process.env.FUENTE_DIR;
+    const fuente = (f) => (FU && fs.existsSync(path.join(FU, f)) ? `url(data:font/woff2;base64,${fs.readFileSync(path.join(FU, f)).toString('base64')}) format('woff2')` : 'local(Figtree)');
     await q.addStyleTag({ content: `
-      .__dedo{position:fixed;z-index:2147483647;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:99px;background:rgba(242,201,76,.38);box-shadow:0 0 0 3px #F2C94C, 0 6px 18px rgba(31,31,31,.18);pointer-events:none;animation:__d .95s ease-out forwards}
-      @keyframes __d{0%{transform:scale(.55);opacity:0}18%{transform:scale(.9);opacity:1}55%{transform:scale(.8);opacity:1}100%{transform:scale(1.35);opacity:0}}
-      .__rot{position:fixed;z-index:2147483646;left:50%;top:64px;transform:translate(-50%,-8px);opacity:0;display:flex;align-items:center;gap:8px;padding:9px 16px 9px 12px;border-radius:99px;background:rgba(31,31,31,.92);color:#fff;font:800 15px/1 Inter,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;box-shadow:0 10px 24px rgba(31,31,31,.25);pointer-events:none;transition:opacity .28s ease,transform .28s ease}
-      .__rot i{width:9px;height:9px;border-radius:99px;background:#F2C94C;display:block}
-      .__rot.on{opacity:1;transform:translate(-50%,0)}
-      .__velo{position:fixed;inset:0;z-index:2147483645;background:#F7F6F2;opacity:0;pointer-events:none;transition:opacity .3s ease}
+      @font-face{font-family:'FigtreeLanding';font-style:normal;font-weight:800 900;src:${fuente('fig-normal.woff2')}}
+      @font-face{font-family:'FigtreeLanding';font-style:italic;font-weight:800 900;src:${fuente('fig-italic.woff2')}}
+      .__rot{position:fixed;z-index:2147483646;left:16px;top:62px;max-width:calc(100% - 32px);padding:14px 18px 15px;border-radius:22px;background:#F3F1EB;color:#1F1F1F;font-family:'FigtreeLanding',system-ui,sans-serif;font-weight:900;font-size:27px;line-height:1.02;letter-spacing:-.035em;box-shadow:0 22px 44px -20px rgba(31,31,31,.42),0 0 0 1px rgba(31,31,31,.05);pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .32s cubic-bezier(.2,.7,.2,1),transform .42s cubic-bezier(.2,.7,.2,1)}
+      .__rot i{font-style:italic;background:linear-gradient(transparent 58%,#F2C94C 58%,#F2C94C 92%,transparent 92%);padding:0 .06em}
+      .__rot.on{opacity:1;transform:none}
+      .__velo{position:fixed;inset:0;z-index:2147483645;background:#F3F1EB;opacity:0;pointer-events:none;transition:opacity .3s ease}
       .__velo.on{opacity:1}` });
+    await q.evaluate(() => document.fonts && document.fonts.load("italic 900 27px FigtreeLanding")).catch(() => {});
     const tocar = async (loc) => {
       const el = loc.first(); await el.scrollIntoViewIfNeeded().catch(() => {});
-      const bx = await el.boundingBox().catch(() => null);
-      if (bx) await q.evaluate(([x, y]) => { const d = document.createElement('div'); d.className = '__dedo'; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 1000); }, [bx.x + bx.width / 2, bx.y + bx.height / 2]);
-      await espera(380); await el.click({ timeout: 4000 }).catch(e => console.log('no se pudo tocar', String(e.message).slice(0, 80)));
+      await espera(220); await el.click({ timeout: 4000 }).catch(e => console.log('no se pudo tocar', String(e.message).slice(0, 80)));
     };
     const rotulo = (texto, ms = 1500) => q.evaluate(([t, ms]) => {
       document.querySelectorAll('.__rot').forEach(e => e.remove());
-      const r = document.createElement('div'); r.className = '__rot'; r.innerHTML = '<i></i>' + t; document.body.appendChild(r);
+      const [uno, dos] = t.split('|');
+      const r = document.createElement('div'); r.className = '__rot'; r.innerHTML = uno + (dos ? '<br><i>' + dos + '</i>' : ''); document.body.appendChild(r);
       requestAnimationFrame(() => requestAnimationFrame(() => r.classList.add('on')));
       setTimeout(() => r.classList.remove('on'), ms); setTimeout(() => r.remove(), ms + 400);
     }, [texto, ms]);
@@ -1152,7 +1154,7 @@ try {
     // Guion corto (~20 s en el video final). Cada marca abre un tramo; el
     // armado del video le da a cada tramo su duración (VIDEO_TRAMOS).
     // 1. Dash
-    marca('dash'); await rotulo('Tu día, de un vistazo', 2200); await rap(3000);
+    marca('dash'); await rotulo('Tu día,|de un vistazo.', 2200); await rap(3000);
     // 2. La rutina del día: fundido a crema, se abre por detrás (el tramo
     // «ir» se corta en el armado) y aparece la rutina.
     await velo(true); await espera(420);
@@ -1164,15 +1166,15 @@ try {
     await q.locator('[data-aviso-peso-entendido]').click().catch(() => {});
     const banca = q.locator('[data-ejercicio="Barbell Bench Press"]');
     await banca.evaluate(el => el.scrollIntoView({ block: 'center' })).catch(() => {}); await rap(500);
-    marca('rutina'); await velo(false); await rotulo('Tu rutina de hoy', 1700); await espera(1900);
+    marca('rutina'); await velo(false); await rotulo('Tu rutina|de hoy.', 1700); await espera(1900);
     // 3. La tarjeta del ejercicio: video y músculos
-    marca('ficha'); await rotulo('Cada ejercicio, con su video', 1900);
+    marca('ficha'); await rotulo('Cada ejercicio,|con su video.', 1900);
     await tocar(banca.getByRole('button', { name: /Ficha/ })); await rap(1500);
     await q.locator('[data-leyenda-musculos]').first().evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(1800);
     await q.keyboard.press('Escape'); await rap(600);
     await banca.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(800);
     // 4. Cómo se anota: reps de hoy, marcar y la comparación con la última vez
-    marca('series'); await rotulo('Anotas y ves si subiste', 2000);
+    marca('series'); await rotulo('Anotas y ves|si subiste.', 2000);
     await tocar(banca.getByLabel('Repeticiones serie 1')); await q.keyboard.type('10', { delay: 110 }); await rap(300);
     await tocar(banca.locator('[data-serie$=":1"] button[aria-label^="Marcar serie"]')); await rap(1500);
     await tocar(q.locator('[data-descanso] button:has-text("Saltar")')); await rap(300);
@@ -1180,18 +1182,18 @@ try {
     await tocar(q.locator('[data-descanso] button:has-text("Saltar")')); await rap(300);
     // 5. Registrar comida escribiendo
     marca('comida');
-    await tocar(q.getByRole('button', { name: /^(Comida|Alimentación)$/ })); await rotulo('Registras tu comida escribiendo', 2300); await rap(900);
+    await tocar(q.getByRole('button', { name: /^(Comida|Alimentación)$/ })); await rotulo('Tu comida,|escribiendo.', 2300); await rap(900);
     await tocar(q.getByRole('button', { name: 'Chat', exact: true })); await rap(600);
     await tocar(q.locator('.msg-input'));
     await q.keyboard.type('desayuné 2 huevos revueltos', { delay: 35 }); await rap(200); await q.keyboard.press('Enter');
     await rap(3000);
     // 6. Recetario
     marca('recetas');
-    await tocar(q.getByRole('button', { name: 'Recetas', exact: true })); await rotulo('Recetas en tu porción', 1800); await rap(1200); await bajar(520, 24); await rap(900);
+    await tocar(q.getByRole('button', { name: 'Recetas', exact: true })); await rotulo('Recetas|en tu porción.', 1800); await rap(1200); await bajar(520, 24); await rap(900);
     // 7. Aprendizaje (la carga del centro se acorta en el armado)
     marca('aprende_carga');
     await tocar(q.getByRole('button', { name: 'Aprendizaje', exact: true }).last()); await rap(4200);
-    marca('aprende'); await rotulo('Y aprendes el porqué', 1800);
+    marca('aprende'); await rotulo('Y aprendes|el porqué.', 1800);
     await q.mouse.move(195, 600); for (let k = 0; k < 20; k++) { await q.mouse.wheel(0, 18); await rap(25); } await espera(1900);
     marca('fin'); await rap(600);
     await cdp.send('Page.stopScreencast');
