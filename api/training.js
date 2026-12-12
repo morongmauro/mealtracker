@@ -1456,8 +1456,11 @@ async function verMes(cliente, ym, hoy) {
 
   // La fecha de corte de su mensualidad en este mes (el día de pago de su
   // ficha; si el mes es más corto, el último día). Solo a clientes activos.
+  // «No genera pagos» en el CRM (familia, cuentas de prueba): sin corte.
+  // Sin la columna (SQL sin correr) se lee como antes.
+  const sinCobro = await sb(`clientes?select=sin_cobro&id=eq.${cliente.id}`).then(r => !!(Array.isArray(r) && r[0] && r[0].sin_cobro)).catch(() => false);
   const diaPago = Number(cliente.dia_pago);
-  const corte = String(cliente.estado || 'activo').toLowerCase() === 'activo' && diaPago >= 1 && diaPago <= 31
+  const corte = !sinCobro && String(cliente.estado || 'activo').toLowerCase() === 'activo' && diaPago >= 1 && diaPago <= 31
     ? fechaCorte(y, m, diaPago) : null;
 
   const bloqueIds = new Set(rutinas.filter(esComplementaria).map(r => r.id));

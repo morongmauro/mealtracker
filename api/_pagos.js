@@ -87,6 +87,17 @@ export function mesesHasta(anio, mesNum, cuantos) {
 export async function leerContexto(headers) {
   // `prorroga_hasta` («Dar más días» en el CRM) llega con su SQL. Mientras no
   // exista, PostgREST responde 400 y se lee como antes, sin prórrogas.
+  // `sin_cobro` («No genera pagos» en el CRM): su app no le muestra avisos.
+  // Sin esa columna (SQL sin correr) se lee como antes.
+  const conSinCobro = await fetch(
+    `${CRM_URL}/rest/v1/clientes?select=id,nombre,estado,dia_pago,monto,moneda,fecha_inicio,aviso_pago_visto_at,prorroga_hasta,sin_cobro`,
+    { headers }
+  );
+  if (conSinCobro.ok) {
+    const cs = await conSinCobro.json();
+    const t = todayInBogota();
+    return { clientes: Array.isArray(cs) ? cs : [], ...t, hoyYmd: t.ymd };
+  }
   const conProrroga = await fetch(
     `${CRM_URL}/rest/v1/clientes?select=id,nombre,estado,dia_pago,monto,moneda,fecha_inicio,aviso_pago_visto_at,prorroga_hasta`,
     { headers }
@@ -141,6 +152,7 @@ export async function evaluarCliente(nombre, ctx, headers) {
   const diaPago = Number(cliente.dia_pago);
   const visto = cliente.aviso_pago_visto_at || null;
   if (estado !== 'activo') return { due: false, motivo: `está en estado "${estado}", no "activo"`, visto };
+  if (cliente.sin_cobro) return { due: false, motivo: 'está marcado como «No genera pagos» en el CRM', visto };
   if (!Number.isFinite(diaPago) || diaPago < 1 || diaPago > 31) {
     return { due: false, motivo: 'no tiene "día de pago" (fecha de corte) en su ficha del CRM — es el motivo más común', visto };
   }
