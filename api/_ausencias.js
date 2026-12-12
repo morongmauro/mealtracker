@@ -13,7 +13,7 @@
 // mejor en los tres: estrés 5 = tranquilo). Sale desde su segunda semana.
 // ─────────────────────────────────────────────────────────────────────────
 
-export const MOTIVOS = ['viaje', 'enfermedad', 'lesion', 'trabajo', 'otro'];
+export const MOTIVOS = ['vacaciones', 'viaje', 'enfermedad', 'lesion', 'trabajo', 'otro'];
 export const BIENESTAR_CADA = 14;      // días entre un check-in y el siguiente
 const MAX_DIAS = 120;                  // una ausencia, como mucho
 const ATRAS = 60;                      // se puede marcar algo que pasó hasta hace 60 días

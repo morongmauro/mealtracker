@@ -947,6 +947,38 @@ try {
     await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
   }
   // PAUSA=1: capturas de la pausa del plan (pedirla, pendiente y el aviso al aprobarla).
+  // VACAS=1: «Vacaciones» en «Voy a estar fuera»: desde + cuántos días; la app
+  // calcula hasta cuándo, cuándo retoma, y lo pide como pausa del plan.
+  if (process.env.VACAS) {
+    const SHOT = process.env.SHOT_DIR || CAPTURAS;
+    const n = await abrir('Mauro Morón', { caliente: true, ajustar: (db) => { db.db.ausencias = []; } });
+    const p = n.p;
+    await p.evaluate(() => document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove()));
+    await p.getByRole('button', { name: 'Entrenamiento', exact: true }).first().evaluate(b => b.click()); await espera(1500);
+    await p.getByRole('button', { name: 'Calendario', exact: true }).first().click(); await espera(2000);
+    await p.locator('[data-ausencia-nueva]').evaluate(el => el.scrollIntoView({ block: 'center' })); await espera(500);
+    await p.locator('[data-ausencia-nueva]').click(); await espera(900);
+    await p.screenshot({ path: path.join(SHOT, 'vac-0-antes.png') });
+    ok('vacaciones: es la primera categoría', (await p.locator('[data-motivo]').first().getAttribute('data-motivo')) === 'vacaciones');
+    await p.locator('[data-motivo="vacaciones"]').click(); await espera(300);
+    const d1 = sumarDiasISO(hoy, 8);
+    await p.locator('[data-desde]').fill(d1);
+    for (let k = 0; k < 9; k++) await p.locator('[data-vac-mas]').click();
+    await p.locator('[data-hoja-ausencia] textarea').fill('Vacaciones en familia');
+    await espera(400);
+    ok('vacaciones: 7 + 9 = 16 días, sin el campo «Hasta»', (await p.locator('[data-vac-dias]').innerText()) === '16' && (await p.locator('[data-hasta]').count()) === 0);
+    const res = (await p.locator('[data-vac-resumen]').innerText()).replace(/\s+/g, ' ');
+    ok('vacaciones: dice hasta cuándo y cuándo retoma', /retomas el/i.test(res) && /16 días/.test(res), res);
+    ok('vacaciones: el botón dice «Pedir pausa por vacaciones»', /Pedir pausa por vacaciones/.test(await p.locator('[data-ausencia-enviar]').innerText()));
+    await p.screenshot({ path: path.join(SHOT, 'vac-1-hoja.png') });
+    await p.locator('[data-ausencia-enviar]').click(); await espera(3500);
+    const g = n.db.db.ausencias[0] || {};
+    ok('vacaciones: queda guardada como pausa pendiente, 16 días', g.motivo === 'vacaciones' && g.pausa === 'pendiente' && g.desde === d1 && g.hasta === sumarDiasISO(d1, 15), JSON.stringify(g));
+    await p.locator('[data-ausencia-nueva]').evaluate(el => el.scrollIntoView({ block: 'center' })); await espera(600);
+    await p.screenshot({ path: path.join(SHOT, 'vac-2-guardada.png') });
+    console.log('errores', n.errores.slice(0, 3));
+    await n.ctx.close(); await b.close(); await vite.close(); process.exit(fallos ? 1 : 0);
+  }
   if (process.env.PAUSA) {
     const SHOT = process.env.SHOT_DIR || CAPTURAS;
     const n = await abrir('Mauro Morón', { caliente: true, ajustar: (db) => { db.db.ausencias = []; } });
