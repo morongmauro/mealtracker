@@ -177,7 +177,20 @@ function summarize(row) {
       if (date < cutoffKey || date > todayStr) continue;
       const h = history[date] || {};
       const g = goalsForDate(data, date) || {};
-      monthDays[date] = { kcal: Math.round(Number(h.kcal) || 0), goal_kcal: Number(g.kcal) || null, s: dayGoalScore(h, g) };
+      // Macros y azúcar añadida y fibra (de cada alimento del detalle): el
+      // tablero de Alimentación del CRM. null si ese día no hay detalle.
+      const ents = date === data.today && Array.isArray(data.today_entries) ? data.today_entries : (data.historyDetail || {})[date];
+      let az = null, fib = null;
+      (Array.isArray(ents) ? ents : []).forEach(en => (Array.isArray(en && en.items) ? en.items : []).forEach(it => {
+        if (it && it.sugar != null) az = (az || 0) + (Number(it.sugar) || 0);
+        if (it && it.fiber != null) fib = (fib || 0) + (Number(it.fiber) || 0);
+      }));
+      monthDays[date] = {
+        kcal: Math.round(Number(h.kcal) || 0), goal_kcal: Number(g.kcal) || null, s: dayGoalScore(h, g),
+        p: Math.round(Number(h.p) || 0), c: Math.round(Number(h.c) || 0), g: Math.round(Number(h.g) || 0),
+        gp: Number(g.p) || null, gc: Number(g.c) || null, gg: Number(g.g) || null,
+        az: az == null ? null : Math.round(az * 10) / 10, fib: fib == null ? null : Math.round(fib * 10) / 10,
+      };
     }
   }
 
