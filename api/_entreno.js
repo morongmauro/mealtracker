@@ -153,7 +153,7 @@ export function rutinaPorFecha(fase, porDia, movimientos = [], extras = [], quit
     const [y, m, d] = fecha.split('-').map(Number);
     return porDia[DIAS[(new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7]] || null;
   };
-  const mapa = {}, delCoach = {};
+  const mapa = {}, delCoach = {}, quitoCliente = {};
   const ver = (f) => (f in mapa ? mapa[f] : base(f));
   [
     ...(movimientos || []).map(mv => ({ t: String(mv.created_at || ''), mv })),
@@ -162,7 +162,10 @@ export function rutinaPorFecha(fase, porDia, movimientos = [], extras = [], quit
     .forEach(({ mv, q }) => {
       if (q) {
         const f = String(q.fecha || '').slice(0, 10);
-        if (f) { mapa[f] = null; delCoach[f] = true; }
+        // Quitada por el coach (su plan) o por el cliente («esta semana no
+        // la hago», o la trajo a otro día para hacer dos). Sin la columna
+        // `origen`, todas son del coach, como antes.
+        if (f) { mapa[f] = null; delCoach[f] = q.origen !== 'cliente'; quitoCliente[f] = q.origen === 'cliente' ? (q.rutina_id || true) : null; }
         return;
       }
       const r = ver(mv.desde);
@@ -176,7 +179,12 @@ export function rutinaPorFecha(fase, porDia, movimientos = [], extras = [], quit
   (extras || []).forEach(x => { if (x && x.rutina && x.fecha) { extra[x.fecha] = x.rutina; extraCoach[x.fecha] = x.origen === 'coach'; } });
   const fn = (fecha) => ver(fecha) || extra[fecha] || null;
   // Movida por el cliente (lo del coach es su plan).
-  fn.movida = (fecha) => fecha in mapa && !delCoach[fecha] && (mapa[fecha]?.id || null) !== (base(fecha)?.id || null);
+  fn.movida = (fecha) => fecha in mapa && !delCoach[fecha] && !quitoCliente[fecha] && (mapa[fecha]?.id || null) !== (base(fecha)?.id || null);
+  // DOBLE: la añadida a un día que YA tenía rutina («hago Upper y Lower»).
+  // Es la segunda de ese día; la primera sigue siendo fn(fecha).
+  fn.segunda = (fecha) => { const a = ver(fecha), b = extra[fecha]; return a && b && a.id !== b.id ? b : null; };
+  // El cliente quitó la rutina de ese día (y cuál era): para mostrarlo.
+  fn.quitadaPorCliente = (fecha) => (fecha in mapa && mapa[fecha] === null && quitoCliente[fecha]) || null;
   // Añadida a un día libre (por quien sea): no se arrastra, se quita y se pone.
   fn.extra = (fecha) => !ver(fecha) && !!extra[fecha];
   // …y de esas, las que añadió el cliente (las puede quitar él).
@@ -200,9 +208,12 @@ export async function extrasDe(sb, filtro, rutinas = []) {
 // Los días en que el coach quitó la fuerza solo esa fecha
 // (carga/migracion-fuerza-por-dia.sql). Sin la tabla, ninguno.
 export async function quitadosDe(sb, filtro) {
+  // `origen` llega con migracion-calendario-cliente.sql; sin ella, como antes.
+  const leer = async (campos) => { const q = await sb(`rutina_dias_quitados?select=${campos}&${filtro}`); return Array.isArray(q) ? q : []; };
   try {
-    const q = await sb(`rutina_dias_quitados?select=fecha,fase_id,created_at&${filtro}`);
-    return Array.isArray(q) ? q.map(x => ({ ...x, fecha: String(x.fecha).slice(0, 10) })) : [];
+    let q;
+    try { q = await leer('fecha,fase_id,rutina_id,origen,created_at'); } catch (e) { q = await leer('fecha,fase_id,rutina_id,created_at'); }
+    return q.map(x => ({ ...x, fecha: String(x.fecha).slice(0, 10) }));
   } catch (e) { return []; }
 }
 

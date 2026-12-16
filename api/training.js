@@ -169,6 +169,8 @@ export default async function handler(req, res) {
     if (!esGet && accion === 'mover') return res.status(200).json(await moverRutina(cliente, cuerpo, hoy));
     if (!esGet && accion === 'agregar_rutina') return res.status(200).json(await agregarRutina(cliente, cuerpo, hoy));
     if (!esGet && accion === 'quitar_rutina') return res.status(200).json(await quitarRutina(cliente, cuerpo, hoy));
+    if (!esGet && accion === 'quitar_dia') return res.status(200).json(await quitarDia(cliente, cuerpo, hoy));
+    if (!esGet && accion === 'cambiar_rutina') return res.status(200).json(await cambiarRutina(cliente, cuerpo, hoy));
     if (!esGet && accion === 'actividad') return res.status(200).json(await guardarActividad(cliente, cuerpo, hoy));
     if (!esGet && accion === 'borrar_actividad') return res.status(200).json(await borrarActividad(cliente, cuerpo));
     if (accion === 'encuesta') return res.status(200).json(await verEncuesta(cliente, hoy, cuerpo.name));
@@ -285,7 +287,10 @@ async function verPlan(cliente, hoy) {
     const r = fuera && !entreno ? null : rutinaDe(fecha);
     return { fecha, rutinaId: r ? r.id : null, r, fuera };
   });
-  const asignadas = asignarSesiones(huecos, sesiones);
+  // La segunda rutina de un día (DOBLE) es de ese día: su sesión no se
+  // cuenta como la de otro día de la semana.
+  const esDeSegunda = (x) => !!(x.rutina_id && rutinaDe.segunda(x.fecha)?.id === x.rutina_id);
+  const asignadas = asignarSesiones(huecos, sesiones.filter(x => !esDeSegunda(x)));
   // Un bloque complementario está hecho ese día si hay una sesión SUYA en esa
   // fecha (no se reparte entre días como la fuerza).
   const estadoBloque = (r, fecha) => {
@@ -312,6 +317,15 @@ async function verPlan(cliente, hoy) {
         ejercicios: conteo[r.id] || 0,
       } : null,
       hecha: !!(s && s.estado === 'completada') || !!remR,
+      // DOBLE: la otra rutina que sumó ese día (cada una con su check).
+      segunda: (() => {
+        const r2 = huecos[i].fuera ? null : rutinaDe.segunda(fecha);
+        if (!r2) return null;
+        const s2 = sesiones.filter(x => x.fecha === fecha && x.rutina_id === r2.id);
+        const h2 = s2.find(x => x.estado === 'completada') || s2.find(x => x.estado === 'en_curso') || null;
+        return { id: r2.id, nombre: r2.nombre, tipo: r2.tipo_sesion, minutos: minDe[r2.id] || r2.duracion_estimada_min || null,
+          ejercicios: conteo[r2.id] || 0, hecha: !!(h2 && h2.estado === 'completada'), en_curso: !!(h2 && h2.estado === 'en_curso') };
+      })(),
       // La de respaldo que hizo ese día en su lugar.
       reemplazo: remR ? { id: remR.id, nombre: remR.nombre } : null,
       en_curso: !!(s && s.estado === 'en_curso'),
@@ -1046,6 +1060,9 @@ async function abrirSesion(cliente, cuerpo, hoy) {
   // nunca en el futuro.
   const pedida = /^\d{4}-\d{2}-\d{2}$/.test(String(cuerpo.fecha || '')) ? cuerpo.fecha : null;
   let fecha = (pedida && pedida <= hoy && pedida >= sumarDiasISO(hoy, -1)) ? pedida : hoy;
+  // ATRASADA: la entrenó un día que ya pasó y no la anotó. Hasta 7 días
+  // atrás (la misma ventana del calendario); el CRM la ve «anotada después».
+  if (cuerpo.atrasada && pedida && pedida < hoy && pedida >= sumarDiasISO(hoy, -VENTANA_ATRAS)) fecha = pedida;
   // RETOMAR: la rutina que dejó a medias otro día (sin «Terminar»). Solo se
   // busca la sesión que ya existe en esa fecha (hasta 6 días atrás): nunca
   // se crea una sesión vieja.
@@ -1485,8 +1502,9 @@ async function verMes(cliente, ym, hoy) {
     // (Un bloque complementario hecho no es «entrenó otra rutina»: va aparte.)
     // Una sesión hecha sin rutina (marcada desde el CRM o importada) también
     // cuenta como «entrenó otra cosa»: nada hecho se queda sin verse.
+    const r2 = r && rutinaDe.segunda ? rutinaDe.segunda(fecha) : null;
     const otra = (!s || s.estado !== 'completada')
-      ? (sesiones.find(x => x.fecha === fecha && x.estado === 'completada' && x.rutina_id && x.rutina_id !== r?.id && !bloqueIds.has(x.rutina_id))
+      ? (sesiones.find(x => x.fecha === fecha && x.estado === 'completada' && x.rutina_id && x.rutina_id !== r?.id && x.rutina_id !== r2?.id && !bloqueIds.has(x.rutina_id))
         || (!(s && s.estado) && sesiones.find(x => x.fecha === fecha && x.estado === 'completada' && !x.rutina_id)) || null)
       : null;
     // La de respaldo hecha en un día con rutina: cuenta como hecho ese día.
@@ -1506,6 +1524,15 @@ async function verMes(cliente, ym, hoy) {
       ausencia: fuera ? fuera.motivo : null,
       semana: dentro ? Math.floor((Date.parse(fecha) - Date.parse(fase.fecha_inicio)) / 86400000 / 7) + 1 : null,
       rutina: r ? { id: r.id, nombre: r.nombre, corto: nombreCorto(r.nombre), minutos: minDe[r.id] || r.duracion_estimada_min || null } : null,
+      // DOBLE: la segunda rutina de ese día, con su propio estado.
+      segunda: r2 ? (() => {
+        const s2 = sesiones.filter(x => x.fecha === fecha && x.rutina_id === r2.id);
+        const h2 = s2.find(x => x.estado === 'completada') || s2.find(x => x.estado === 'en_curso') || null;
+        return { id: r2.id, nombre: r2.nombre, corto: nombreCorto(r2.nombre), minutos: minDe[r2.id] || r2.duracion_estimada_min || null, estado: h2 ? h2.estado : null };
+      })() : null,
+      // La rutina que el cliente quitó de ese día (la trajo a otro, o no la hace).
+      quitada: dentro && rutinaDe.quitadaPorCliente && rutinaDe.quitadaPorCliente(fecha)
+        ? (rutinas.find(x => x.id === rutinaDe.quitadaPorCliente(fecha)) || null)?.nombre || 'Rutina' : null,
       // Los bloques aparte de ese día, debajo de la fuerza.
       complementarias: bloques,
       movida: dentro && !!rutinaDe.movida && rutinaDe.movida(fecha),
@@ -1549,6 +1576,8 @@ async function verMes(cliente, ym, hoy) {
     fase: fase ? { nombre: nombreFase(fase.nombre), semanas: fase.semanas, desde: fase.fecha_inicio, hasta: finDeFase(fase) } : null,
     // La semana en la que se puede mover y añadir.
     semana: { desde: lunesDe(hoy), hasta: sumarDiasISO(lunesDe(hoy), 6) },
+    // Desde cuándo puede cambiar o anotar (lo que hizo y no marcó): 7 días.
+    editable_desde: sumarDiasISO(hoy, -VENTANA_ATRAS),
     // Las rutinas del ciclo, con lo que trabajan: para añadir una a un día
     // libre y para avisar si dos días seguidos cargan los mismos músculos.
     // (Los bloques complementarios no se añaden a un día libre: van en sus días.)
@@ -1675,7 +1704,7 @@ async function moverRutina(cliente, cuerpo, hoy) {
   try {
     const ins = await sb('rutina_movimientos', {
       method: 'POST', headers: { Prefer: 'return=representation' },
-      body: JSON.stringify({ user_id: cliente.user_id, cliente_id: cliente.id, fase_id: fase.id, rutina_id: r.id, desde, hasta, origen: 'cliente' }),
+      body: JSON.stringify({ user_id: cliente.user_id, cliente_id: cliente.id, fase_id: fase.id, rutina_id: r.id, desde, hasta, origen: 'cliente', created_at: horaCambio() }),
     });
     if (!Array.isArray(ins) || !ins[0]) return { ok: false, motivo: 'error' };
   } catch (e) {
@@ -1685,10 +1714,16 @@ async function moverRutina(cliente, cuerpo, hoy) {
   return { ok: true, movida: { id: r.id, nombre: r.nombre, desde, hasta }, intercambio: otra ? { id: otra.id, nombre: otra.nombre } : null };
 }
 
-// Lo que el cliente puede cambiar o llenar en su calendario: del lunes de
-// esta semana en adelante. Si hoy es lunes, el sábado y el domingo pasados ya
-// no se tocan: la semana empieza como toca.
-const desdeEstaSemana = (hoy) => (f) => f >= lunesDe(hoy);
+// Lo que el cliente puede cambiar o llenar en su calendario: de hace 7 días
+// en adelante (lo que hizo y no anotó, la rutina que cambió, el cardio de
+// hace unos días). Lo más viejo queda como quedó.
+export const VENTANA_ATRAS = 7;
+// La hora de cada cambio del calendario, siempre creciente: «cambiar por otra»
+// guarda dos cambios seguidos (quitar y traer) y el calendario los aplica en
+// ese orden. Dos en el mismo milisegundo quedarían en cualquier orden.
+let ultimoCambio = 0;
+const horaCambio = () => { ultimoCambio = Math.max(Date.now(), ultimoCambio + 1); return new Date(ultimoCambio).toISOString(); };
+const desdeEstaSemana = (hoy) => (f) => f >= sumarDiasISO(hoy, -VENTANA_ATRAS);
 
 // La fase visible, sus rutinas y qué rutina cae cada día (con lo movido y lo
 // añadido por el cliente). Lo comparten mover, añadir y quitar.
@@ -1735,7 +1770,11 @@ async function agregarRutina(cliente, cuerpo, hoy) {
   if (fecha < fase.fecha_inicio || fecha > finDeFase(fase)) return { ok: false, motivo: 'fuera_de_fase' };
   const r = rutinas.find(x => x.id === cuerpo.rutina_id);
   if (!r) return { ok: false, motivo: 'no_es_suya' };
-  if (rutinaDe(fecha)) return { ok: false, motivo: 'ocupado' };
+  // DOBLE («Sumar otra rutina»): el día ya tiene la suya y hace las dos.
+  const ya = rutinaDe(fecha);
+  if (ya && !cuerpo.ademas) return { ok: false, motivo: 'ocupado' };
+  if (ya && ya.id === r.id) return { ok: false, motivo: 'misma' };
+  if (ya && (rutinaDe.segunda(fecha) || rutinaDe.extra(fecha))) return { ok: false, motivo: 'ya_doble' };
   try {
     const ins = await sb('rutina_extras', {
       method: 'POST', headers: { Prefer: 'return=representation' },
@@ -1745,7 +1784,110 @@ async function agregarRutina(cliente, cuerpo, hoy) {
   } catch (e) {
     return { ok: false, motivo: 'sin_tabla' };
   }
-  return { ok: true, agregada: { id: r.id, nombre: r.nombre, fecha } };
+  // «Traerla del jueves»: ese día queda libre (la semana sigue con las mismas).
+  let traida = null;
+  if (ya && cuerpo.traer) {
+    const d = await diaDeLaRutina(cliente, ctx, r.id, fecha, hoy);
+    if (d) {
+      const q = await quitarDiaCliente(cliente, fase, d, r.id);
+      if (q) traida = d;
+    }
+  }
+  return { ok: true, agregada: { id: r.id, nombre: r.nombre, fecha }, doble: !!ya, traida };
+}
+
+// Los días de esta semana (la de `fecha`) en que cae esa rutina, para
+// traerla o intercambiarla: primero los que vienen después (el más cercano),
+// luego los de antes. Dentro de la ventana y del ciclo; nunca `fecha`.
+function diasDeLaRutina(ctx, rutinaId, fecha, hoy) {
+  const { fase, rutinaDe } = ctx;
+  const lunes = lunesDe(fecha), fin = finDeFase(fase);
+  const out = [];
+  for (let i = 0; i < 7; i++) {
+    const d = sumarDiasISO(lunes, i);
+    if (d === fecha || d < fase.fecha_inicio || d > fin || !desdeEstaSemana(hoy)(d)) continue;
+    if (rutinaDe(d)?.id === rutinaId && !rutinaDe.extra(d)) out.push(d);
+  }
+  return [...out.filter(d => d > fecha), ...out.filter(d => d < fecha).reverse()];
+}
+// …el primero de esos que aún no esté hecho.
+async function diaDeLaRutina(cliente, ctx, rutinaId, fecha, hoy) {
+  for (const d of diasDeLaRutina(ctx, rutinaId, fecha, hoy)) if (!(await hechaEse(cliente.id, rutinaId, d))) return d;
+  return null;
+}
+async function hechaEse(clienteId, rutinaId, fecha) {
+  const h = await sb(`sesiones?select=id&cliente_id=eq.${clienteId}&rutina_id=eq.${rutinaId}&fecha=eq.${fecha}&estado=eq.completada&limit=1`).catch(() => []);
+  return Array.isArray(h) && h.length > 0;
+}
+// El cliente quita la rutina de UN día (la trajo a otro, o «esta semana no
+// la hago»). Misma tabla que el coach, con origen 'cliente'; sin esa columna
+// (SQL sin correr) se guarda igual.
+async function quitarDiaCliente(cliente, fase, fecha, rutinaId) {
+  const fila = { user_id: cliente.user_id, cliente_id: cliente.id, fase_id: fase.id, fecha, rutina_id: rutinaId || null, created_at: horaCambio() };
+  for (const cuerpo of [{ ...fila, origen: 'cliente' }, fila]) {
+    try {
+      const ins = await sb('rutina_dias_quitados', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(cuerpo) });
+      if (Array.isArray(ins) && ins[0]) return true;
+    } catch (e) { /* prueba sin origen */ }
+  }
+  return false;
+}
+
+// «Esta semana no hago Upper»: el cliente la quita de ese día.
+async function quitarDia(cliente, cuerpo, hoy) {
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(String(cuerpo.fecha || '')) ? String(cuerpo.fecha) : null;
+  if (!fecha) return { ok: false, motivo: 'fechas' };
+  if (!desdeEstaSemana(hoy)(fecha)) return { ok: false, motivo: 'semana_pasada' };
+  const ctx = await contextoCalendario(cliente);
+  if (!ctx) return { ok: false, motivo: 'sin_fase' };
+  const r = ctx.rutinaDe(fecha);
+  if (!r) return { ok: false, motivo: 'no_hay' };
+  if (ctx.rutinaDe.extra(fecha)) return quitarRutina(cliente, cuerpo, hoy);
+  if (await hechaEse(cliente.id, r.id, fecha)) return { ok: false, motivo: 'ya_entrenada' };
+  if (!(await quitarDiaCliente(cliente, ctx.fase, fecha, r.id))) return { ok: false, motivo: 'sin_tabla' };
+  return { ok: true, quitada: { id: r.id, nombre: r.nombre, fecha } };
+}
+
+// «Cambiar por otra rutina»: hoy Lower en vez de Upper. ¿Y Upper?
+//   · intercambiar: Upper pasa al día de Lower (de esa semana);
+//   · otro_dia: Upper a `destino` (un día libre) y Lower llega a este día;
+//   · quitar: Upper no se hace esta semana.
+async function cambiarRutina(cliente, cuerpo, hoy) {
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(String(cuerpo.fecha || '')) ? String(cuerpo.fecha) : null;
+  if (!fecha) return { ok: false, motivo: 'fechas' };
+  if (!desdeEstaSemana(hoy)(fecha)) return { ok: false, motivo: 'semana_pasada' };
+  const ctx = await contextoCalendario(cliente);
+  if (!ctx) return { ok: false, motivo: 'sin_fase' };
+  const { fase, rutinas, rutinaDe } = ctx;
+  const vieja = rutinaDe(fecha);
+  const nueva = rutinas.find(x => x.id === cuerpo.rutina_id);
+  if (!vieja) return { ok: false, motivo: 'no_hay' };
+  if (!nueva) return { ok: false, motivo: 'no_es_suya' };
+  if (nueva.id === vieja.id) return { ok: false, motivo: 'misma' };
+  if (rutinaDe.extra(fecha)) return { ok: false, motivo: 'es_extra' };
+  if (await hechaEse(cliente.id, vieja.id, fecha)) return { ok: false, motivo: 'ya_entrenada', rutina: vieja.nombre, fecha };
+  const d = await diaDeLaRutina(cliente, ctx, nueva.id, fecha, hoy);
+  const traer = async () => (d
+    ? moverRutina(cliente, { desde: d, hasta: fecha, rutina_id: nueva.id }, hoy)
+    : agregarRutina(cliente, { fecha, rutina_id: nueva.id }, hoy));
+  const que = ['intercambiar', 'otro_dia', 'quitar'].includes(cuerpo.despues) ? cuerpo.despues : 'intercambiar';
+  if (que === 'intercambiar') {
+    if (!d) return { ok: false, motivo: 'sin_dia' };
+    const r = await moverRutina(cliente, { desde: d, hasta: fecha, rutina_id: nueva.id }, hoy);
+    return r.ok ? { ok: true, nueva: { id: nueva.id, nombre: nueva.nombre }, vieja: { id: vieja.id, nombre: vieja.nombre, a: d }, despues: que } : r;
+  }
+  if (que === 'otro_dia') {
+    const destino = /^\d{4}-\d{2}-\d{2}$/.test(String(cuerpo.destino || '')) ? String(cuerpo.destino) : null;
+    if (!destino || destino === fecha) return { ok: false, motivo: 'fechas' };
+    if (rutinaDe(destino)) return { ok: false, motivo: 'ocupado' };
+    const m = await moverRutina(cliente, { desde: fecha, hasta: destino, rutina_id: vieja.id }, hoy);
+    if (!m.ok) return m;
+  } else {
+    if (!(await quitarDiaCliente(cliente, fase, fecha, vieja.id))) return { ok: false, motivo: 'sin_tabla' };
+  }
+  const t = await traer();
+  if (!t.ok) return t;
+  return { ok: true, nueva: { id: nueva.id, nombre: nueva.nombre }, vieja: { id: vieja.id, nombre: vieja.nombre, a: que === 'otro_dia' ? cuerpo.destino : null }, despues: que };
 }
 
 // Quitar una rutina AÑADIDA (las del plan no se quitan, se mueven).
@@ -1753,9 +1895,10 @@ async function quitarRutina(cliente, cuerpo, hoy) {
   const fecha = /^\d{4}-\d{2}-\d{2}$/.test(String(cuerpo.fecha || '')) ? String(cuerpo.fecha) : null;
   if (!fecha) return { ok: false, motivo: 'fechas' };
   if (!desdeEstaSemana(hoy)(fecha)) return { ok: false, motivo: 'semana_pasada' };
-  // Solo frena si ESA rutina (la añadida) ya se hizo ese día.
+  // Solo frena si ESA rutina (la añadida) ya se hizo ese día. En un día con
+  // dos, la añadida es la segunda.
   const ctx = await contextoCalendario(cliente);
-  const laDelDia = ctx ? ctx.rutinaDe(fecha) : null;
+  const laDelDia = ctx ? (ctx.rutinaDe.segunda(fecha) || ctx.rutinaDe(fecha)) : null;
   const hechas = await sb(`sesiones?select=id,rutina_id&cliente_id=eq.${cliente.id}&fecha=eq.${fecha}&estado=eq.completada`).catch(() => []);
   if ((Array.isArray(hechas) ? hechas : []).some(x => laDelDia && x.rutina_id === laDelDia.id)) return { ok: false, motivo: 'ya_entrenada' };
   // La que puso el coach ese día es su plan: el cliente no la quita.
@@ -1763,6 +1906,10 @@ async function quitarRutina(cliente, cuerpo, hoy) {
   try {
     const del = await sb(`rutina_extras?cliente_id=eq.${cliente.id}&fecha=eq.${fecha}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
     if (!Array.isArray(del) || !del.length) return { ok: false, motivo: 'no_hay' };
+    // Si la había traído de otro día de esa semana, vuelve a su día.
+    const rid = del[0].rutina_id, lunes = lunesDe(fecha);
+    if (rid) await sb(`rutina_dias_quitados?cliente_id=eq.${cliente.id}&rutina_id=eq.${rid}&origen=eq.cliente&fecha=gte.${lunes}&fecha=lte.${sumarDiasISO(lunes, 6)}`,
+      { method: 'DELETE' }).catch(() => null);
   } catch (e) {
     return { ok: false, motivo: 'sin_tabla' };
   }
