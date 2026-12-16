@@ -1117,6 +1117,60 @@ try {
     console.log('errores', n.errores.slice(0, 3));
     await n.ctx.close(); await b.close(); await vite.close(); process.exit(0);
   }
+  // DOBLE=1: «Cambiar o añadir» en un día con rutina (sumar otra, cambiar
+  // por otra) y «¿Qué hiciste ese día?» en uno que ya pasó (hasta 7 días).
+  if (process.env.DOBLE) {
+    const SHOT = process.env.SHOT_DIR || CAPTURAS;
+    const conLowerHoy = (db) => { db.db.fases[0].dias_semana = ['L', 'M', 'V']; db.db.rutinas.find(r => r.id === 'r2').dias_semana = ['M']; };
+    let lp = await abrir('Mauro Morón', { caliente: true, instalada: true, extra: { 'mt:pruebaTodos': null }, ajustar: conLowerHoy });
+    let q = lp.p;
+    await espera(3000); await q.evaluate(() => { document.body.classList.add('app-ready'); document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove()); });
+    const foto = async (n) => { await espera(350); await q.screenshot({ path: path.join(SHOT, `doble-${n}.png`) }); };
+    await q.getByRole('button', { name: 'Entrenamiento', exact: true }).click(); await espera(1800);
+    await q.locator('[data-tip-entendido]').click().catch(() => {});
+    const boton = q.locator('[data-hoy-anadir]').first();
+    ok('hoy: el botón dice «Cambiar o añadir»', /Cambiar o añadir/.test(await boton.innerText().catch(() => '')), await boton.innerText().catch(() => ''));
+    await boton.click(); await espera(700);
+    const opciones = await q.locator('[data-hoja-cambiar="menu"] [data-cambiar]').evaluateAll(xs => xs.map(x => x.getAttribute('data-cambiar')));
+    ok('menú de hoy: cambiar, sumar, cardio y pasarla a otro día', ['cambiar', 'sumar', 'cardio', 'mover'].every(k => opciones.includes(k)), opciones.join());
+    await foto('1-menu');
+    // Cambiar por otra: hoy Pull en vez de Lower → intercambiar (Lower al viernes).
+    await q.locator('[data-cambiar="cambiar"]').click(); await espera(400);
+    ok('cambiar: lista las otras rutinas con «se complementan / trabaja lo mismo»', await q.locator('[data-rutina-opcion]').count() >= 2);
+    await foto('2-cambiar-lista');
+    await q.locator('[data-rutina-opcion="r3"]').click(); await espera(400);
+    ok('cambiar: intercambiar (recomendado), a otro día o no hacerla', await q.locator('[data-opcion]').count() === 3 && await q.locator('[data-opcion="intercambiar"]:not([disabled])').count() === 1);
+    await foto('3-cambiar-que');
+    await q.locator('[data-confirmar-cambio]').click(); await espera(3000);
+    const hoyTxt = await q.locator('[data-hoy-rutina]').innerText().catch(() => '');
+    const vie = await q.locator('[data-vista="semana"] [data-fecha="2026-10-02"]').innerText().catch(() => '');
+    ok('hoy queda Pull y Lower pasa al viernes', /Pull/.test(hoyTxt) && /Lower/.test(vie), hoyTxt + ' | ' + vie);
+    // Sumar: Pull + Lower (traerla del viernes).
+    await q.locator('[data-hoy-anadir]').first().click(); await espera(600);
+    await q.locator('[data-cambiar="sumar"]').click(); await espera(400);
+    await q.locator('[data-rutina-opcion="r2"]').click(); await espera(400);
+    ok('sumar Lower: ofrece traerla del viernes (recomendado) o hacerla de más', await q.locator('[data-opcion="traer"]').count() === 1 && await q.locator('[data-opcion="de_mas"]').count() === 1);
+    await foto('4-sumar-que');
+    await q.locator('[data-confirmar-cambio]').click(); await espera(3000);
+    ok('hoy: Pull y Lower, cada una con su botón', await q.locator('[data-hoy-segunda="r2"]').count() === 1 && await q.locator('[data-hoy-rutina]').count() === 1);
+    await q.locator('[data-hoy-te-toca]').screenshot({ path: path.join(SHOT, 'doble-5-hoy.png') });
+    const vie2 = await q.locator('[data-vista="semana"] [data-fecha="2026-10-02"]').innerText().catch(() => '');
+    ok('el viernes queda libre (Lower pasó a hoy)', !/Lower/.test(vie2), vie2);
+
+    // Un día que ya pasó: ¿Qué hiciste ese día?
+    await q.getByRole('button', { name: 'Calendario', exact: true }).first().click(); await espera(1800);
+    await q.locator('[data-vista="mes"] [data-fecha="2026-09-22"]').click(); await espera(700);
+    await q.getByRole('button', { name: /¿Qué hiciste ese día\?/ }).click(); await espera(600);
+    const pas = await q.locator('[data-hoja-cambiar="menu"] [data-cambiar]').evaluateAll(xs => xs.map(x => x.getAttribute('data-cambiar')));
+    ok('día pasado: la hice, hice otra, hice otra además, cardio', ['atrasada', 'cambiar', 'sumar', 'cardio'].every(k => pas.includes(k)), pas.join());
+    await foto('6-pasado');
+    await q.locator('[data-vista="mes"]').screenshot({ path: path.join(SHOT, 'doble-8-mes.png') }).catch(() => {});
+    await q.locator('[data-cambiar="atrasada"]').click(); await espera(2500);
+    ok('la rutina se abre para anotarla en esa fecha', await q.locator('[data-rutina-atrasada]').count() === 1);
+    await foto('7-atrasada');
+    console.log('errores', lp.errores.slice(0, 3));
+    await lp.ctx.close(); await b.close(); await vite.close(); process.exit(fallos ? 1 : 0);
+  }
   // NUEVO=1: capturas de Aprendizaje (orden de la barra, pastillas
   // Indispensable/Sugerido, guía compacta), Galería y Recetas (buscador y
   // filtros como en todas las secciones). Con la vista de todos.
@@ -1183,6 +1237,60 @@ try {
     const marca = (texto) => marcas.push({ texto, cuadro: cuadros.length });
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 780, maxHeight: 1688, everyNthFrame: 1 });
     await rap(300);
+    if (process.env.VIDEO_GUION === 'historia') {
+      // Guion de la historia de Instagram: calendario → ficha (video y
+      // músculos) → anotar series → recetas → chat escribiendo → Dash con
+      // las gráficas de cumplimiento. Sin tiempos muertos: el armado corta
+      // cada tramo a su duración.
+      marca('ir_cal');
+      await q.getByRole('button', { name: 'Entrenamiento', exact: true }).click().catch(() => {}); await rap(500);
+      await q.getByRole('button', { name: 'Calendario', exact: true }).first().click().catch(e => console.log('sin Calendario', e.message)); await rap(900);
+      marca('calendario'); await rotulo('Tu ciclo,|en el calendario.', 1600); await rap(1500);
+      await bajar(260, 10); await rap(700);
+      marca('ir_rutina'); await velo(true); await espera(380);
+      const chipMes = q.locator(`[data-vista="mes"] [data-fecha="${lunes}"] [data-chip]`).first();
+      if (await chipMes.count()) { await chipMes.click().catch(() => {}); await rap(600); await q.getByText(/toca para entrenar/).first().click({ timeout: 2500 }).catch(e => console.log('sin tarjeta del día', e.message.slice(0, 60))); } else {
+        await q.getByRole('button', { name: 'Hoy', exact: true }).first().click().catch(() => {}); await rap(500);
+        await q.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click().catch(() => {});
+      }
+      await rap(700);
+      await q.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 2500 }).catch(() => {}); await rap(1200);
+      await q.locator('[data-tip-entendido]').click().catch(() => {});
+      await q.locator('[data-aviso-peso-entendido]').click().catch(() => {});
+      const banca = q.locator('[data-ejercicio="Barbell Bench Press"]');
+      await banca.evaluate(el => el.scrollIntoView({ block: 'center' })).catch(() => {}); await rap(400);
+      await velo(false); await espera(300);
+      marca('ficha'); await rotulo('Cada ejercicio,|con su video.', 2100);
+      await tocar(banca.getByRole('button', { name: /Ficha/ })); await rap(1300);
+      await q.locator('[data-leyenda-musculos]').first().evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(1500);
+      await q.keyboard.press('Escape'); await rap(500);
+      await banca.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(600);
+      marca('series'); await rotulo('Anotas y ves|si subiste.', 2000);
+      await tocar(banca.getByLabel('Repeticiones serie 1')); await q.keyboard.type('10', { delay: 110 }); await rap(300);
+      await tocar(banca.locator('[data-serie$=":1"] button[aria-label^="Marcar serie"]')); await rap(1400);
+      await tocar(q.locator('[data-descanso] button:has-text("Saltar")')); await rap(300);
+      await tocar(banca.locator('[data-serie$=":2"] button[aria-label^="Marcar serie"]')); await rap(1200);
+      await tocar(q.locator('[data-descanso] button:has-text("Saltar")')); await rap(200);
+      marca('ir_recetas');
+      await tocar(q.getByRole('button', { name: /^(Comida|Alimentación)$/ })); await rap(500);
+      await tocar(q.getByRole('button', { name: 'Recetas', exact: true })); await rap(900);
+      marca('recetas'); await rotulo('Recetas|en tu porción.', 1700); await rap(700); await bajar(480, 20); await rap(700);
+      marca('ir_chat');
+      await tocar(q.getByRole('button', { name: 'Chat', exact: true })); await rap(600);
+      marca('chat'); await rotulo('Tu comida,|escribiendo.', 2200); await espera(500);
+      const caja = q.locator('.msg-input').first();
+      await caja.click().catch(() => {}); await espera(250);
+      await caja.pressSequentially('desayuné 2 huevos revueltos', { delay: 35 }).catch(e => console.log('sin chat', e.message.slice(0, 60))); await rap(200); await caja.press('Enter').catch(() => {});
+      await rap(3000);
+      marca('ir_dash');
+      await q.getByRole('button', { name: 'Dash', exact: true }).first().click().catch(() => q.locator('[data-seccion="dash"], [aria-label="Dash"]').first().click().catch(e => console.log('sin Dash', e.message)));
+      await rap(900); await q.evaluate(() => window.scrollTo(0, 0)); await rap(300);
+      marca('dash'); await rotulo('Tu progreso,|de un vistazo.', 2600);
+      await rap(600);
+      for (const sel of ['section[data-tarjeta="Entrenamiento"]', 'section[data-tarjeta="Alimentación"]', 'section:has([data-linea-peso])']) {
+        await q.locator('[data-view="dash"] ' + sel).first().evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(1300);
+      }
+    } else {
     // Guion corto (~20 s en el video final). Cada marca abre un tramo; el
     // armado del video le da a cada tramo su duración (VIDEO_TRAMOS).
     // 1. Dash
@@ -1227,6 +1335,7 @@ try {
     await tocar(q.getByRole('button', { name: 'Aprendizaje', exact: true }).last()); await rap(4200);
     marca('aprende'); await rotulo('Y aprendes|el porqué.', 1800);
     await q.mouse.move(195, 600); for (let k = 0; k < 20; k++) { await q.mouse.wheel(0, 18); await rap(25); } await espera(1900);
+    }
     marca('fin'); await rap(600);
     await cdp.send('Page.stopScreencast');
     fs.writeFileSync(path.join(OUT, 'cuadros.json'), JSON.stringify({ cuadros, marcas, t0 }));

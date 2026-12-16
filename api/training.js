@@ -1867,6 +1867,9 @@ async function cambiarRutina(cliente, cuerpo, hoy) {
   if (rutinaDe.extra(fecha)) return { ok: false, motivo: 'es_extra' };
   if (await hechaEse(cliente.id, vieja.id, fecha)) return { ok: false, motivo: 'ya_entrenada', rutina: vieja.nombre, fecha };
   const d = await diaDeLaRutina(cliente, ctx, nueva.id, fecha, hoy);
+  // Un día con dos (doble) no admite otra añadida: solo se cambia trayendo
+  // la nueva de su día. Se frena ANTES de tocar nada.
+  if (!d && rutinaDe.segunda(fecha)) return { ok: false, motivo: 'ya_doble' };
   const traer = async () => (d
     ? moverRutina(cliente, { desde: d, hasta: fecha, rutina_id: nueva.id }, hoy)
     : agregarRutina(cliente, { fecha, rutina_id: nueva.id }, hoy));

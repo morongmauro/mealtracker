@@ -239,7 +239,14 @@ export default function Entrenamiento({ name, seccionV2 = null, alSeccionV2, rec
   // `rutinaHecha`: la fecha de un día que ya pasó en que la hizo. Se abre «Lo
   // que hiciste ese día» (solo lectura) en vez de la rutina para entrenar.
   const [rutinaHecha, setRutinaHecha] = useState(null);
-  const abrirRutina = useCallback((id, planeada = null, hechaEl = null) => { setRutinaPlan(planeada || null); setRutinaFecha(null); setRutinaHecha(hechaEl || null); setRutinaId(id); }, []);
+  // `atrasada`: { fecha } — la hizo un día que ya pasó (hasta 7 días) y la
+  // anota ahora; la sesión queda con la fecha de ese día.
+  const [rutinaAtrasada, setRutinaAtrasada] = useState(false);
+  const abrirRutina = useCallback((id, planeada = null, hechaEl = null, atrasada = null) => {
+    setRutinaPlan(planeada || null); setRutinaHecha(hechaEl || null);
+    setRutinaFecha(atrasada && atrasada.fecha ? atrasada.fecha : null); setRutinaAtrasada(!!(atrasada && atrasada.fecha));
+    setRutinaId(id);
+  }, []);
   // Un aviso del teléfono («Tu Lower quedó abierta») abre esa rutina.
   useEffect(() => {
     // Un momento después de montar: al llegar desde el aviso, la barra
@@ -319,8 +326,8 @@ export default function Entrenamiento({ name, seccionV2 = null, alSeccionV2, rec
         <VistaRutina
           key={`${rutinaId}:${rutinaFecha || ''}`}
           name={name} rutinaId={rutinaId} plan={plan} compacta={compacta} planeada={rutinaPlan}
-          fechaSesion={rutinaFecha} onRetomar={(f) => setRutinaFecha(f)}
-          onVolver={() => { setRutinaId(null); setRutinaFecha(null); borrarRutinaAbierta(); cargarPlan(); }}
+          fechaSesion={rutinaFecha} atrasada={rutinaAtrasada} onRetomar={(f) => { setRutinaAtrasada(false); setRutinaFecha(f); }}
+          onVolver={() => { setRutinaId(null); setRutinaFecha(null); setRutinaAtrasada(false); borrarRutinaAbierta(); cargarPlan(); }}
         />
       </Envoltorio>
     );
@@ -714,7 +721,7 @@ function diaPendiente(f) {
   return f === sumarDias(hoyLocal(), -1) ? `ayer, ${dia}` : `el ${dia}`;
 }
 
-function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, planeada = null, fechaSesion = null, onRetomar = null }) {
+function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, planeada = null, fechaSesion = null, onRetomar = null, atrasada = false }) {
   // Vista en prueba (solo Mauro): barra de avance discreta y velo debajo.
   const prueba = enPrueba();
   // Se abre AL INSTANTE con la copia guardada en el teléfono (la precarga deja
@@ -1062,11 +1069,11 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
     const yaAbierta = cola.sesionAbierta(name, rutinaId, fecha);
     if (yaAbierta) { const s = { id: yaAbierta }; setSesion(s); return s; }
     if (!creando.current) {
-      creando.current = entrenoApi.abrir(name, rutinaId, { crear: true, fecha })
+      creando.current = entrenoApi.abrir(name, rutinaId, { crear: true, fecha, atrasada })
         .then(s => { creando.current = null; if (s && s.ok && s.sesion) { setSesion(s.sesion); return s.sesion; } return null; });
     }
     return creando.current;
-  }, [sesion, name, rutinaId, fecha]);
+  }, [sesion, name, rutinaId, fecha, atrasada]);
 
   const escribirSerie = useCallback(async (datosSerie) => {
     const s = await asegurarSesion();
@@ -1681,6 +1688,12 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
               fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer',
             }}>Empezar hoy de cero</button>
           </div>
+        </div>
+      )}
+      {/* Anotar lo de un día que ya pasó: que se sepa en qué fecha queda. */}
+      {atrasada && fechaSesion && !(sesion && sesion.estado === 'en_curso') && (
+        <div data-rutina-atrasada style={{ background: '#FFF4D6', borderRadius: 16, padding: '12px 14px', margin: '4px 0 12px', fontSize: 14, lineHeight: 1.45, color: '#3A3320' }}>
+          Anotas tu rutina del <b>{diaPendiente(fechaSesion)}</b>: lo que marques queda en esa fecha.
         </div>
       )}
       {fechaSesion && sesion && sesion.estado === 'en_curso' && (

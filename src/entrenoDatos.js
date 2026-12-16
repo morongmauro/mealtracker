@@ -128,7 +128,8 @@ export const api = {
   // `crear:false` solo consulta: devuelve la sesión de hoy si ya existe, sin
   // crearla. Mirar una rutina no es entrenarla.
   // `retomar` + `fecha`: la sesión que dejó a medias otro día (solo si existe).
-  abrir:  (name, rutina_id, { crear = true, fecha, retomar = false } = {}) => pedir({ accion: 'abrir', name, rutina_id, crear, fecha, ...(retomar ? { retomar: true } : {}) }),
+  // `atrasada` + `fecha`: la hizo un día que ya pasó (hasta 7 días) y no la anotó.
+  abrir:  (name, rutina_id, { crear = true, fecha, retomar = false, atrasada = false } = {}) => pedir({ accion: 'abrir', name, rutina_id, crear, fecha, ...(retomar ? { retomar: true } : {}), ...(atrasada ? { atrasada: true } : {}) }),
   serie:  (name, datos)     => pedir({ accion: 'serie', name, ...datos }),
   cerrar: (name, datos)     => pedir({ accion: 'cerrar', name, ...datos }),
   // Deshacer el «Terminar» de hoy (3 h): la sesión vuelve a en curso con sus series.
@@ -139,6 +140,10 @@ export const api = {
   mover:     (name, datos) => pedir({ accion: 'mover', name, ...datos }),
   agregarRutina: (name, datos) => pedir({ accion: 'agregar_rutina', name, ...datos }),
   quitarRutina:  (name, datos) => pedir({ accion: 'quitar_rutina', name, ...datos }),
+  // «Cambiar por otra rutina» (hoy Lower en vez de Upper; ¿y Upper?) y
+  // «Esta semana no la hago».
+  cambiarRutina: (name, datos) => pedir({ accion: 'cambiar_rutina', name, ...datos }),
+  quitarDia:     (name, datos) => pedir({ accion: 'quitar_dia', name, ...datos }),
   // Medición corporal, peso y fotos que puso el coach: «ya lo hice».
   registrar: (name, datos) => pedir({ accion: 'registrar', name, ...datos }),
 
