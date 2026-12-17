@@ -679,6 +679,7 @@ export default function MealTracker() {
   const [loading, setLoading] = useState(false);
   const [loadingPreview, setLoadingPreview] = useState('');
   const [name, setName] = useState('');
+  useEffect(() => { try { window.__mtNombre = name || ''; } catch (e) { /* nada */ } }, [name]);
   const [activeModal, setActiveModal] = useState(null);
   const [showTutorial, setShowTutorial] = useState(false);
   const [perfectDayShown, setPerfectDayShown] = useState(false);
@@ -2948,13 +2949,8 @@ export default function MealTracker() {
         // sabe si el recordatorio llegó a los ojos del cliente — o si está
         // reclamando por algo que nunca vio. Solo se manda la hora; si falla,
         // el cliente ni se entera.
-        if (d && d.due) {
-          fetch('/api/payment-status', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, visto: true }),
-          }).catch(() => {});
-        }
+        // «Lo vio» ya no se marca aquí (consultar no es ver): lo marca el
+        // aviso o el bloqueo cuando de verdad se pinta (marcarVistoPago).
         // Día de gracia: con la app bloqueada por mora, el día en que la
         // instala en la pantalla de inicio la puede usar (para pasar sus datos
         // y conocerla). Lo decide el servidor con la primera instalación que
@@ -6693,6 +6689,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
                     ]}
                     nota="El aro se llena con los días registrados. Registrar es lo que te deja ver tu promedio en el Dash." />;
                 })()}
+                {paymentDue && !paymentDue.bloqueo && <PaymentNotice v2 info={paymentDue} donde="comida" style={{ margin: '0 0 12px' }} />}
                 <FilaCristal style={{ marginTop: '-4px' }}>
                   {/* Recordatorios y mensualidad viven en el Dash; aquí, solo la
                       campanita, escribirle al coach y las opciones. */}
@@ -7001,6 +6998,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
           <CapaActiva.Provider value={showTraining}>
           <Suspense fallback={null}>
             <Entrenamiento name={name} seccionV2={v2 ? entrenoSub : null} alSeccionV2={setEntrenoSub} compacta={compacta}
+              avisoPago={v2 && paymentDue && !paymentDue.bloqueo ? <PaymentNotice v2 info={paymentDue} donde="entreno" style={{ marginBottom: '12px' }} /> : null}
               recordatorios={v2 ? { pendientes: notasCoach.filter(r => !r.done_at).length + avisosSinLeer, abrir: () => { haptic(8); setActiveModal('reminders'); } } : null} />
           </Suspense>
           </CapaActiva.Provider>
@@ -7014,7 +7012,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
           <CapaActiva.Provider value={showDash}>
           <Suspense fallback={null}>
             <Dash name={name} history={history} detalle={historyDetail} goals={goals} goalsHistory={goalsHistory} kcalHoy={totals?.kcal || 0} reinicio={dashReinicio} abrir={dashPedido}
-              avisoPago={paymentDue && !paymentDue.bloqueo ? <PaymentNotice v2={v2} info={paymentDue} style={{ marginTop: '16px' }} /> : null}
+              avisoPago={paymentDue && !paymentDue.bloqueo ? <PaymentNotice v2={v2} info={paymentDue} donde="dash" style={{ marginTop: '16px' }} /> : null}
               alIr={(sec, op) => irSubV2(sec, op)} entrenoOn={trainingOn}
               racha={streak} pendientes={notasCoach.filter(r => !r.done_at).length}
               acciones={{
@@ -8448,6 +8446,7 @@ function textoCorte(info) {
 
 function BloqueoPago({ info, alRevisar, v2 = false }) {
   const [revisando, setRevisando] = useState(false);
+  useEffect(() => { marcarVistoPago('bloqueo', 'app'); }, []);
   // Mientras está puesto, nada de atrás se mueve ni se toca.
   useEffect(() => {
     const previo = document.body.style.overflow;
@@ -8496,7 +8495,23 @@ function BloqueoPago({ info, alRevisar, v2 = false }) {
   );
 }
 
-function PaymentNotice({ info, style, v2 = false }) {
+// «Lo vio»: el aviso (o el bloqueo) se le pintó en pantalla. Se avisa al CRM
+// como mucho una vez cada 30 minutos por teléfono, con qué vio y dónde.
+export function marcarVistoPago(que = 'aviso', donde = '') {
+  try {
+    let n = window.__mtNombre || '';
+    if (!n) { try { n = JSON.parse(localStorage.getItem('mt:name') || '""'); } catch (e) { n = ''; } }
+    if (!n) return;
+    const k = `mt:pagoVisto:${que}`;
+    const ult = Number(localStorage.getItem(k) || 0);
+    if (Date.now() - ult < 30 * 60 * 1000) return;
+    localStorage.setItem(k, String(Date.now()));
+    fetch('/api/payment-status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: n, visto: true, que, donde }) }).catch(() => {});
+  } catch (e) { /* nunca rompe la app */ }
+}
+
+function PaymentNotice({ info, style, v2 = false, donde = '' }) {
+  useEffect(() => { if (info) marcarVistoPago('aviso', donde); }, [!!info, donde]);
   if (!info) return null;
   const meses = info.meses_deuda || 1;
   const dias = info.dias_vencido || 0;

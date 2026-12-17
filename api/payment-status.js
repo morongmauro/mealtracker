@@ -150,7 +150,7 @@ export default async function handler(req, res) {
     const n = normalizeName(req.body?.name);
     if (!n) return res.status(200).json({ ok: false });
     try {
-      const rc = await fetch(`${CRM_URL}/rest/v1/clientes?select=id,nombre`, { headers });
+      const rc = await fetch(`${CRM_URL}/rest/v1/clientes?select=id,nombre,user_id`, { headers });
       const cs = rc.ok ? await rc.json() : [];
       const c = Array.isArray(cs) ? cs.find(x => normalizeName(x.nombre) === n) : null;
       if (c) {
@@ -159,6 +159,15 @@ export default async function handler(req, res) {
           headers: { ...headers, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
           body: JSON.stringify({ aviso_pago_visto_at: new Date().toISOString() }),
         });
+        // El historial: cada vez que lo vio, qué (aviso o bloqueo) y dónde.
+        // La tabla llega con migraciones/aviso-pago-vistas.sql del CRM; sin
+        // ella no pasa nada.
+        const que = req.body?.que === 'bloqueo' ? 'bloqueo' : 'aviso';
+        await fetch(`${CRM_URL}/rest/v1/aviso_pago_vistas`, {
+          method: 'POST',
+          headers: { ...headers, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+          body: JSON.stringify({ user_id: c.user_id, cliente_id: c.id, que, donde: String(req.body?.donde || '').slice(0, 20) || null }),
+        }).catch(() => null);
       }
     } catch (e) { /* nunca rompe la app del cliente */ }
     return res.status(200).json({ ok: true });

@@ -398,6 +398,8 @@ export default function Entrenamiento({ name, seccionV2 = null, alSeccionV2, rec
         arriba={`calc(${FADE_TOP}px + env(safe-area-inset-top, 0px) + 12px)`} aro={{ ...aroEntreno(plan), alTocar: () => setExplicarAro(true) }} />}
       {recordatorios && <PildoraRecordatorios {...recordatorios} />}
       </>)}
+      {/* Mensualidad pendiente: también aquí, no solo en el Dash. */}
+      {avisoPago && seccion === 'hoy' && <div data-aviso-pago-entreno>{avisoPago}</div>}
       {explicarAro && <ExplicacionAro {...explicacionAro()} alCerrar={() => setExplicarAro(false)} />}
       {v2Activa() ? (
         // Visual nueva: lo de HOY todo junto (fuerza, registros, lo del coach

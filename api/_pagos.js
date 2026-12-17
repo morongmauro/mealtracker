@@ -90,7 +90,7 @@ export async function leerContexto(headers) {
   // `sin_cobro` («No genera pagos» en el CRM): su app no le muestra avisos.
   // Sin esa columna (SQL sin correr) se lee como antes.
   const conSinCobro = await fetch(
-    `${CRM_URL}/rest/v1/clientes?select=id,nombre,estado,dia_pago,monto,moneda,fecha_inicio,aviso_pago_visto_at,prorroga_hasta,sin_cobro`,
+    `${CRM_URL}/rest/v1/clientes?select=id,user_id,nombre,estado,dia_pago,monto,moneda,fecha_inicio,aviso_pago_visto_at,prorroga_hasta,sin_cobro`,
     { headers }
   );
   if (conSinCobro.ok) {
@@ -99,7 +99,7 @@ export async function leerContexto(headers) {
     return { clientes: Array.isArray(cs) ? cs : [], ...t, hoyYmd: t.ymd };
   }
   const conProrroga = await fetch(
-    `${CRM_URL}/rest/v1/clientes?select=id,nombre,estado,dia_pago,monto,moneda,fecha_inicio,aviso_pago_visto_at,prorroga_hasta`,
+    `${CRM_URL}/rest/v1/clientes?select=id,user_id,nombre,estado,dia_pago,monto,moneda,fecha_inicio,aviso_pago_visto_at,prorroga_hasta`,
     { headers }
   );
   if (conProrroga.ok) {
@@ -108,7 +108,7 @@ export async function leerContexto(headers) {
     return { clientes: Array.isArray(cs) ? cs : [], ...t, hoyYmd: t.ymd };
   }
   const rc = await fetch(
-    `${CRM_URL}/rest/v1/clientes?select=id,nombre,estado,dia_pago,monto,moneda,fecha_inicio,aviso_pago_visto_at`,
+    `${CRM_URL}/rest/v1/clientes?select=id,user_id,nombre,estado,dia_pago,monto,moneda,fecha_inicio,aviso_pago_visto_at`,
     { headers }
   );
   if (!rc.ok) {
@@ -116,7 +116,7 @@ export async function leerContexto(headers) {
     // responde 400. Se reintenta sin esa columna: el aviso al cliente no puede
     // depender de una mejora del tablero del coach.
     const r2 = await fetch(
-      `${CRM_URL}/rest/v1/clientes?select=id,nombre,estado,dia_pago,monto,moneda,fecha_inicio`,
+      `${CRM_URL}/rest/v1/clientes?select=id,user_id,nombre,estado,dia_pago,monto,moneda,fecha_inicio`,
       { headers }
     );
     if (!r2.ok) return { error: `no pude leer la tabla clientes del CRM (HTTP ${rc.status})`, clientes: [] };
@@ -142,6 +142,35 @@ export async function leerContexto(headers) {
 // días a alguien ya bloqueado lo desbloquea la próxima vez que abra la app.
 export const DIAS_GRACIA = 8;
 
+const sumarDiasYmd = (ymd, n) => { const t = new Date(Date.parse(ymd + 'T00:00:00Z')); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+
+// Crea el cobro del mes en curso si falta (la misma regla que cobros-cron.js
+// del CRM): cliente activo, con día de pago, que no esté en «No genera
+// pagos», que ya fuera cliente ese mes, con el monto del último mes que se le
+// cobró (o el de su ficha). Idempotente: si ya existe, no hace nada.
+export async function asegurarCobroDelMes(cliente, ctx, headers) {
+  if (!CRM_URL || !cliente || !cliente.user_id) return false;
+  if (String(cliente.estado || 'activo').toLowerCase() !== 'activo' || cliente.sin_cobro) return false;
+  const dia = Number(cliente.dia_pago);
+  if (!Number.isFinite(dia) || dia < 1 || dia > 31) return false;
+  const inicio = String(cliente.fecha_inicio || '').slice(0, 7);
+  if (inicio && inicio > ctx.mes) return false;
+  const ya = await fetch(`${CRM_URL}/rest/v1/pagos?select=id&cliente_id=eq.${cliente.id}&mes=eq.${ctx.mes}&limit=1`, { headers });
+  if (!ya.ok) return false;
+  const filas = await ya.json();
+  if (Array.isArray(filas) && filas.length) return false;
+  const ul = await fetch(`${CRM_URL}/rest/v1/pagos?select=monto,moneda&cliente_id=eq.${cliente.id}&monto=gt.0&order=mes.desc&limit=1`, { headers });
+  const ult = ul.ok ? ((await ul.json()) || [])[0] : null;
+  const monto = Number(ult?.monto) || Number(cliente.monto) || 0;
+  if (monto <= 0) return false;
+  const r = await fetch(`${CRM_URL}/rest/v1/pagos`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({ user_id: cliente.user_id, cliente_id: cliente.id, mes: ctx.mes, pagado: false, monto, moneda: ult?.moneda || cliente.moneda || 'COP' }),
+  });
+  return r.ok;
+}
+
 // El veredicto de UN cliente, con su traza mes a mes.
 export async function evaluarCliente(nombre, ctx, headers) {
   const n = normalizeName(nombre);
@@ -165,8 +194,19 @@ export async function evaluarCliente(nombre, ctx, headers) {
     return { due: false, dia_corte: diaPago, visto, motivo: `todavía no hay ningún mes con la fecha de corte cumplida (corte el ${diaPago}; el aviso empieza al día SIGUIENTE)` };
   }
 
+  // EL COBRO DEL MES, SOLO. Todo cliente activo tiene su cobro del mes desde
+  // su fecha de corte, sin que el coach active nada: si el cron del día 1 no
+  // corrió (o no está configurado), lo crea esta misma consulta.
+  if (ctx.escribir !== false) await asegurarCobroDelMes(cliente, ctx, headers).catch(() => null);
+
   const desde = vencidos[0].mes;
-  const rp = await fetch(
+  // `created_at`: el día en que el cobro quedó registrado. Si se registró
+  // después del corte, el aviso empieza ese día (ver más abajo).
+  let rp = await fetch(
+    `${CRM_URL}/rest/v1/pagos?select=mes,pagado,monto,created_at&cliente_id=eq.${cliente.id}&mes=gte.${desde}&mes=lte.${ctx.mes}`,
+    { headers }
+  );
+  if (!rp.ok) rp = await fetch(
     `${CRM_URL}/rest/v1/pagos?select=mes,pagado,monto&cliente_id=eq.${cliente.id}&mes=gte.${desde}&mes=lte.${ctx.mes}`,
     { headers }
   );
@@ -204,7 +244,12 @@ export async function evaluarCliente(nombre, ctx, headers) {
     if (anyPaid) { detalle.push({ mes: m.mes, cuenta: false, motivo: 'marcado como PAGADO' }); continue; }
     const maxMonto = Math.max(0, ...filas.map(p => Number(p.monto) || 0));
     if (maxMonto === 0) { detalle.push({ mes: m.mes, cuenta: false, motivo: 'cobro en $0 → mes de cortesía' }); continue; }
-    deuda.push({ mes: m.mes, corte: m.corte, monto: maxMonto });
+    // El aviso empieza el día después del corte… o el día en que se registró
+    // el cobro, si fue después. Los 8 días de gracia se cuentan desde ahí:
+    // nunca se bloquea sin que el aviso haya salido antes.
+    const registrado = filas.map(p => String(p.created_at || '').slice(0, 10)).filter(Boolean).sort()[0] || null;
+    const inicioAviso = registrado && registrado > m.corte ? sumarDiasYmd(registrado, -1) : m.corte;
+    deuda.push({ mes: m.mes, corte: m.corte, monto: maxMonto, desde: inicioAviso, aviso_desde: sumarDiasYmd(inicioAviso, 1) });
     detalle.push({ mes: m.mes, cuenta: true, monto: maxMonto, motivo: 'cobro registrado y SIN marcar como pagado' });
   }
 
@@ -217,7 +262,7 @@ export async function evaluarCliente(nombre, ctx, headers) {
     return { ...base, due: false, motivo: 'no tiene ningún cobro vencido sin pagar' };
   }
   const montoTotal = deuda.reduce((s, d) => s + (Number(d.monto) || 0), 0);
-  const diasVencido = diasEntre(deuda[0].corte, ctx.hoyYmd);
+  const diasVencido = diasEntre(deuda[0].desde || deuda[0].corte, ctx.hoyYmd);
   const prorroga = cliente.prorroga_hasta && String(cliente.prorroga_hasta).slice(0, 10) >= ctx.hoyYmd
     ? String(cliente.prorroga_hasta).slice(0, 10) : null;
   return {
@@ -229,6 +274,9 @@ export async function evaluarCliente(nombre, ctx, headers) {
     // La prórroga vigente, para que el coach la vea en su CRM.
     ...(prorroga ? { prorroga_hasta: prorroga } : {}),
     meses_deuda: deuda.length,
+    // Desde cuándo le sale el aviso y qué día se bloquearía (sin prórroga).
+    aviso_desde: deuda[0].aviso_desde,
+    bloqueo_desde: sumarDiasYmd(deuda[0].desde || deuda[0].corte, DIAS_GRACIA + 1),
     meses: deuda.map(d => d.mes),
     // La "mensualidad" que muestra el aviso: la del cobro más viejo sin pagar.
     // Antes salía del monto de la ficha, que con la regla nueva ya no se usa

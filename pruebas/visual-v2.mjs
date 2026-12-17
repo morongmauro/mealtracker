@@ -1117,6 +1117,25 @@ try {
     console.log('errores', n.errores.slice(0, 3));
     await n.ctx.close(); await b.close(); await vite.close(); process.exit(0);
   }
+  // PAGO=1: el aviso de pago sale en el Dash, en Entreno y en Comida.
+  if (process.env.PAGO) {
+    const deuda = { due: true, dia_corte: 7, monto: 250000, moneda: 'COP', meses_deuda: 1, meses: [new Date().toISOString().slice(0, 7)], dias_vencido: 3, bloqueo: false };
+    const a = await abrir('Mauro Morón', { pago: deuda, instalada: true, extra: { 'mt:pruebaTodos': null } });
+    const vistos = [];
+    a.p.on('request', r => { if (r.url().includes('/api/payment-status') && r.method() === 'POST') vistos.push(JSON.parse(r.postData() || '{}')); });
+    await a.p.locator('[data-view="dash"]').getByText('Tu semana', { exact: true }).waitFor({ timeout: 25000 }).catch(() => {});
+    await espera(1500); await a.p.evaluate(() => { document.body.classList.add('app-ready'); document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove()); });
+    ok('aviso en el Dash', await a.p.locator('[data-view="dash"] [data-aviso-pago]').count() === 1);
+    await a.p.getByRole('button', { name: 'Entrenamiento', exact: true }).click(); await espera(1500);
+    ok('aviso en Hoy de entrenamiento', await a.p.locator('[data-view="entrena"] [data-aviso-pago-entreno] [data-aviso-pago]').count() === 1);
+    await a.p.locator('[data-aviso-pago-entreno]').screenshot({ path: path.join(CAPTURAS, 'pago-aviso-entreno.png') }).catch(() => {});
+    await a.p.getByRole('button', { name: /^(Comida|Alimentación)$/ }).first().click(); await espera(1500);
+    ok('aviso en Comida', await a.p.locator('[data-aviso-pago]:visible').count() >= 1);
+    await a.p.screenshot({ path: path.join(CAPTURAS, 'pago-aviso-comida.png') });
+    ok('«Lo vio» se manda cuando el aviso se pinta (aviso, con dónde)', vistos.some(v => v.visto === true && v.que === 'aviso' && v.donde), JSON.stringify(vistos));
+    console.log('errores', a.errores.slice(0, 3));
+    await a.ctx.close(); await b.close(); await vite.close(); process.exit(fallos ? 1 : 0);
+  }
   // DOBLE=1: «Cambiar o añadir» en un día con rutina (sumar otra, cambiar
   // por otra) y «¿Qué hiciste ese día?» en uno que ya pasó (hasta 7 días).
   if (process.env.DOBLE) {
@@ -3710,9 +3729,9 @@ try {
   await foto(a.p, '14-pago-aviso-dash');
   await a.p.getByRole('button', { name: 'Entrenamiento', exact: true }).click();
   await espera(1200);
-  ok('mora día 3: la mensualidad NO sale en Hoy de entrenamiento (solo en el Dash); ahí solo la campanita y WhatsApp', (await a.p.locator('[data-view="entrena"]').getByText(/Mensualidad pendiente/i).count()) === 0
-    && (await a.p.locator('[data-view="entrena"]').getByRole('button', { name: 'Recordatorios' }).count()) === 1
-    && (await a.p.locator('[data-view="entrena"]').getByRole('link', { name: 'Escribirle al coach' }).count()) === 1);
+  ok('mora día 3: el aviso también sale en Hoy de entrenamiento', (await a.p.locator('[data-view="entrena"] [data-aviso-pago-entreno]').count()) === 1
+    && (await a.p.locator('[data-view="entrena"]').getByRole('button', { name: 'Recordatorios' }).count()) === 1);
+  await foto(a.p, '14b-pago-aviso-entreno');
   await a.ctx.close();
 
   let pagado = false;
