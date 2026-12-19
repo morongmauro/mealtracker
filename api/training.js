@@ -2908,11 +2908,16 @@ async function delCoachHoy(cliente, hoy) {
 // cuenta y las de hace más de 60 días no salen.
 async function lecturasDelCoach(cliente) {
   const desde = new Date(Date.now() - 60 * 864e5).toISOString();
-  const p = await sb(`capsulas_pedidas?select=id,capsula_id,capsula_titulo,enviada_en,recordada_en,respondio_en,retirado_en,por_su_cuenta&cliente_id=eq.${cliente.id}&enviada_en=gte.${encodeURIComponent(desde)}&order=enviada_en.desc&limit=20`).catch(() => []);
+  const base = 'id,capsula_id,capsula_titulo,enviada_en,recordada_en,respondio_en,retirado_en,por_su_cuenta';
+  const q = (cols) => sb(`capsulas_pedidas?select=${cols}&cliente_id=eq.${cliente.id}&enviada_en=gte.${encodeURIComponent(desde)}&order=enviada_en.desc&limit=20`).catch(() => null);
+  // Con las columnas nuevas (mensaje, fuera_app); sin ellas todavía, como antes.
+  let p = await q(`${base},mensaje,fuera_app`);
+  if (!Array.isArray(p)) p = await q(base);
   if (!Array.isArray(p)) return [];
   const visto = new Set();
-  return p.filter(x => !x.retirado_en && !x.por_su_cuenta && !x.respondio_en && x.capsula_id && !visto.has(x.capsula_id) && visto.add(x.capsula_id))
-    .map(x => ({ id: x.id, capsula: x.capsula_id, titulo: x.capsula_titulo || null, desde: String(x.recordada_en || x.enviada_en).slice(0, 10) }));
+  // fuera_app: se la recomendó por su WhatsApp y no la dejó en la app.
+  return p.filter(x => !x.retirado_en && !x.por_su_cuenta && !x.fuera_app && !x.respondio_en && x.capsula_id && !visto.has(x.capsula_id) && visto.add(x.capsula_id))
+    .map(x => ({ id: x.id, capsula: x.capsula_id, titulo: x.capsula_titulo || null, mensaje: x.mensaje || null, desde: String(x.recordada_en || x.enviada_en).slice(0, 10) }));
 }
 
 async function pedidosDelCoach(cliente, medidas) {

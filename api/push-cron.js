@@ -175,6 +175,44 @@ const sbCrm = async (path, opts = {}) => {
   return t ? JSON.parse(t) : null;
 };
 
+// ── Lectura que le dejó el coach y no abrió en 3 días ──────────────────
+// Una sola vez por lectura (marca recordatorio_auto_en en capsulas_pedidas),
+// entre las 9 a. m. y las 8 p. m. de su hora, y solo si no apagó los avisos
+// de su coach. «La abrió» lo dice el centro de recursos (la misma lectura
+// pública que usa el CRM): si la abrió, aunque no la terminara, no se insiste.
+const CENTRO_URL = 'https://kkoayfexdhpazufmyeoj.supabase.co';
+const CENTRO_KEY = 'sb_publishable_9UimuwTGp2aIhe-4oSwJpw_ORwmzzhn';
+const LECTURA_DIAS = 3;
+async function lecturasSinAbrir() {
+  const ahora = Date.now();
+  const hace = (d) => new Date(ahora - d * 864e5).toISOString();
+  let peds;
+  try {
+    peds = await sbCrm(`capsulas_pedidas?select=id,cliente_id,capsula_id,capsula_titulo,enviada_en,recordada_en,retirado_en,por_su_cuenta,fuera_app,recordatorio_auto_en`
+      + `&recordatorio_auto_en=is.null&respondio_en=is.null&enviada_en=gte.${encodeURIComponent(hace(30))}&enviada_en=lte.${encodeURIComponent(hace(LECTURA_DIAS))}&limit=200`);
+  } catch (e) { return []; }   // sin las columnas nuevas todavía: nada
+  peds = (Array.isArray(peds) ? peds : []).filter(x => x.capsula_id && !x.retirado_en && !x.por_su_cuenta && !x.fuera_app
+    && (!x.recordada_en || Date.parse(x.recordada_en) <= ahora - LECTURA_DIAS * 864e5));
+  if (!peds.length) return [];
+  const ids = [...new Set(peds.map(x => x.cliente_id))];
+  const cli = await sbCrm(`clientes?select=id,nombre,nombres_alternos&id=in.(${ids.join(',')})`).catch(() => []);
+  const nombres = new Map((Array.isArray(cli) ? cli : []).map(c => [c.id, [c.nombre, ...(c.nombres_alternos || [])].map(normalizeName).filter(Boolean)]));
+  let lect = [];
+  try {
+    const r = await fetch(`${CENTRO_URL}/rest/v1/reading_state?select=client_name,source,section_key`, { headers: { apikey: CENTRO_KEY, Authorization: `Bearer ${CENTRO_KEY}` } });
+    lect = r.ok ? await r.json() : null;
+  } catch (e) { lect = null; }
+  if (!Array.isArray(lect)) return [];   // sin saber si la abrió, no se insiste
+  const abrio = (nombresCli, capId) => {
+    const guia = capId.startsWith('guia:') ? capId.slice(5) : null;
+    return lect.some(f => nombresCli.includes(normalizeName(f.client_name)) && (guia
+      ? (f.source === 'guia' && f.section_key === guia)
+      : ((f.source === 'capsula' && String(f.section_key || '').replace(/^cap:/, '') === capId) || (f.source === 'avance' && String(f.section_key || '').startsWith(`cap:${capId}#`)))));
+  };
+  return peds.filter(x => nombres.has(x.cliente_id) && !abrio(nombres.get(x.cliente_id), x.capsula_id))
+    .map(x => ({ ...x, nombres: nombres.get(x.cliente_id) }));
+}
+
 const dayOfYear = () => Math.floor((Date.now() - Date.UTC(new Date().getUTCFullYear(), 0, 0)) / 86400000);
 const pick = (arr) => arr[dayOfYear() % arr.length];
 
@@ -649,7 +687,38 @@ export default async function handler(req, res) {
       } catch (e) { /* si falla, lo demás ya salió */ }
     }
 
-    return res.status(200).json({ ok: true, subs: subs.length, sent, removed, olvidadas, semana, videos, abiertas: abiertasAvisadas });
+    // 5) La lectura que le dejó el coach y no abrió en 3 días: un recordatorio,
+    //    una sola vez, de 9 a. m. a 8 p. m. de su hora. Respeta «Comentarios de
+    //    tu coach» apagado.
+    let lecturasRecordadas = 0;
+    if (CRM_URL && CRM_KEY) {
+      try {
+        const pend = await lecturasSinAbrir();
+        for (const x of pend) {
+          const suyas = subs.filter(s => s.name && s.name !== 'crm:coach' && x.nombres.includes(normalizeName(s.name)))
+            .filter(s => { const h = localNow(s.tz || 'America/Bogota').hour; return h >= 9 && h <= 20; })
+            .filter(s => permiteAviso((activity.get(s.user_id) || {}).avisos, 'coach'));
+          if (!suyas.length) continue;
+          const titulo = x.capsula_titulo || 'la lectura que te dejé';
+          let alguno = false;
+          for (const s of suyas) {
+            try {
+              await webpush.sendNotification(s.sub, JSON.stringify({
+                title: 'Tu coach', body: `¿Alcanzaste a leer «${titulo}»? Son un par de minutos y está en tu Hoy.`,
+                tag: `ecm-lec-${x.id}`, url: `/?ir=${encodeURIComponent(x.capsula_id.startsWith('guia:') ? x.capsula_id : `cap:${x.capsula_id}`)}`,
+              }));
+              alguno = true; sent++;
+            } catch (e) { /* suscripción vencida: la limpia el turno normal */ }
+          }
+          if (alguno) {
+            lecturasRecordadas++;
+            await sbCrm(`capsulas_pedidas?id=eq.${encodeURIComponent(x.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ recordatorio_auto_en: new Date().toISOString() }) }).catch(() => {});
+          }
+        }
+      } catch (e) { /* si falla, lo demás ya salió */ }
+    }
+
+    return res.status(200).json({ ok: true, subs: subs.length, sent, removed, olvidadas, semana, videos, abiertas: abiertasAvisadas, lecturas: lecturasRecordadas });
   } catch (e) {
     return res.status(500).json({ error: 'cron failed', detail: String(e) });
   }
