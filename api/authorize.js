@@ -190,6 +190,32 @@ async function capsulaRespuesta(req, res, body) {
   return res.status(200).json({ ok: r.ok });
 }
 
+// ── Cápsulas: «Lo voy a hacer» (su compromiso) y «Tengo una duda» ───────
+// Mismo camino que la respuesta: en la última cápsula pedida de ese id (o una
+// fila nueva «por su cuenta»). El compromiso no cuenta como mensaje; la duda
+// sí (le llega al coach como algo por responder).
+async function capsulaMarca(req, res, body, tipo) {
+  if (!CRM_URL || !CRM_KEY) return res.status(200).json({ ok: false, error: 'crm' });
+  const id = recorta(body.capsula_id, 80), texto = recorta(body.texto, 600);
+  if (!/^[a-z0-9-]+$/.test(id) || !texto) return res.status(400).json({ ok: false, error: 'datos' });
+  const rc = await enCrm('clientes?select=id,user_id,nombre,estado,nombres_alternos');
+  if (!rc.ok) return res.status(200).json({ ok: false, error: 'crm' });
+  const { fila } = porNombre(await rc.json(), body.name);
+  if (!fila || String(fila.estado || 'activo').toLowerCase() !== 'activo') return res.status(200).json({ ok: false, error: 'cliente' });
+  const ahora = new Date().toISOString();
+  const marca = tipo === 'duda' ? { duda: texto, duda_en: ahora } : { compromiso: texto, compromiso_en: ahora };
+  // Sin las columnas nuevas: la duda va como respuesta (le llega igual); el
+  // compromiso, como respuesta «Lo voy a hacer: …».
+  const sinCols = tipo === 'duda' ? { respuesta: `Duda: ${texto}`, respondio_en: ahora, respondio_app: true } : { respuesta: `Lo voy a hacer: ${texto}`, respondio_en: ahora, respondio_app: true };
+  const rp = await enCrm(`capsulas_pedidas?select=id,retirado_en&cliente_id=eq.${fila.id}&capsula_id=eq.${encodeURIComponent(id)}&order=enviada_en.desc&limit=5`);
+  const pend = rp.ok ? (await rp.json()).filter(x => !x.retirado_en)[0] : null;
+  const manda = async (ruta, method, datos) => enCrm(ruta, { method, headers: { Prefer: 'return=minimal' }, body: JSON.stringify(datos) });
+  const base = pend ? null : { user_id: fila.user_id, cliente_id: fila.id, capsula_id: id, capsula_titulo: recorta(body.capsula_titulo, 160) || null, enviada_en: ahora, por_su_cuenta: true };
+  let r = pend ? await manda(`capsulas_pedidas?id=eq.${pend.id}`, 'PATCH', marca) : await manda('capsulas_pedidas', 'POST', { ...base, ...marca });
+  if (!r.ok && r.status === 400) r = pend ? await manda(`capsulas_pedidas?id=eq.${pend.id}`, 'PATCH', sinCols) : await manda('capsulas_pedidas', 'POST', { ...base, ...sinCols });
+  return res.status(200).json({ ok: r.ok });
+}
+
 async function cuenta(req, res, body) {
   if (!CRM_URL || !CRM_KEY) return res.status(200).json({ ok: false, error: 'crm' });
   const { accion, name, email, clave } = body;
@@ -256,6 +282,8 @@ export default async function handler(req, res) {
 
   const body = req.body || {};
   if (body.accion === 'capsula_respuesta') return capsulaRespuesta(req, res, body);
+  if (body.accion === 'capsula_compromiso') return capsulaMarca(req, res, body, 'compromiso');
+  if (body.accion === 'capsula_duda') return capsulaMarca(req, res, body, 'duda');
   if (body.accion) return cuenta(req, res, body);
   const { name, sesion } = body;
   const normalized = normalizeName(name);

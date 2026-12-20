@@ -2341,8 +2341,32 @@ const rangoDe = (txt) => {
   if (m && +m[1] > 0 && +m[2] >= +m[1]) return [+m[1], +m[2]];
   return null;
 };
+async function listosParaSubir(por) {
+  const hace21 = new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10);
+  const vivos = Object.entries(por).map(([id, e]) => {
+    const f = Object.keys(e.dias).sort().pop();
+    if (!f || f < hace21 || e.unidades.size !== 1 || !e.re) return null;
+    const ss = e.dias[f], max = Math.max(...ss.map(x => x.peso));
+    const reps = ss.filter(x => x.peso === max).map(x => x.reps);
+    return reps.length >= 2 ? { id, re: e.re, fecha: f, peso: max, reps, unidad: [...e.unidades][0] } : null;
+  }).filter(Boolean);
+  if (!vivos.length) return [];
+  const [fichas, res] = await Promise.all([
+    sb(`ejercicios?select=id,nombre,alias&id=in.(${vivos.map(v => v.id).join(',')})`).catch(() => []),
+    sb(`rutina_ejercicios?select=id,reps&id=in.(${[...new Set(vivos.map(v => v.re))].join(',')})`).catch(() => []),
+  ]);
+  const nom = new Map((Array.isArray(fichas) ? fichas : []).map(f => [String(f.id), f.alias || f.nombre]));
+  const rng = new Map((Array.isArray(res) ? res : []).map(r => [String(r.id), rangoDe(r.reps)]));
+  return vivos.map(v => ({ ...v, rango: rng.get(String(v.re)) || null, nombre: nom.get(String(v.id)) || null }))
+    .filter(v => v.rango && v.nombre && v.reps.every(n => n >= v.rango[1]))
+    .sort((a, b) => b.fecha.localeCompare(a.fecha))
+    .slice(0, 3)
+    .map(v => ({ nombre: v.nombre, fecha: v.fecha, peso: v.peso, unidad: v.unidad, reps: v.reps, rango: v.rango, sugerido: Math.round((v.peso + (v.unidad === 'lb' ? 5 : 2.5)) * 100) / 100 }));
+}
 async function datosAprende(cliente) {
-  const out = { ok: true, peso: null, pesos: [], ejercicio: null, sexo: null };
+  const out = { ok: true, peso: null, pesos: [], ejercicio: null, sexo: null, pedidas: [], subir: [] };
+  // Lo que su coach le dejó leer (para «Para ti esta semana»).
+  try { out.pedidas = await lecturasDelCoach(cliente); } catch (e) { out.pedidas = []; }
   // Su sexo (ficha del CRM): elige la versión de algunas portadas.
   const ficha = await sb(`clientes?select=sexo&id=eq.${cliente.id}&limit=1`).catch(() => null);
   if (Array.isArray(ficha) && ficha[0] && (ficha[0].sexo === 'F' || ficha[0].sexo === 'M')) out.sexo = ficha[0].sexo;
@@ -2369,6 +2393,9 @@ async function datosAprende(cliente) {
   // El que más días tiene (al menos 3), con una sola unidad.
   const cand = Object.entries(por).filter(([, e]) => Object.keys(e.dias).length >= 3 && e.unidades.size === 1)
     .sort((a, b) => Object.keys(b[1].dias).length - Object.keys(a[1].dias).length);
+  // Los ejercicios en los que ya cerró el tope de su rango en todas las series
+  // de la última vez (últimos 21 días): «Tu paso» de «Cuándo subir el peso».
+  try { out.subir = await listosParaSubir(por); } catch (err) { out.subir = []; }
   if (!cand.length) return out;
   const [ejId, e] = cand[0];
   const [fichaEj, re] = await Promise.all([
@@ -2911,13 +2938,13 @@ async function lecturasDelCoach(cliente) {
   const base = 'id,capsula_id,capsula_titulo,enviada_en,recordada_en,respondio_en,retirado_en,por_su_cuenta';
   const q = (cols) => sb(`capsulas_pedidas?select=${cols}&cliente_id=eq.${cliente.id}&enviada_en=gte.${encodeURIComponent(desde)}&order=enviada_en.desc&limit=20`).catch(() => null);
   // Con las columnas nuevas (mensaje, fuera_app); sin ellas todavía, como antes.
-  let p = await q(`${base},mensaje,fuera_app`);
+  let p = await q(`${base},mensaje,motivo,fuera_app`);
   if (!Array.isArray(p)) p = await q(base);
   if (!Array.isArray(p)) return [];
   const visto = new Set();
   // fuera_app: se la recomendó por su WhatsApp y no la dejó en la app.
   return p.filter(x => !x.retirado_en && !x.por_su_cuenta && !x.fuera_app && !x.respondio_en && x.capsula_id && !visto.has(x.capsula_id) && visto.add(x.capsula_id))
-    .map(x => ({ id: x.id, capsula: x.capsula_id, titulo: x.capsula_titulo || null, mensaje: x.mensaje || null, desde: String(x.recordada_en || x.enviada_en).slice(0, 10) }));
+    .map(x => ({ id: x.id, capsula: x.capsula_id, titulo: x.capsula_titulo || null, mensaje: x.mensaje || null, motivo: x.motivo || null, desde: String(x.recordada_en || x.enviada_en).slice(0, 10) }));
 }
 
 async function pedidosDelCoach(cliente, medidas) {

@@ -3171,6 +3171,22 @@ export default function MealTracker() {
   // sus últimas series del ejercicio que más repite. Solo se responde al
   // centro configurado (mismo origen que learningUrl). 10 min de caché.
   const datosAprendeRef = useRef(null);
+  // Su comida de los últimos 7 días (sin hoy): para «Para ti esta semana» y
+  // «Tu paso» de las cápsulas de nutrición. Se calcula aquí (la app ya tiene
+  // su historial); al centro solo viajan los números.
+  const nutriAprendeRef = useRef(null);
+  useEffect(() => {
+    try {
+      const dias = [];
+      for (let i = 1; i <= 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); dias.push(history[getLocalDate(d)] || null); }
+      const con = dias.filter(t => t && (t.kcal || 0) > 0);
+      const prom = (k) => (con.length ? con.reduce((a, t) => a + (Number(t[k]) || 0), 0) / con.length : null);
+      const metaP = goals && Number(goals.p) > 0 ? Number(goals.p) : null, metaK = goals && Number(goals.kcal) > 0 ? Number(goals.kcal) : null;
+      const pP = prom('p'), pK = prom('kcal');
+      nutriAprendeRef.current = { dias: con.length, de: 7, proteina: pP != null ? Math.round(pP) : null, metaP,
+        pctP: pP != null && metaP ? Math.round(pP / metaP * 100) : null, pctK: pK != null && metaK ? Math.round(pK / metaK * 100) : null };
+    } catch (e) { nutriAprendeRef.current = null; }
+  }, [history, goals]);
   useEffect(() => {
     const alPedir = async (ev) => {
       const d = ev && ev.data;
@@ -3186,7 +3202,8 @@ export default function MealTracker() {
         datosAprendeRef.current = { name, t: Date.now(), datos };
         try { if (datos.sexo === 'F' || datos.sexo === 'M') localStorage.setItem('mt:sexo', datos.sexo); } catch (e) {}
       }
-      try { ev.source.postMessage({ tipo: 'em-datos', peso: datos.peso, pesos: datos.pesos, ejercicio: datos.ejercicio, sexo: datos.sexo || null }, origen); } catch (e) {}
+      try { ev.source.postMessage({ tipo: 'em-datos', peso: datos.peso, pesos: datos.pesos, ejercicio: datos.ejercicio, sexo: datos.sexo || null,
+        pedidas: datos.pedidas || [], subir: datos.subir || [], nutri: nutriAprendeRef.current }, origen); } catch (e) {}
     };
     window.addEventListener('message', alPedir);
     return () => window.removeEventListener('message', alPedir);

@@ -1081,5 +1081,18 @@ await caso('quitar un día: «esta semana no la hago»', async () => {
   igual([(await diaMes(V)).rutina, (await diaMes(V)).quitada], [null, 'Lower'], 'el viernes queda libre y dice cuál quitó');
   igual((await llamar(handler, { accion: 'quitar_dia', name: yo, fecha: mas(lunes, -9) })).motivo, 'semana_pasada', 'más de 7 días atrás no');
 });
+await caso('cápsulas: lo que su coach le dejó y en qué ejercicio ya cerró su rango (para «Tu paso»)', async () => {
+  const sb = base(); globalThis.fetch = sb.fetch;
+  sb.db.rutina_ejercicios.push({ id: 're5', rutina_id: 'r2', ejercicio_id: 'e2', orden: 2, series: 3, reps: '8-12' });
+  sb.db.sesiones.push({ id: 's5', cliente_id: 'c1', rutina_id: 'r2', fase_id: 'f1', fecha: mas(hoy, -1), estado: 'completada' });
+  [12, 12, 12].forEach((r, k) => sb.db.series_log.push({ id: 'l5' + k, sesion_id: 's5', rutina_ejercicio_id: 're5', ejercicio_id: 'e2', serie_num: k + 1, reps: r, peso: 40, unidad: 'kg', completada: true }));
+  // Press banca: 3 series pero una quedó en 10 (no cerró el rango 8-12): no sale.
+  sb.db.rutina_ejercicios.find(x => x.id === 're1').reps = '8-12';
+  [12, 10, 12].forEach((r, k) => sb.db.series_log.push({ id: 'l6' + k, sesion_id: 's5', rutina_ejercicio_id: 're1', ejercicio_id: 'e1', serie_num: k + 1, reps: r, peso: 60, unidad: 'kg', completada: true }));
+  sb.db.capsulas_pedidas = [{ id: 'k1', cliente_id: 'c1', capsula_id: 'nut-07-cada-macro', capsula_titulo: 'Cuánto de cada macro', mensaje: 'Vi lo de tu proteína', motivo: 'proteina', enviada_en: new Date(Date.now() - 864e5).toISOString() }];
+  const d = await llamar(handler, { accion: 'aprende_datos', name: yo });
+  igual((d.subir || []).map(x => [x.nombre, x.peso, x.sugerido, x.reps.join('·')]), [['Remo', 40, 42.5, '12·12·12']], 'listos para subir');
+  igual((d.pedidas || []).map(x => [x.capsula, x.mensaje, x.motivo]), [['nut-07-cada-macro', 'Vi lo de tu proteína', 'proteina']], 'lo que le dejó su coach');
+});
 console.log(`\n${casos - fallos}/${casos} bien`);
 process.exit(fallos ? 1 : 0);
