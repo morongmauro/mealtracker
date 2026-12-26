@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { ChevronLeft, Search, SlidersHorizontal as Sliders, RotateCcw, Check, Info, Clock, AlertTriangle, X, ShoppingCart, Copy } from 'lucide-react';
 
 // Paleta, sombras y tipografía compartidas — ver src/theme.js.
-import {
+import { C_FAT_TEXTO, C_PROTEIN_TEXTO,
   ACCENT as ACCENT_BASE, ACCENT_DARK as ACCENT_DARK_BASE, ACCENT_PASTEL as ACCENT_PASTEL_BASE, ACCENT_LIGHT as ACCENT_LIGHT_BASE,
   C_PROTEIN, C_CARBS, C_CARBS_TEXTO, C_FAT,
   BG, BG_STAINS, SURFACE, SURFACE_2, BORDER, TEXT, TEXT_MUTED, TEXT_LIGHT,
@@ -1845,14 +1845,14 @@ const plainCard = { background: '#FFFFFF', boxShadow: '0 1px 0 rgba(255,255,255,
 // Visual nueva: los dos botones de arriba, las opciones de la búsqueda
 // avanzada y los filtros activos.
 const botonV2 = {
-  display: 'flex', alignItems: 'center', gap: 9, padding: '10px 11px', minHeight: 58, borderRadius: 18, border: 'none',
+  display: 'flex', alignItems: 'center', gap: 9, padding: '10px 11px', minHeight: 58, borderRadius: 20, border: 'none',
   background: '#FFFFFF', boxShadow: SOMBRA_V2, fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700, color: TEXT,
   textAlign: 'left', lineHeight: 1.25, cursor: 'pointer',
 };
 const iconoV2 = { width: 34, height: 34, borderRadius: 999, flex: 'none', display: 'grid', placeItems: 'center', background: ACCENT_PASTEL, color: ACCENT_DARK };
 const chipActivoV2 = { height: 30, padding: '0 12px', borderRadius: 999, border: 'none', background: ACCENT_PASTEL, color: ACCENT_DARK, fontFamily: 'inherit', fontSize: 13, fontWeight: 700, cursor: 'pointer' };
 const opcionV2 = (on) => ({
-  height: 46, borderRadius: 14, border: on ? `1.5px solid ${ACCENT}` : '1.5px solid transparent', background: on ? ACCENT_PASTEL : '#FFFFFF',
+  height: 46, borderRadius: 12, border: on ? `1.5px solid ${ACCENT}` : '1.5px solid transparent', background: on ? ACCENT_PASTEL : '#FFFFFF',
   color: on ? ACCENT_DARK : TEXT, fontFamily: 'inherit', fontSize: 14.5, fontWeight: 700, cursor: 'pointer',
 });
 
@@ -1992,9 +1992,9 @@ function MenuTotales({ dia, g, chico = false }) {
       <span className="num font-bold" style={{ color: TEXT, fontSize: chico ? 12 : 15 }}>
         {r0(dia.totals.kcal)}<span className="font-semibold" style={{ color: TEXT_LIGHT, fontSize: chico ? 12 : 12 }}> kcal</span>
       </span>
-      <span className="num font-bold" style={{ color: C_PROTEIN, fontSize: chico ? 12 : 12 }}>P{r0(dia.totals.p)}</span>
+      <span className="num font-bold" style={{ color: C_PROTEIN_TEXTO, fontSize: chico ? 12 : 12 }}>P{r0(dia.totals.p)}</span>
       <span className="num font-bold" style={{ color: C_CARBS_TEXTO, fontSize: chico ? 12 : 12 }}>C{r0(dia.totals.c)}</span>
-      <span className="num font-bold" style={{ color: C_FAT, fontSize: chico ? 12 : 12 }}>G{r0(dia.totals.g)}</span>
+      <span className="num font-bold" style={{ color: C_FAT_TEXTO, fontSize: chico ? 12 : 12 }}>G{r0(dia.totals.g)}</span>
       <span className="px-2 py-0.5 rounded-full font-bold"
         style={{ background: `${col}1A`, color: col, fontSize: 12 }}>
         {d.kcal > 0 ? '+' : ''}{d.kcal}% {chico ? '' : `· ${NIVEL_TEXTO[d.nivel]}`}
@@ -2017,7 +2017,7 @@ function MenuComida({ c, onAbrir, onCambiar, onRegistrar, onQuitar, registrada }
           <span className="block font-bold text-[13px] truncate" style={{ color: TEXT }}>{c.recipe.name}</span>
           <span className="flex items-center gap-2 text-[12px] num font-semibold mt-0.5">
             <span style={{ color: TEXT_MUTED }}>{r0(c.sc.totals.kcal)} kcal</span>
-            <span style={{ color: C_PROTEIN }}>P{r0(c.sc.totals.p)}</span>
+            <span style={{ color: C_PROTEIN_TEXTO }}>P{r0(c.sc.totals.p)}</span>
             <span className="flex items-center gap-0.5" style={{ color: TEXT_LIGHT }}><Clock size={9} />{c.recipe.time}</span>
           </span>
         </span>
@@ -2051,9 +2051,9 @@ function ChipsMacros({ t, sinCG = false }) {
   return (
     <span className="num" style={{ display: 'flex', gap: 5, alignItems: 'center', flexWrap: 'wrap' }}>
       <i style={{ ...CHIP_MACRO, background: '#1F1F1F', color: '#FFFFFF' }}>{r0(t.kcal)} kcal</i>
-      <i style={{ ...CHIP_MACRO, background: 'rgba(60,123,214,0.14)', color: '#2F6CC4' }}>P {r0(t.p)}</i>
+      <i style={{ ...CHIP_MACRO, background: 'rgba(238,132,52,0.16)', color: '#A8460B' }}>P {r0(t.p)}</i>
       {!sinCG && <i style={{ ...CHIP_MACRO, background: 'rgba(242,201,76,0.26)', color: '#8A6A0C' }}>C {r0(t.c)}</i>}
-      {!sinCG && <i style={{ ...CHIP_MACRO, background: 'rgba(238,132,52,0.16)', color: '#C95F17' }}>G {r0(t.g)}</i>}
+      {!sinCG && <i style={{ ...CHIP_MACRO, background: 'rgba(60,123,214,0.14)', color: '#2F6CC4' }}>G {r0(t.g)}</i>}
     </span>
   );
 }
@@ -2070,10 +2070,10 @@ const redondoV2 = (on) => ({ width: 38, height: 38, borderRadius: 999, border: '
 
 function MenuComidaV2({ c, onAbrir, onCambiar, onRegistrar, onQuitar, registrada }) {
   return (
-    <div data-menu-comida={c.slot} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, background: '#F7F6F1', borderRadius: 18, padding: 8 }}>
+    <div data-menu-comida={c.slot} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, background: '#F7F6F1', borderRadius: 20, padding: 8 }}>
       <button onClick={() => onAbrir?.(c.recipe.id)} className="active:scale-[0.99] transition"
         style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0, border: 'none', background: 'none', padding: 0, textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer' }}>
-        <FotoReceta id={c.recipe.id} zoom={1.3} style={{ width: 62, borderRadius: 14 }} />
+        <FotoReceta id={c.recipe.id} zoom={1.3} style={{ width: 62, borderRadius: 12 }} />
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ ...ETIQUETA_V2, display: 'block', fontSize: 12 }}>{SLOT_LABELS[c.slot]}</span>
           <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 15, fontWeight: 750, color: TEXT, letterSpacing: '-0.01em', lineHeight: 1.22, marginTop: 1 }}>{c.recipe.name}</span>
@@ -2128,13 +2128,13 @@ function SlotPicker({ slot, g, opts, onElegir, onCerrar }) {
           <button key={r.id} onClick={() => { haptic(8); onElegir(r.id); }}
             className="w-full text-left rounded-[18px] p-2.5 flex items-center gap-2.5 active:scale-[0.99] transition"
             style={cardStyle}>
-            {nueva ? <FotoReceta id={r.id} zoom={1.3} style={{ width: 60, borderRadius: 14 }} />
+            {nueva ? <FotoReceta id={r.id} zoom={1.3} style={{ width: 60, borderRadius: 12 }} />
               : <span className="flex items-center justify-center rounded-xl flex-shrink-0" style={{ width: 40, height: 40, background: SURFACE_2, fontSize: 21 }}>{r.icon}</span>}
             <span className="flex-1 min-w-0">
               <span className="block font-bold truncate" style={{ color: TEXT, fontSize: nueva ? 15 : 13.5, fontWeight: nueva ? 750 : undefined }}>{r.name}</span>
               <span className={`flex items-center gap-2 ${nueva ? 'text-[12.5px]' : 'text-[12px]'} num font-semibold mt-0.5`}>
                 <span style={{ color: TEXT_MUTED }}>{r0(sc.totals.kcal)} kcal</span>
-                <span style={{ color: C_PROTEIN }}>P{r0(sc.totals.p)}</span>
+                <span style={{ color: C_PROTEIN_TEXTO }}>P{r0(sc.totals.p)}</span>
                 <span className="flex items-center gap-0.5" style={{ color: TEXT_LIGHT }}><Clock size={9} />{r.time}</span>
               </span>
             </span>
@@ -2156,7 +2156,7 @@ function SlotPicker({ slot, g, opts, onElegir, onCerrar }) {
 // datos en una línea gris (sin pastillas de colores), tarjetas blancas con
 // su título en negrita, números grandes y barras en el verde de la sección.
 const VERDE_V2 = '#46965A', VERDE_OSC_V2 = '#2F7F45';
-const tarjetaV2 = { background: '#FFFFFF', borderRadius: 22, boxShadow: SOMBRA_V2, padding: '18px 18px 16px' };
+const tarjetaV2 = { background: '#FFFFFF', borderRadius: 20, boxShadow: SOMBRA_V2, padding: '18px 18px 16px' };
 
 // La foto de cada receta: public/recetas/plato/<id>.jpg (720 px, solo el
 // plato). Si no carga, se esconde y queda el fondo crema.
@@ -2181,7 +2181,7 @@ function DetalleRecetaV2({ open, detail, g, manualK, kSuggested, fitRemaining, h
   const pct = (v, m) => (m ? Math.min(100, Math.round((v / m) * 100)) : 0);
   return (
     <div data-receta-v2 style={{ display: 'grid', gap: 14 }}>
-      <FotoReceta id={open.id} style={{ aspectRatio: '4 / 3', borderRadius: 22, boxShadow: SOMBRA_V2 }} />
+      <FotoReceta id={open.id} style={{ aspectRatio: '4 / 3', borderRadius: 20, boxShadow: SOMBRA_V2 }} />
       <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
         <div style={{ minWidth: 0 }}>
           <h1 style={{ margin: 0, fontSize: 25, fontWeight: 800, color: TEXT, letterSpacing: '-0.025em', lineHeight: 1.12 }}>{open.name}</h1>
@@ -2207,12 +2207,12 @@ function DetalleRecetaV2({ open, detail, g, manualK, kSuggested, fitRemaining, h
           {fitRemaining ? `Adaptada a lo que te queda hoy (${r0(remaining.kcal)} kcal).` : `Ajustada a tu ${displaySlot(open.slot).toLowerCase()}: cerca del ${Math.round((SPLIT[open.slot] || 0.3) * 100)} % de tu meta del día.`}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginTop: 14 }}>
-          {macros.map(([n, v, m]) => (
+          {macros.map(([n, v, m], i) => (
             <div key={n}>
               <div className="num" style={{ fontSize: 20, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em' }}>{r0(v)}<span style={{ fontSize: 13, fontWeight: 600, color: TEXT_MUTED }}> g</span></div>
               <div style={{ fontSize: 12.5, color: TEXT_MUTED, marginTop: 1 }}>{n}</div>
-              <div style={{ height: 6, borderRadius: 99, background: 'rgba(70,150,90,0.07)', marginTop: 7, overflow: 'hidden' }}>
-                <div style={{ width: `${pct(v, m)}%`, height: '100%', borderRadius: 99, background: VERDE_V2 }} />
+              <div style={{ height: 6, borderRadius: 99, background: '#ECEAE4', marginTop: 7, overflow: 'hidden' }}>
+                <div style={{ width: `${pct(v, m)}%`, height: '100%', borderRadius: 99, background: [C_PROTEIN, C_CARBS, C_FAT][i] }} />
               </div>
               <div className="num" style={{ fontSize: 12, color: TEXT_LIGHT, marginTop: 4 }}>{pct(v, m)} % del día</div>
             </div>
@@ -2569,7 +2569,7 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
               <span className="flex items-center gap-1 text-[12px] font-semibold px-2.5 py-1 rounded-full" style={{ background: SURFACE_2, color: TEXT_MUTED }}><Clock size={11} /> {open.time}</span>
               <span className="flex items-center gap-1.5 text-[12px] font-semibold px-2.5 py-1 rounded-full" style={{ background: SURFACE_2, color: TEXT_MUTED }}><CostTag cost={META[open.id].cost} /> {COST_LABELS[META[open.id].cost]}</span>
               <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full" style={{ background: SURFACE_2, color: TEXT_MUTED }}>{META[open.id].diff}</span>
-              {isHighProtein(open) && <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full" style={{ background: '#F7E3DC', color: C_PROTEIN }}>Alta proteína</span>}
+              {isHighProtein(open) && <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full" style={{ background: '#F7E3DC', color: C_PROTEIN_TEXTO }}>Alta proteína</span>}
             </div>
           </div>
           {open.allergens.length > 0 && (
@@ -2611,7 +2611,7 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
                   onClick={() => { haptic(6); const base = manualK ?? detail.k; setManualK(Math.min(kSuggested * 2, +(base * 1.15).toFixed(3))); }}
                   aria-label="Más porción"
                   className="rounded-full flex items-center justify-center active:scale-90 transition font-bold"
-                  style={{ width: 34, height: 34, background: '#1F1F1F', color: '#FFF', fontSize: 17, boxShadow: '0 3px 10px rgba(0,0,0,0.2)' }}>+</button>
+                  style={{ width: 34, height: 34, background: '#1F1F1F', color: '#FFF', fontSize: 17, boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)' }}>+</button>
               </div>
             </div>
             {manualK != null && (
@@ -2673,9 +2673,9 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
         {/* Botón de registrar ARRIBA de la barra de navegación (antes en
             bottom-0 quedaba escondido detrás de ella). El fade inferior de
             z-2 ya funde el contenido debajo. */}
-        <div className="fixed left-0 right-0 px-4 z-10" style={{ bottom: 'calc(84px + env(safe-area-inset-bottom, 0px))' }}>
+        <div className="fixed left-0 right-0 px-4 z-10" style={{ bottom: 'calc(108px + env(safe-area-inset-bottom, 0px))' }}>
           <div className="max-w-xl mx-auto">
-            <button onClick={handleRegister} disabled={registered} className="w-full py-4 rounded-full font-bold text-[15px] flex items-center justify-center gap-2 active:scale-[0.98] transition" style={{ background: '#1F1F1F', color: '#FFF', boxShadow: '0 6px 20px rgba(0,0,0,0.25)' }}>
+            <button onClick={handleRegister} disabled={registered} className="w-full py-4 rounded-full font-bold text-[15px] flex items-center justify-center gap-2 active:scale-[0.98] transition" style={{ background: '#1F1F1F', color: '#FFF', boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)' }}>
               {registered ? <><Check size={18} /> Registrado en tu día</> : 'Registrar en mi día'}
             </button>
           </div>
@@ -3426,10 +3426,10 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
         <div data-meta-v2 style={vista === 'recetas'
           // En Recetas la meta es una línea, sin tarjeta: las recetas empiezan más arriba.
           ? { padding: '0 4px', display: 'flex', alignItems: 'baseline', gap: 10 }
-          : { background: '#FFFFFF', boxShadow: SOMBRA_V2, borderRadius: 18, padding: '11px 16px', display: 'flex', alignItems: 'baseline', gap: 10 }}>
+          : { background: '#FFFFFF', boxShadow: SOMBRA_V2, borderRadius: 20, padding: '11px 16px', display: 'flex', alignItems: 'baseline', gap: 10 }}>
           <span style={{ fontSize: 13.5, fontWeight: 650, color: TEXT_MUTED, flex: 'none' }}>Tu meta de hoy</span>
           <span className="num" style={{ marginLeft: 'auto', fontSize: 13, color: TEXT_MUTED, whiteSpace: 'nowrap' }}>
-            <b style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>{g.kcal}</b> kcal · P {g.p} · C {g.c} · G {g.g}
+            <b style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>{Number(g.kcal).toLocaleString('es-CO')}</b> kcal · P {g.p} · C {g.c} · G {g.g}
           </span>
         </div>
         ) : (
@@ -3437,9 +3437,9 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
           <span className="text-[12px] font-bold flex-shrink-0" style={{ color: ACCENT }}>Tu meta de hoy</span>
           <div className="ml-auto flex items-center gap-2.5 num text-[12px] font-bold whitespace-nowrap">
             <span style={{ color: TEXT }}>{g.kcal}<span className="text-[12px] font-semibold" style={{ color: TEXT_LIGHT }}> kcal</span></span>
-            <span style={{ color: C_PROTEIN }}>P{g.p}</span>
+            <span style={{ color: C_PROTEIN_TEXTO }}>P{g.p}</span>
             <span style={{ color: C_CARBS_TEXTO }}>C{g.c}</span>
-            <span style={{ color: C_FAT }}>G{g.g}</span>
+            <span style={{ color: C_FAT_TEXTO }}>G{g.g}</span>
           </div>
         </div>
         )}
@@ -3619,9 +3619,9 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
                     // Lote 28 (opción C, solo Mauro): kcal y macros en chips de los colores de la marca.
                     <div className="num" data-receta-chips style={{ display: 'flex', gap: 5, marginTop: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                       <i style={{ ...CHIP_MACRO, background: '#1F1F1F', color: '#FFFFFF' }}>{r0(sc.totals.kcal)} kcal</i>
-                      <i style={{ ...CHIP_MACRO, background: 'rgba(60,123,214,0.14)', color: '#2F6CC4' }}>P {r0(sc.totals.p)}</i>
+                      <i style={{ ...CHIP_MACRO, background: 'rgba(238,132,52,0.16)', color: '#A8460B' }}>P {r0(sc.totals.p)}</i>
                       <i style={{ ...CHIP_MACRO, background: 'rgba(242,201,76,0.26)', color: '#8A6A0C' }}>C {r0(sc.totals.c)}</i>
-                      <i style={{ ...CHIP_MACRO, background: 'rgba(238,132,52,0.16)', color: '#C95F17' }}>G {r0(sc.totals.g)}</i>
+                      <i style={{ ...CHIP_MACRO, background: 'rgba(60,123,214,0.14)', color: '#2F6CC4' }}>G {r0(sc.totals.g)}</i>
                     </div>
                   ) : (
                   <div className="num" style={{ fontSize: 12.5, color: TEXT_MUTED, marginTop: 4 }}>
@@ -3636,13 +3636,13 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
                   <span className="px-2 py-0.5 rounded-full font-bold" style={{ background: ACCENT_PASTEL, color: ACCENT_DARK, fontSize: 12 }}>{displaySlot(recipe.slot)}</span>
                   <span className="flex items-center gap-1"><Clock size={10} /> {recipe.time}</span>
                   <CostTag cost={META[recipe.id].cost} />
-                  {isHighProtein(recipe) && <span className="font-semibold" style={{ color: C_PROTEIN, fontSize: 12 }}>· Alta proteína</span>}
+                  {isHighProtein(recipe) && <span className="font-semibold" style={{ color: C_PROTEIN_TEXTO, fontSize: 12 }}>· Alta proteína</span>}
                 </div>
                 <div className="flex items-center gap-2.5 mt-1.5 text-[12px] font-semibold num">
                   <span style={{ color: TEXT_MUTED }}>{r0(sc.totals.kcal)} kcal</span>
-                  <span style={{ color: C_PROTEIN }}>P{r0(sc.totals.p)}</span>
+                  <span style={{ color: C_PROTEIN_TEXTO }}>P{r0(sc.totals.p)}</span>
                   <span style={{ color: C_CARBS_TEXTO }}>C{r0(sc.totals.c)}</span>
-                  <span style={{ color: C_FAT }}>G{r0(sc.totals.g)}</span>
+                  <span style={{ color: C_FAT_TEXTO }}>G{r0(sc.totals.g)}</span>
                 </div>
               </div>
               )}
@@ -3657,7 +3657,7 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
             const grupos = ['Desayuno', 'Almuerzo / Cena', 'Snack'].filter(g => porGrupo.has(g));
             return grupos.map(g => (
               <React.Fragment key={g}>
-                {grupos.length > 1 && <div data-receta-grupo style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#2F7F45', margin: '12px 2px 2px' }}>{g}</div>}
+                {grupos.length > 1 && <div data-receta-grupo style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#2A6A3A', margin: '12px 2px 2px' }}>{g}</div>}
                 {porGrupo.get(g).map(fila)}
               </React.Fragment>
             ));
@@ -3728,8 +3728,8 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
               ))}
             </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
-              <button onClick={() => { setFilterSlot('todas'); setSort('reco'); setVeg(''); setSoloFav(false); }} style={{ flex: 1, height: 48, borderRadius: 16, border: 'none', background: '#fff', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, color: TEXT, cursor: 'pointer' }}>Limpiar</button>
-              <button onClick={() => setAvanzada(false)} style={{ flex: 2, height: 48, borderRadius: 16, border: 'none', background: TEXT, fontFamily: 'inherit', fontSize: 15, fontWeight: 700, color: '#fff', cursor: 'pointer' }}>Ver {list.length} recetas</button>
+              <button onClick={() => { setFilterSlot('todas'); setSort('reco'); setVeg(''); setSoloFav(false); }} style={{ flex: 1, height: 48, borderRadius: 20, border: 'none', background: '#fff', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, color: TEXT, cursor: 'pointer' }}>Limpiar</button>
+              <button onClick={() => setAvanzada(false)} style={{ flex: 2, height: 48, borderRadius: 20, border: 'none', background: TEXT, fontFamily: 'inherit', fontSize: 15, fontWeight: 700, color: '#fff', cursor: 'pointer' }}>Ver {list.length} recetas</button>
             </div>
           </div>
         </div>, document.body

@@ -41,7 +41,7 @@ export default function AvisoCicloFin({ fase, pendientes = 0, hoyToca = null, fi
   const chips = n <= 4 ? Array.from({ length: n }, (_, i) => `S${i + 1}`) : ['S1', '…', `S${n - 1}`, `S${n}`];
   const mancha = (c, extra) => ({ position: 'absolute', borderRadius: '50%', background: `radial-gradient(closest-side, ${c}, ${c}00)`, ...extra });
   const chip = (b, s) => (
-    <div style={{ flex: 1, minWidth: 0, background: '#F3F1EB', borderRadius: 16, padding: '10px 12px' }}>
+    <div style={{ flex: 1, minWidth: 0, background: '#F3F1EB', borderRadius: 20, padding: '10px 12px' }}>
       <b style={{ display: 'block', fontSize: 19, fontWeight: 800, letterSpacing: '-0.02em', color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b}</b>
       <span style={{ fontSize: 12, color: TEXT_MUTED, lineHeight: 1.25, display: 'block' }}>{s}</span>
     </div>
@@ -53,8 +53,8 @@ export default function AvisoCicloFin({ fase, pendientes = 0, hoyToca = null, fi
     }}>
       <style>{CSS}</style>
       <div className="ac-tarjeta" onClick={e => e.stopPropagation()} role="dialog" aria-label="Última semana del ciclo" style={{
-        background: '#FFFFFF', borderRadius: 30, maxWidth: 400, width: '100%', overflow: 'hidden',
-        boxShadow: '0 24px 60px rgba(0,0,0,.26)', maxHeight: '90vh', overflowY: 'auto', fontFamily: 'inherit',
+        background: '#FFFFFF', borderRadius: 28, maxWidth: 400, width: '100%', overflow: 'hidden',
+        boxShadow: '0 16px 44px rgba(31,31,31,0.20)', maxHeight: '90vh', overflowY: 'auto', fontFamily: 'inherit',
       }}>
         <div style={{ position: 'relative', height: 150, overflow: 'hidden', background: t.base }}>
           <div style={mancha(t.m1, { width: 240, height: 240, right: -80, top: -120 })} />
@@ -92,13 +92,13 @@ export default function AvisoCicloFin({ fase, pendientes = 0, hoyToca = null, fi
             {fin && fechaCorta(fin) ? chip(fechaCorta(fin), 'termina el ciclo') : chip(`${n}`, 'semanas de ciclo')}
           </div>
           <button data-ciclo-entendido onClick={alCerrar} style={{
-            width: '100%', marginTop: 16, padding: '15px 18px', borderRadius: 16, border: 0,
+            width: '100%', marginTop: 16, padding: '15px 18px', borderRadius: 20, border: 0,
             background: TEXT, color: '#fff', fontSize: 15.5, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit',
           }}>Entendido</button>
           {alCalendario && (
             <button data-ciclo-calendario onClick={alCalendario} style={{
               width: '100%', marginTop: 4, padding: '12px 0 2px', border: 0, background: 'transparent',
-              color: '#3C7BD6', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+              color: '#2F6CC4', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
             }}>Ver mi calendario</button>
           )}
         </div>

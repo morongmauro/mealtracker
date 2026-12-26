@@ -44,11 +44,11 @@ export default function RespuestaCoach({ name, whatsapp }) {
     setLista(l => l.slice(1)); setCerrando(false);
   };
   return (
-    <section data-respuesta-coach style={{ background: '#fff', borderRadius: 24, padding: '16px 16px 12px', margin: '14px 0 4px', boxShadow: SOMBRA }}>
+    <section data-respuesta-coach style={{ background: '#fff', borderRadius: 28, padding: '16px 16px 12px', margin: '14px 0 4px', boxShadow: SOMBRA }}>
       <div style={{ fontSize: 13, fontWeight: 700, color: AZUL }}>De tu coach</div>
       <div style={{ fontWeight: 800, fontSize: 21, color: TEXT, letterSpacing: '-.02em', marginTop: 2 }}>Te respondió</div>
       {r.nota && (
-        <div data-respuesta-nota style={{ background: '#F2F1EC', borderRadius: 16, padding: '10px 12px', marginTop: 12, fontSize: 14, color: '#55565B', lineHeight: 1.4 }}>
+        <div data-respuesta-nota style={{ background: '#F2F1EC', borderRadius: 20, padding: '10px 12px', marginTop: 12, fontSize: 14, color: '#55565B', lineHeight: 1.4 }}>
           <div style={{ fontSize: 12.5, fontWeight: 700, color: '#8A8F98', marginBottom: 2 }}>Tú{r.contexto ? `, ${r.contexto.charAt(0).toLowerCase()}${r.contexto.slice(1)}` : ''}</div>
           {r.nota}
         </div>

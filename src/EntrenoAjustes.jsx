@@ -55,7 +55,7 @@ export default function HojaAjustesEntreno({ abierta, alCerrar }) {
   return (
     <>
       <Hoja abierta={abierta && !unidades} alCerrar={alCerrar} titulo="Ajustes · Entrenamiento" alto="64vh" tono="entreno">
-        <div data-hoja-ajustes-entreno style={{ background: '#FFFFFF', borderRadius: 18, boxShadow: SOMBRA, padding: '2px 0' }}>
+        <div data-hoja-ajustes-entreno style={{ background: '#FFFFFF', borderRadius: 20, boxShadow: SOMBRA, padding: '2px 0' }}>
           <Fila id="sonido" primera Icono={SpeakerHigh} titulo="Sonido del descanso"
             detalle="Un tono al empezar y una alarma al terminar. No pausa tu música."
             derecha={<Interruptor id="sonido-descanso" etiqueta="Sonido del descanso" encendido={sonido} alCambiar={guardarSonido} />} />

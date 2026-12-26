@@ -51,14 +51,14 @@ export default function TarjetaBienestar({ name }) {
     setEstado(x && x.motivo === 'sin_red' ? 'Sin conexión. Inténtalo cuando tengas señal.' : 'No se envió. Inténtalo en un momento.');
   };
   return (
-    <section data-bienestar style={{ background: '#fff', borderRadius: 24, padding: '18px 18px 16px', margin: '14px 0 4px', boxShadow: '0 1px 2px rgba(40,40,30,.04),0 8px 22px rgba(60,60,40,.07)' }}>
+    <section data-bienestar style={{ background: '#fff', borderRadius: 28, padding: '18px 18px 16px', margin: '14px 0 4px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
       {estado === 'ok' ? (
         <div data-bienestar-ok style={{ textAlign: 'center', padding: '10px 0' }}>
           <div style={{ fontWeight: 800, fontSize: 20, color: '#1F1F1F' }}>Enviado a tu coach.</div>
         </div>
       ) : (
         <>
-          <div style={{ fontWeight: 800, fontSize: 12, letterSpacing: '0.01em', color: '#3C7BD6' }}>Cada 15 días · 10 segundos</div>
+          <div style={{ fontWeight: 800, fontSize: 12, letterSpacing: '0.01em', color: '#2F6CC4' }}>Cada 15 días · 10 segundos</div>
           <div style={{ fontWeight: 800, fontSize: 22, color: '#1F1F1F', letterSpacing: '-.02em', marginTop: 4, lineHeight: 1.2 }}>¿Cómo vienes estas dos semanas?</div>
           <div style={{ fontSize: 14.5, color: '#55565B', marginTop: 4, lineHeight: 1.35 }}>Se lo envías a tu coach.</div>
           {PREGUNTAS.map(p => (
@@ -67,12 +67,12 @@ export default function TarjetaBienestar({ name }) {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, marginTop: 8 }}>
                 {[1, 2, 3, 4, 5].map(n => (
                   <button key={n} type="button" data-valor={n} aria-pressed={r[p.k] === n} aria-label={`${p.t} ${n} de 5`} onClick={() => setR(v => ({ ...v, [p.k]: n }))} style={{
-                    height: 42, borderRadius: 14, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 800, fontSize: 16,
+                    height: 42, borderRadius: 12, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 800, fontSize: 16,
                     background: r[p.k] === n ? p.c : '#F2F1EC', color: r[p.k] === n ? '#fff' : '#3A3A3C',
                   }}>{n}</button>
                 ))}
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: '#737373', marginTop: 5 }}><span>{p.de}</span><span>{p.a}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: '#68686D', marginTop: 5 }}><span>{p.de}</span><span>{p.a}</span></div>
             </div>
           ))}
           {estado && estado !== 'enviando' && <div role="alert" style={{ marginTop: 10, fontSize: 13.5, color: '#8A3A2C' }}>{estado}</div>}

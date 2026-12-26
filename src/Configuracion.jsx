@@ -89,7 +89,7 @@ export default function Configuracion({ name, arriba = 0, alRecorrido, alProgram
       {instalar && <Hoja abierta alCerrar={() => setInstalar(false)} titulo="Configuración · Instalar la app" alto="70vh" tono="dash"><AvisoInstalar enHoja /></Hoja>}
       <CabeceraHoy tema="dash" fondo={false} voz={{ etiqueta: 'Configuración', a: 'Tu app,', b: 'a tu manera.' }} />
       {vistaApp && <ElegirVista modo={vistaApp.modo || (vistaApp.compacta ? 'compacta' : 'completa')} alCambiar={vistaApp.cambiar} />}
-      <div style={{ background: '#FFFFFF', borderRadius: 22, boxShadow: SOMBRA, padding: '4px 0' }}>
+      <div style={{ background: '#FFFFFF', borderRadius: 20, boxShadow: SOMBRA, padding: '4px 0' }}>
         {filas.map((f, i) => {
           const Tag = f.href ? 'a' : 'button';
           return (
@@ -112,7 +112,7 @@ export default function Configuracion({ name, arriba = 0, alRecorrido, alProgram
           a entrar se pide la contraseña. */}
       {alCerrarSesion && (
         <button data-cerrar-sesion onClick={() => { if (window.confirm('¿Cerrar sesión? Tu información queda guardada; para volver a entrar te pido tu contraseña.')) alCerrarSesion(); }} style={{
-          width: '100%', marginTop: 14, padding: '14px 16px', borderRadius: 18, border: 0, background: '#FFFFFF', boxShadow: SOMBRA,
+          width: '100%', marginTop: 14, padding: '14px 16px', borderRadius: 20, border: 0, background: '#FFFFFF', boxShadow: SOMBRA,
           fontFamily: 'inherit', fontSize: 15.5, fontWeight: 700, color: '#B23B30', cursor: 'pointer',
         }}>Cerrar sesión</button>
       )}
@@ -135,7 +135,7 @@ export function Interruptor({ encendido, alCambiar, etiqueta, id }) {
       width: 50, height: 30, borderRadius: 999, border: 0, padding: 2, cursor: 'pointer', flex: 'none',
       background: encendido ? '#46965A' : '#D9D6CE', transition: 'background .18s',
     }}>
-      <span style={{ display: 'block', width: 26, height: 26, borderRadius: 99, background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,.25)',
+      <span style={{ display: 'block', width: 26, height: 26, borderRadius: 99, background: '#fff', boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)',
         transform: encendido ? 'translateX(20px)' : 'translateX(0)', transition: 'transform .18s' }} />
     </button>
   );
@@ -147,14 +147,14 @@ export function HojaAvisos({ abierta, alCerrar, permiso, alActivar }) {
     <Hoja abierta={abierta} alCerrar={alCerrar} titulo="Configuración · Notificaciones" alto="72vh" tono="dash">
       <div data-hoja-avisos>
         {permiso !== 'granted' && (
-          <div style={{ background: 'rgba(118,118,128,0.12)', borderRadius: 16, padding: '12px 14px', marginBottom: 14, fontSize: 14, color: TEXT, lineHeight: 1.45 }}>
+          <div style={{ background: 'rgba(118,118,128,0.12)', borderRadius: 20, padding: '12px 14px', marginBottom: 14, fontSize: 14, color: TEXT, lineHeight: 1.45 }}>
             {permiso === 'denied' ? 'Las notificaciones están bloqueadas para esta app: actívalas en los ajustes del teléfono.' : 'Todavía no has activado los avisos en este teléfono.'}
             {permiso === 'default' && alActivar && (
               <button data-activar-avisos onClick={alActivar} style={{ display: 'block', marginTop: 10, border: 0, borderRadius: 999, padding: '10px 16px', background: TEXT, color: '#fff', fontFamily: 'inherit', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>Activar avisos</button>
             )}
           </div>
         )}
-        <div style={{ background: '#FFFFFF', borderRadius: 18, boxShadow: SOMBRA, padding: '2px 0' }}>
+        <div style={{ background: '#FFFFFF', borderRadius: 20, boxShadow: SOMBRA, padding: '2px 0' }}>
           {TIPOS_AVISO.map((t, i) => (
             <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px', borderTop: i ? '1px solid #EFEBE3' : 0 }}>
               <span style={{ flex: 1, minWidth: 0 }}>
@@ -200,7 +200,7 @@ export function RelojesLista({ name, arriba = 0, alVolver }) {
           // Listo en la app y con la llave del coach puesta en el servidor.
           const sePuede = r.listo && disponibles[r.id] !== false;
           return (
-            <div key={r.id} data-reloj={r.id} style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#FFFFFF', borderRadius: 18, padding: '14px 14px', boxShadow: SOMBRA }}>
+            <div key={r.id} data-reloj={r.id} style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#FFFFFF', borderRadius: 20, padding: '14px 14px', boxShadow: SOMBRA }}>
               <span style={{ width: 40, height: 40, borderRadius: 99, background: c ? 'rgba(70,150,90,0.15)' : '#F1EFE9', color: c ? '#2A6A3A' : TEXT, display: 'grid', placeItems: 'center', flex: 'none' }}>
                 {c ? <CheckCircle size={22} weight="fill" /> : <Watch size={21} />}
               </span>
@@ -249,7 +249,7 @@ function ElegirVista({ modo = 'completa', alCambiar }) {
   const VISTAS = PRUEBA_TODOS ? VISTAS_TODOS : VISTAS_3;
   const actual = VISTAS.find(v => v[0] === modo) || VISTAS[0];
   return (
-    <div data-elegir-vista style={{ background: '#FFFFFF', borderRadius: 22, boxShadow: SOMBRA, padding: '14px 14px 13px', marginBottom: 14 }}>
+    <div data-elegir-vista style={{ background: '#FFFFFF', borderRadius: 20, boxShadow: SOMBRA, padding: '14px 14px 13px', marginBottom: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 11 }}>
         <span style={{ width: 34, height: 34, borderRadius: 99, background: '#F1EFE9', color: TEXT, display: 'grid', placeItems: 'center', flex: 'none' }}><SquaresFour size={18} /></span>
         <span style={{ fontSize: 15.5, fontWeight: 700, color: TEXT }}>Vista de la app</span>

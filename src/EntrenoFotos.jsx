@@ -230,13 +230,13 @@ export default function EntrenoFotos({ name }) {
       )}
 
       {enviada && (
-        <div data-foto-enviada role="status" className="fade-up" style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#E6F2E9', color: '#1F5E33', borderRadius: 14, padding: '10px 13px', fontSize: 14, fontWeight: 650, marginBottom: 12 }}>
+        <div data-foto-enviada role="status" className="fade-up" style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#E6F2E9', color: '#1F5E33', borderRadius: 12, padding: '10px 13px', fontSize: 14, fontWeight: 650, marginBottom: 12 }}>
           <CheckCircle size={19} weight="fill" />Foto enviada a tu coach.
         </div>
       )}
 
       {aviso && (
-        <div style={{ background: '#FDECEA', color: '#8A2E22', borderRadius: 14, padding: '10px 13px', fontSize: 13.5, marginBottom: 12, lineHeight: 1.5 }}>{aviso}</div>
+        <div style={{ background: '#FDECEA', color: '#8A2E22', borderRadius: 12, padding: '10px 13px', fontSize: 13.5, marginBottom: 12, lineHeight: 1.5 }}>{aviso}</div>
       )}
 
       {vistaReal !== 'todas' && deLaPose.length === 0 && (
@@ -300,7 +300,7 @@ function Comparar({ fotos, izq, setIzq, pesoDe }) {
   const siguiente = () => { const i = candidatas.findIndex(f => f.id === a.id); setIzq(candidatas[(i + 1) % candidatas.length].id); };
   const img = (f, peso, nueva, onClick) => (
     <div onClick={onClick} data-comparar-lado={nueva ? 'ahora' : 'antes'} style={{ position: 'relative', cursor: onClick ? 'pointer' : 'default' }}>
-      <img src={f.url} alt={fechaLarga(f.fecha)} style={{ width: '100%', aspectRatio: '3 / 4', objectFit: 'cover', display: 'block', borderRadius: 18, background: SURFACE_2 }} />
+      <img src={f.url} alt={fechaLarga(f.fecha)} style={{ width: '100%', aspectRatio: '3 / 4', objectFit: 'cover', display: 'block', borderRadius: 20, background: SURFACE_2 }} />
       <Etiqueta f={f} peso={peso} nueva={nueva} />
     </div>
   );
@@ -322,7 +322,7 @@ function Comparar({ fotos, izq, setIzq, pesoDe }) {
         {img(a, pa, false, candidatas.length > 1 ? siguiente : null)}
         {img(b, pb, true, null)}
       </div>
-      <div data-comparar-datos style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginTop: 10, background: '#F6F6F8', borderRadius: 16, padding: '11px 14px' }}>
+      <div data-comparar-datos style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginTop: 10, background: '#F6F6F8', borderRadius: 20, padding: '11px 14px' }}>
         <div><div style={{ fontSize: 12, color: TEXT_MUTED }}>Diferencia</div><div style={{ fontSize: 16, fontWeight: 800, color: pa != null && pb != null ? VERDE : TEXT_LIGHT }}>{pa != null && pb != null ? dif(pb - pa) : 'sin peso'}</div></div>
         <div><div style={{ fontSize: 12, color: TEXT_MUTED }}>Tiempo</div><div style={{ fontSize: 16, fontWeight: 800, color: TEXT }}>{tiempo(d)}</div></div>
         <div><div style={{ fontSize: 12, color: TEXT_MUTED }}>Fotos</div><div style={{ fontSize: 16, fontWeight: 800, color: TEXT }}>{fotos.length}</div></div>
@@ -340,7 +340,7 @@ function Galeria({ fotos, pesoDe, alElegir, alQuitar, conPose = false }) {
       {orden.map((f, i) => (
         <div key={f.id} style={{ position: 'relative' }}>
           <div onClick={alElegir ? () => alElegir(f) : undefined} style={{ position: 'relative', cursor: alElegir ? 'pointer' : 'default' }}>
-            <img src={f.url} alt={fechaLarga(f.fecha)} loading="lazy" style={{ width: '100%', aspectRatio: '3 / 4', objectFit: 'cover', display: 'block', borderRadius: 16, background: SURFACE_2 }} />
+            <img src={f.url} alt={fechaLarga(f.fecha)} loading="lazy" style={{ width: '100%', aspectRatio: '3 / 4', objectFit: 'cover', display: 'block', borderRadius: 20, background: SURFACE_2 }} />
             <Etiqueta f={f} peso={pesoDe(f)} nueva={i === 0} conPose={conPose} chica />
           </div>
           <button onClick={() => alQuitar(f)} aria-label={`Quitar foto del ${fechaLarga(f.fecha)}`} data-quitar-foto style={{
@@ -361,7 +361,7 @@ function GuiaPose({ abierta, pose, alCerrar, alAbrirCamara }) {
   return (
     <Hoja abierta={abierta} alCerrar={alCerrar} titulo="Fotos · Guía de pose" alto="78vh">
       <div data-guia-pose>
-        <div style={{ position: 'relative', background: '#1F1F1F', borderRadius: 22, aspectRatio: '3 / 4', display: 'grid', placeItems: 'center', overflow: 'hidden' }}>
+        <div style={{ position: 'relative', background: '#1F1F1F', borderRadius: 20, aspectRatio: '3 / 4', display: 'grid', placeItems: 'center', overflow: 'hidden' }}>
           <div style={{ position: 'absolute', top: 14, left: 0, right: 0, textAlign: 'center', color: '#fff', fontSize: 14, fontWeight: 700 }}>{nombrePose(pose)} · misma luz, misma distancia</div>
           <svg viewBox="0 0 120 220" width="46%" style={{ display: 'block' }} aria-hidden="true">
             <g fill="none" stroke="rgba(255,255,255,.85)" strokeWidth="2" strokeDasharray="5 5" strokeLinecap="round" strokeLinejoin="round">

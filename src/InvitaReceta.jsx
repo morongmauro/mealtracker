@@ -81,7 +81,7 @@ export default function InvitaReceta({ entries = [], goals, consumed, alAbrir, d
     ? `${cuantas === 'Una' ? 'Una receta que cabe' : `${cuantas} recetas que caben`} en lo que te queda hoy.`
     : `${cuantas === 'Una' ? 'Una receta' : `${cuantas} recetas`} para tu ${NOMBRE[slot]}.`;
   return (
-    <div data-invita-receta={slot} style={dentro ? { marginTop: 16 } : { marginTop: 12, background: '#FFFFFF', borderRadius: 22, padding: '16px 16px 14px', boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 8px 22px rgba(60,60,40,0.07)' }}>
+    <div data-invita-receta={slot} style={dentro ? { marginTop: 16 } : { marginTop: 12, background: '#FFFFFF', borderRadius: 20, padding: '16px 16px 14px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
         {dentro
           ? <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, lineHeight: 1.3 }}>¿Aún no? {lote.caben ? `${cuantas} que ${recetas.length === 1 ? 'cabe' : 'caben'} en lo que te queda` : `${cuantas} para tu ${NOMBRE[slot]}`}</div>
@@ -92,7 +92,7 @@ export default function InvitaReceta({ entries = [], goals, consumed, alAbrir, d
         {recetas.map(r => (
           <button type="button" key={r.id} data-invita-abrir={r.id} onClick={() => abrir(r.id)}
             style={{ flex: '0 0 calc((100% - 20px) / 3)', minWidth: 0, border: 'none', background: 'none', padding: 0, textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer' }}>
-            <div style={{ position: 'relative', width: '100%', aspectRatio: '1 / 1', borderRadius: 14, overflow: 'hidden', background: '#EFE9DF' }}>
+            <div style={{ position: 'relative', width: '100%', aspectRatio: '1 / 1', borderRadius: 12, overflow: 'hidden', background: '#EFE9DF' }}>
               <img src={`/recetas/plato/${r.id}.jpg`} alt="" loading="lazy" decoding="async" onError={(e) => { e.currentTarget.style.display = 'none'; }}
                 style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.3)' }} />
             </div>

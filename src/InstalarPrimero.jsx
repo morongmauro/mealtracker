@@ -27,8 +27,8 @@ const esChromeIphone = () => /CriOS/i.test(ua());
 
 
 const Paso = ({ icono, children }) => (
-  <div style={{ display: 'flex', gap: 12, alignItems: 'center', background: 'rgba(255,255,255,0.85)', borderRadius: 16, padding: '11px 12px', marginTop: 8, fontSize: 15, lineHeight: 1.35, color: GRAFITO, textAlign: 'left' }}>
-    <span style={{ flex: 'none', width: 32, height: 32, borderRadius: 10, background: '#E6EEF9', color: '#2F6CC4', display: 'grid', placeItems: 'center' }}>{icono}</span>
+  <div style={{ display: 'flex', gap: 12, alignItems: 'center', background: 'rgba(255,255,255,0.85)', borderRadius: 20, padding: '11px 12px', marginTop: 8, fontSize: 15, lineHeight: 1.35, color: GRAFITO, textAlign: 'left' }}>
+    <span style={{ flex: 'none', width: 32, height: 32, borderRadius: 12, background: '#E6EEF9', color: '#2F6CC4', display: 'grid', placeItems: 'center' }}>{icono}</span>
     <span>{children}</span>
   </div>
 );

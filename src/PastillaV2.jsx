@@ -19,7 +19,7 @@ export function Pastilla({ icono: Icono, children, onClick, href, badge, color =
         width: soloIcono ? (mini ? 34 : chica ? 36 : 46) : undefined,
         padding: soloIcono ? 0 : apretada ? '0 9px' : mini ? '0 11px' : chica ? '0 13px' : '0 18px',
         borderRadius: 999, background: 'rgba(255,255,255,0.88)', border: 'none', cursor: 'pointer', textDecoration: 'none',
-        boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 6px 16px rgba(60,60,40,0.06)',
+        boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
         fontFamily: 'inherit', fontSize: mini ? 13.5 : chica ? 14 : 15.5, fontWeight: 700, color: TEXT, whiteSpace: 'nowrap',
         position: 'relative', flex: 'none',
       }}>

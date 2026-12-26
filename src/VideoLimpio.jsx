@@ -96,7 +96,7 @@ export default function VideoLimpio({ src, miniatura, titulo }) {
   const tapado = !listo || pausado;
 
   return (
-    <div data-video-limpio style={{ position: 'relative', borderRadius: 14, overflow: 'hidden', aspectRatio: '16 / 9', background: '#000' }}>
+    <div data-video-limpio style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', aspectRatio: '16 / 9', background: '#000' }}>
       <iframe ref={marco} src={url} title={titulo} tabIndex={-1}
         allow="autoplay; encrypted-media; picture-in-picture"
         style={{ position: 'absolute', left: 0, width: '100%', top: -SOBRA, height: `calc(100% + ${2 * SOBRA}px)`, border: 'none', pointerEvents: 'none' }} />

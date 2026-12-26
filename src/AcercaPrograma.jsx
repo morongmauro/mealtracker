@@ -166,7 +166,7 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, arriba }) {
       {hojaFiltros && createPortal(
         <div data-hoja-filtros-programa onClick={(e) => { if (e.target === e.currentTarget) setHojaFiltros(false); }} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(31,31,31,.38)', fontFamily: 'inherit', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
           <div role="dialog" aria-label="Filtros del programa" style={{ width: '100%', maxWidth: 560, maxHeight: '75vh', overflow: 'auto', background: '#F3F1EB', borderRadius: '26px 26px 0 0', padding: '14px 20px calc(24px + env(safe-area-inset-bottom, 0px))' }}>
-            <div style={{ width: 40, height: 5, borderRadius: 9, background: '#D6D1C7', margin: '0 auto 12px' }} />
+            <div style={{ width: 40, height: 5, borderRadius: 12, background: '#D6D1C7', margin: '0 auto 12px' }} />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontSize: 18, fontWeight: 800, color: TEXT }}>Ir a y filtrar</span>
               <button onClick={() => setHojaFiltros(false)} aria-label="Cerrar" style={{ border: 0, background: 'rgba(118,118,128,.16)', borderRadius: 99, width: 30, height: 30, display: 'grid', placeItems: 'center', cursor: 'pointer' }}><X size={14} /></button>
@@ -174,7 +174,7 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, arriba }) {
             <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '.05em', textTransform: 'uppercase', color: TEXT_MUTED, margin: '16px 0 8px' }}>Ir a una parte</div>
             <div style={{ display: 'grid', gap: 8 }}>
               {INDICE.map(([id, t]) => (
-                <button key={id} onClick={() => { setHojaFiltros(false); setTimeout(() => ir(id), 60); }} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left', border: '1.5px solid #DDD6CA', background: '#fff', borderRadius: 16, padding: '13px 14px', fontFamily: 'inherit', fontSize: 16, fontWeight: 650, color: TEXT, cursor: 'pointer' }}>
+                <button key={id} onClick={() => { setHojaFiltros(false); setTimeout(() => ir(id), 60); }} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left', border: '1.5px solid #DDD6CA', background: '#fff', borderRadius: 20, padding: '13px 14px', fontFamily: 'inherit', fontSize: 16, fontWeight: 650, color: TEXT, cursor: 'pointer' }}>
                   <span style={{ flex: 1 }}>{t}</span><ArrowRight size={16} color={TEXT_LIGHT} />
                 </button>
               ))}
@@ -182,7 +182,7 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, arriba }) {
             <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '.05em', textTransform: 'uppercase', color: TEXT_MUTED, margin: '18px 0 8px' }}>Preguntas frecuentes · tema</div>
             <div style={{ display: 'grid', gap: 8 }}>
               {['Todas', 'Proceso', 'Entrenamiento', 'Alimentación'].map(f => (
-                <button key={f} aria-pressed={filtro === f} onClick={() => { setFiltro(f); setAbierta(null); }} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left', border: `1.5px solid ${filtro === f ? N.base : '#DDD6CA'}`, background: '#fff', borderRadius: 16, padding: '13px 14px', fontFamily: 'inherit', fontSize: 16, fontWeight: 650, color: TEXT, cursor: 'pointer' }}>
+                <button key={f} aria-pressed={filtro === f} onClick={() => { setFiltro(f); setAbierta(null); }} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left', border: `1.5px solid ${filtro === f ? N.base : '#DDD6CA'}`, background: '#fff', borderRadius: 20, padding: '13px 14px', fontFamily: 'inherit', fontSize: 16, fontWeight: 650, color: TEXT, cursor: 'pointer' }}>
                   <i style={{ width: 20, height: 20, borderRadius: '50%', border: `2px solid ${filtro === f ? N.base : '#C9C2B6'}`, background: filtro === f ? N.base : 'transparent', boxShadow: filtro === f ? 'inset 0 0 0 4px #fff' : 'none', flex: 'none', boxSizing: 'border-box' }} />{f}
                 </button>
               ))}
@@ -197,7 +197,7 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, arriba }) {
       {/* 1 · La idea */}
       <section data-parte="metodo" style={{ ...bloque, marginTop: 18, scrollMarginTop: 80 }}>
         {/* Clara, no negra: abrir con un bloque negro se sentía pesado (y el negro es el color de los botones). */}
-        <div style={{ background: '#FFF1E4', color: TEXT, borderRadius: 22, padding: '20px 20px 22px' }}>
+        <div style={{ background: '#FFF1E4', color: TEXT, borderRadius: 20, padding: '20px 20px 22px' }}>
           <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '0.01em', color: N.ink }}>El método en una idea</div>
           <div style={{ fontSize: 23, fontWeight: 800, letterSpacing: '-0.025em', lineHeight: 1.15, marginTop: 8 }}>Se acabó la improvisación.</div>
           <p style={{ fontSize: 15.5, lineHeight: 1.5, margin: '10px 0 0', color: TEXT_MUTED }}>
@@ -228,7 +228,7 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, arriba }) {
                   </div>
                 </div>
                 <p style={{ fontSize: 15, lineHeight: 1.5, color: TEXT, margin: '12px 0 0' }}>{p.texto}</p>
-                <ul style={{ listStyle: 'none', padding: '10px 12px', margin: '12px 0 0', background: CREMA, borderRadius: 14 }}>
+                <ul style={{ listStyle: 'none', padding: '10px 12px', margin: '12px 0 0', background: CREMA, borderRadius: 12 }}>
                   {p.esencia.map(e => (
                     <li key={e} style={{ display: 'flex', gap: 8, fontSize: 14, color: TEXT, lineHeight: 1.4, padding: '3px 0' }}>
                       <span style={{ width: 6, height: 6, borderRadius: 99, background: p.color.base, marginTop: 7, flex: 'none' }} />{e}
@@ -315,8 +315,8 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, arriba }) {
       <section data-parte="recorrido" style={{ ...bloque, scrollMarginTop: 80 }}>
         <button data-abrir-recorrido onClick={alRecorrido} style={{
           width: '100%', textAlign: 'left', border: 0, cursor: 'pointer', fontFamily: 'inherit',
-          background: N.base, color: '#fff', borderRadius: 22, padding: '18px 18px', display: 'flex', alignItems: 'center', gap: 14,
-          boxShadow: '0 8px 22px rgba(238,132,52,0.28)',
+          background: N.base, color: '#fff', borderRadius: 20, padding: '18px 18px', display: 'flex', alignItems: 'center', gap: 14,
+          boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)',
         }}>
           <span style={{ width: 46, height: 46, borderRadius: 99, background: 'rgba(255,255,255,0.2)', display: 'grid', placeItems: 'center', flex: 'none' }}>
             <Compass size={26} weight="bold" />

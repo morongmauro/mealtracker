@@ -9,7 +9,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 import React from 'react';
 import { Sun, SunHorizon, Moon, Cookie, Plus, Microphone, PencilSimple, ArrowCounterClockwise } from '@phosphor-icons/react';
-import { TEXT, TEXT_MUTED, TEXT_LIGHT, C_PROTEIN, C_CARBS_TEXTO, C_FAT } from './theme.js';
+import { C_FAT_TEXTO, C_PROTEIN_TEXTO, TEXT, TEXT_MUTED, TEXT_LIGHT, C_PROTEIN, C_CARBS_TEXTO, C_FAT } from './theme.js';
 import { enPrueba } from './vistaApp.js';
 
 export const MOMENTOS = [
@@ -61,24 +61,24 @@ export function igualQueAyer(ayer = [], k) {
 function IgualQueAyer({ rep, alRepetir }) {
   if (!rep || !alRepetir) return null;
   return (
-    <div data-igual-ayer style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 10, padding: '11px 12px 11px 14px', borderRadius: 18, background: '#F2F1EC' }}>
+    <div data-igual-ayer style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 10, padding: '11px 12px 11px 14px', borderRadius: 20, background: '#F2F1EC' }}>
       <ArrowCounterClockwise size={18} weight="bold" color={VERDE} style={{ flex: 'none' }} />
       <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, color: '#3A3A3C', lineHeight: 1.3 }}>
         <b style={{ display: 'block', color: TEXT }}>Igual que ayer</b>
         <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{rep.kcal} kcal · {rep.texto}</span>
       </span>
       <button type="button" data-igual-ayer-anotar onClick={() => alRepetir(rep.lista)} style={{ flex: 'none', minHeight: 40, padding: '0 16px', border: 'none', borderRadius: 999,
-        background: '#46965A', color: '#fff', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Anotar</button>
+        background: '#2F7F45', color: '#fff', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Anotar</button>
     </div>
   );
 }
 
-const TARJETA = { background: '#FFFFFF', borderRadius: 20, boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.06)' };
+const TARJETA = { background: '#FFFFFF', borderRadius: 20, boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' };
 
 // Lo registrado en un momento: sus alimentos en filas cortas y los macros.
 function Registro({ e }) {
   return (
-    <div data-comida-hoy style={{ background: '#F7F6F1', borderRadius: 14, padding: '9px 11px 8px', margin: '2px 0 8px 46px', lineHeight: 1.25 }}>
+    <div data-comida-hoy style={{ background: '#F7F6F1', borderRadius: 12, padding: '9px 11px 8px', margin: '2px 0 8px 46px', lineHeight: 1.25 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
         {e.time && <span style={{ fontSize: 12, fontWeight: 600, color: TEXT_LIGHT }}>{e.time}</span>}
         <span style={{ flex: 1 }} />
@@ -91,7 +91,7 @@ function Registro({ e }) {
         </div>
       ))}
       <div className="num" style={{ display: 'flex', gap: 10, fontSize: 12, fontWeight: 700, marginTop: 4 }}>
-        <span style={{ color: C_PROTEIN }}>P {fmt1(e.p)}g</span><span style={{ color: C_CARBS_TEXTO }}>C {fmt1(e.c)}g</span><span style={{ color: C_FAT }}>G {fmt1(e.g)}g</span>
+        <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(e.p)}g</span><span style={{ color: C_CARBS_TEXTO }}>C {fmt1(e.c)}g</span><span style={{ color: C_FAT_TEXTO }}>G {fmt1(e.g)}g</span>
       </div>
     </div>
   );
@@ -107,7 +107,7 @@ function ListaDelDia({ momentosLista, por, otras, primeroVacio, alAgregar }) {
         return (
           <div key={m.k} data-momento={m.k} data-registrado={lista.length ? '1' : undefined} style={{ borderTop: i ? '1px solid #F0EEE8' : 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0' }}>
-              <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 12, flex: 'none', display: 'grid', placeItems: 'center', background: lista.length ? 'rgba(70,150,90,0.14)' : '#F2F1EC', color: lista.length ? VERDE : '#737373' }}>
+              <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 12, flex: 'none', display: 'grid', placeItems: 'center', background: lista.length ? 'rgba(70,150,90,0.14)' : '#F2F1EC', color: lista.length ? VERDE : '#68686D' }}>
                 <m.Icono size={18} weight={lista.length ? 'fill' : 'regular'} />
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -182,14 +182,14 @@ export default function DiaComidas({ entries = [], alAgregar, alDictar, debajo =
     return (
       <div data-dia-comidas>
         {pendiente}
-        <div data-prota-comida data-comida-en-hora={enHora} style={{ ...TARJETA, borderRadius: 26, padding: 18, marginTop: atras.length ? 12 : 14, boxShadow: '0 2px 4px rgba(20,20,30,.04), 0 18px 40px rgba(20,30,60,.10)' }}>
+        <div data-prota-comida data-comida-en-hora={enHora} style={{ ...TARJETA, borderRadius: 28, padding: 18, marginTop: atras.length ? 12 : 14, boxShadow: '0 16px 44px rgba(31,31,31,0.20)' }}>
           <div style={{ fontSize: 17, fontWeight: 800, color: TEXT, letterSpacing: '-0.01em' }}>{m.nombre}</div>
           <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, marginTop: 10 }}>{YA[enHora]}</div>
           <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
             <button type="button" data-prota-dictar onClick={alDictar} style={{ flex: 1, height: 48, border: 'none', borderRadius: 999, background: '#F1F2F4', color: TEXT, fontFamily: 'inherit', fontSize: 15.5, fontWeight: 700,
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer' }}><Microphone size={18} weight="fill" />Dictar</button>
             <button type="button" data-prota-escribir onClick={() => alAgregar && alAgregar(m)} aria-label={`Escribir ${m.nombre.toLowerCase()}`} style={{ flex: 1, height: 48, border: 'none', borderRadius: 999,
-              background: '#46965A', color: '#fff', fontFamily: 'inherit', fontSize: 15.5, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer' }}><PencilSimple size={17} weight="bold" />Escribir</button>
+              background: '#2F7F45', color: '#fff', fontFamily: 'inherit', fontSize: 15.5, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer' }}><PencilSimple size={17} weight="bold" />Escribir</button>
           </div>
           <IgualQueAyer rep={igualQueAyer(ayer, enHora)} alRepetir={alRepetir} />
           {debajo && React.isValidElement(debajo) ? React.cloneElement(debajo, { dentro: true }) : debajo}
@@ -203,7 +203,7 @@ export default function DiaComidas({ entries = [], alAgregar, alDictar, debajo =
     <div data-dia-comidas>
       {pendiente}
       {prota && (
-        <div data-prota-comida style={{ ...TARJETA, borderRadius: 26, padding: 18, marginTop: atras.length ? 12 : 14, boxShadow: '0 2px 4px rgba(20,20,30,.04), 0 18px 40px rgba(20,30,60,.10)' }}>
+        <div data-prota-comida style={{ ...TARJETA, borderRadius: 28, padding: 18, marginTop: atras.length ? 12 : 14, boxShadow: '0 16px 44px rgba(31,31,31,0.20)' }}>
           <div style={{ fontSize: 22, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em' }}>{PREGUNTA[prota.k]}</div>
           <div style={{ height: 16 }} />
           <div style={{ display: 'flex', gap: 10 }}>
@@ -212,7 +212,7 @@ export default function DiaComidas({ entries = [], alAgregar, alDictar, debajo =
             {/* Escribir (verde, el principal) abre el chat con el teclado listo y el
                 momento puesto; Dictar abre el chat con el micrófono ya prendido. */}
             <button type="button" data-prota-escribir onClick={() => alAgregar && alAgregar(prota)} aria-label={`Escribir ${prota.nombre.toLowerCase()}`} style={{ flex: 1, height: 52, border: 'none', borderRadius: 999,
-              background: '#46965A', color: '#fff', fontFamily: 'inherit', fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer' }}><PencilSimple size={18} weight="bold" />Escribir</button>
+              background: '#2F7F45', color: '#fff', fontFamily: 'inherit', fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer' }}><PencilSimple size={18} weight="bold" />Escribir</button>
           </div>
           <IgualQueAyer rep={igualQueAyer(ayer, prota.k)} alRepetir={alRepetir} />
         </div>
@@ -227,7 +227,7 @@ export default function DiaComidas({ entries = [], alAgregar, alDictar, debajo =
           <span style={{ display: 'block', fontSize: 15, fontWeight: 750, color: TEXT }}>¿Más rápido?</span>
           <span style={{ display: 'block', fontSize: 13, color: TEXT_MUTED, marginTop: 2 }}>Dicta todo tu día de una vez.</span>
         </span>
-        <span aria-hidden="true" style={{ width: 48, height: 48, borderRadius: 99, background: TEXT, color: '#FFFFFF', display: 'grid', placeItems: 'center', flex: 'none', boxShadow: '0 8px 18px rgba(0,0,0,0.18)' }}>
+        <span aria-hidden="true" style={{ width: 48, height: 48, borderRadius: 99, background: TEXT, color: '#FFFFFF', display: 'grid', placeItems: 'center', flex: 'none', boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)' }}>
           <Microphone size={21} weight="fill" />
         </span>
       </button>}

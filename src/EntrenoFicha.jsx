@@ -54,7 +54,7 @@ function QueEntrenas({ p }) {
   if (!p.titulo && !p.tambien.length) return null;
   const chip = (t, key) => <span key={key} style={{ display: 'inline-flex', padding: '5px 10px', borderRadius: 999, background: '#fff', fontSize: 13, fontWeight: 650, color: TEXT }}>{t}</span>;
   return (
-    <div data-ficha-familia={p.familia} style={{ marginTop: 14, background: p.tinte, borderRadius: 18, padding: '12px 14px' }}>
+    <div data-ficha-familia={p.familia} style={{ marginTop: 14, background: p.tinte, borderRadius: 20, padding: '12px 14px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         {p.titulo && <div style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>{p.titulo}</div>}
         <span style={{ fontSize: 12, fontWeight: 750, color: '#fff', background: p.color, padding: '3px 9px', borderRadius: 99, marginLeft: 'auto' }}>{p.etiqueta}</span>
@@ -62,13 +62,13 @@ function QueEntrenas({ p }) {
       {p.frase && <div data-ficha-frase style={{ fontSize: 14.5, lineHeight: 1.4, color: TEXT, marginTop: 4 }}>{p.frase}</div>}
       {p.arts.length > 0 && (
         <div data-ficha-articulaciones style={{ marginTop: 10 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#737373', marginBottom: 6 }}>Articulaciones que mueves</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: '#68686D', marginBottom: 6 }}>Articulaciones que mueves</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{p.arts.map((a, i) => chip(a.charAt(0).toUpperCase() + a.slice(1), i))}</div>
         </div>
       )}
       {p.tambien.length > 0 && (
         <div data-ficha-tambien style={{ marginTop: 10 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#737373', marginBottom: 6 }}>También mejora</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: '#68686D', marginBottom: 6 }}>También mejora</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{p.tambien.map((t, i) => chip(t, i))}</div>
         </div>
       )}
@@ -115,7 +115,7 @@ export default function Ejercicio({ item, abierto, alCerrar }) {
       {video && !verVideo && (
         <button onClick={() => setVerVideo(true)} style={{
           position: 'relative', width: '100%', padding: 0, border: 'none',
-          borderRadius: 14, overflow: 'hidden', cursor: 'pointer',
+          borderRadius: 12, overflow: 'hidden', cursor: 'pointer',
           background: SURFACE_2, aspectRatio: '16 / 9', display: 'block',
         }}>
           {thumb && <img src={thumb} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
@@ -137,7 +137,7 @@ export default function Ejercicio({ item, abierto, alCerrar }) {
         <VideoLimpio src={urlVideoLimpio(e)} miniatura={thumb} titulo={e.nombre} />
       )}
       {video && verVideo && !v2Activa() && (
-        <div style={{ borderRadius: 14, overflow: 'hidden', aspectRatio: '16 / 9', background: '#000' }}>
+        <div style={{ borderRadius: 12, overflow: 'hidden', aspectRatio: '16 / 9', background: '#000' }}>
           <iframe src={`${video}&autoplay=1`} title={e.nombre} allowFullScreen
                   allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
                   style={{ width: '100%', height: '100%', border: 'none' }} />
@@ -145,7 +145,7 @@ export default function Ejercicio({ item, abierto, alCerrar }) {
       )}
       {!video && (
         <div style={{
-          borderRadius: 14, background: SURFACE_2, padding: '22px 16px',
+          borderRadius: 12, background: SURFACE_2, padding: '22px 16px',
           textAlign: 'center', color: TEXT_LIGHT, fontSize: 13,
         }}>
           Este ejercicio todavía no tiene video.
@@ -231,7 +231,7 @@ export default function Ejercicio({ item, abierto, alCerrar }) {
           posibles errores (lo que no), en una sola tarjeta separadas por una
           línea. Títulos en minúscula, como el resto de la app. ── */}
       {v2Activa() && (claves.length > 0 || errores.length > 0) && (
-        <div data-ficha-tecnica style={{ marginTop: 14, background: '#fff', borderRadius: 18, padding: '12px 14px', boxShadow: '0 1px 2px rgba(40,40,30,.04), 0 6px 16px rgba(60,60,40,.06)' }}>
+        <div data-ficha-tecnica style={{ marginTop: 14, background: '#fff', borderRadius: 20, padding: '12px 14px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
           {claves.length > 0 && (
             <div data-ficha-claves>
               <div style={{ fontSize: 15, fontWeight: 800, color: TEXT, marginBottom: 6 }}>Cómo hacerlo bien</div>

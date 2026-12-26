@@ -11,7 +11,7 @@ import React from 'react';
 import { Barbell, ForkKnife, SquaresFour, ChartLineUp, GraduationCap, UsersThree, ChatCircle, GearSix, FilmStrip, Sun, BookOpenText, CalendarBlank, WhatsappLogo, ChartBar, Brain } from '@phosphor-icons/react';
 import { Hoja } from './entrenoUI.jsx';
 import { AnilloMarca } from './GraficasV2.jsx';
-import { SECCION, DASH_AZUL, TEXT, TEXT_MUTED, DANGER } from './theme.js';
+import { FONDO_MENU, SECCION, DASH_AZUL, TEXT, TEXT_MUTED, DANGER } from './theme.js';
 import { enPrueba } from './vistaApp.js';
 
 const SOMBRA = '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.07)';
@@ -34,8 +34,10 @@ export function BarraCompacta({ activa, alEntreno, alComida, alMas, barRef, ocul
       padding: P ? '0 18px calc(14px + env(safe-area-inset-bottom, 0px))' : '0 10px calc(10px + env(safe-area-inset-bottom, 0px))',
     }}>
       {P && <div aria-hidden="true" data-velo-barra style={{
-        position: 'absolute', left: 0, right: 0, bottom: 0, height: 'calc(100% + 6px)', pointerEvents: 'none',
-        background: 'linear-gradient(0deg, rgba(252,252,253,0.55) 0%, rgba(252,252,253,0.25) 50%, rgba(252,252,253,0) 100%)',
+        // Fondo sólido detrás de la barra: nada se lee por debajo ni por los
+        // lados. Se funde en los 22 px de arriba, para que no corte en seco.
+        position: 'absolute', left: 0, right: 0, bottom: 0, height: 'calc(100% + 22px)', pointerEvents: 'none',
+        background: `linear-gradient(0deg, ${FONDO_MENU} 0%, ${FONDO_MENU} calc(100% - 30px), rgba(246,245,241,0) 100%)`,
       }} />}
       <style>{`
         .vc-cristal {

@@ -60,9 +60,9 @@ const pastel = (hex, f = 0.24) => {
 // grande sobre claro).
 export const TEMAS = {
   // Entrenamiento: grises con un toque de amarillo suave (mancha y frase).
-  entreno: { banda: ['#888E97', '#90969E'], m1: '#A3AAB3', m2: '#D5D9DE', m3: '#F4DC93', base: '#EFF0F2', tinta: '#C9A43E' },
+  entreno: { banda: ['#888E97', '#90969E'], m1: '#A3AAB3', m2: '#D5D9DE', m3: '#F4DC93', base: '#EFF0F2', tinta: '#8A6A0C' },
   comida:  { banda: ['#7EB98D', '#87BD94'], m1: '#9CCFA8', m2: '#D7EEDC', m3: '#F7E1A0', base: '#F0F8F1', tinta: '#2F7F45' },
-  aprende: { banda: ['#F2A66B', '#F3AD78'], m1: '#F6B98C', m2: '#FBE0CB', m3: '#A9C6EE', base: '#FDF3EA', tinta: '#C95F17' },
+  aprende: { banda: ['#F2A66B', '#F3AD78'], m1: '#F6B98C', m2: '#FBE0CB', m3: '#A9C6EE', base: '#FDF3EA', tinta: '#A8460B' },
   // El Dash, todo en azules: banda más intensa y manchas de varios tonos
   // de azul; la segunda línea de la frase, en el azul de la sección.
   dash:    { banda: ['#5D92DD', '#6A9BE1'], m1: '#7FA6E2', m2: '#B9D0F3', m3: '#5E92DA', m4: '#D0DFF6', base: '#E3ECF9', tinta: '#2F6CC4' },

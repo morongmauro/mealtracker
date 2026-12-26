@@ -36,8 +36,8 @@ export // Tarjeta blanca, esquinas amplias y sin borde: la sombra apenas la sepa
 function Tarjeta({ titulo, detalle, accion, children, style, colorTitulo = TEXT }) {
   return (
     <section data-tarjeta={typeof titulo === 'string' ? titulo : undefined} style={{
-      background: TARJETA, borderRadius: 24, padding: '18px 18px 16px', marginTop: 12,
-      boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 10px 28px rgba(60,60,40,0.07)', ...style,
+      background: TARJETA, borderRadius: 28, padding: '18px 18px 16px', marginTop: 12,
+      boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', ...style,
     }}>
       {(titulo || accion) && (
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>

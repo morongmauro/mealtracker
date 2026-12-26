@@ -40,3 +40,16 @@
    teléfono): el centro tapa todo, también la barra de abajo. */
 html.em-video-completo [data-aprende]{z-index:2147483000 !important;}
 html.em-video-completo iframe[data-centro]{position:fixed !important;inset:0 !important;width:100% !important;height:100% !important;z-index:2147483000 !important;visibility:visible !important;}
+
+/* Lo que se toca, siempre de 44 × 44 como mínimo aunque se vea más chico: el
+   área de más es invisible y no mueve nada. (:where = cualquier regla propia
+   de un botón manda sobre esta.) */
+:where(button, a[role="button"], [data-boton-cristal]) { position: relative; }
+:where(button, a[role="button"], [data-boton-cristal])::after {
+  content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: max(100%, 44px); height: max(100%, 44px); border-radius: inherit;
+}
+/* Pegados entre sí a propósito: ahí el área de uno taparía al de al lado. */
+:where([data-escala-intensidad], [data-calendario-comidas], [data-vista="mes"], nav) button::after { content: none; }
+/* El texto de ejemplo de los campos se lee (mínimo 4,5 a 1). */
+:where(input, textarea)::placeholder { color: #5F5F64; opacity: 1; }

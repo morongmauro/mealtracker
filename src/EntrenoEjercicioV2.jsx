@@ -39,23 +39,22 @@ const GRAFITO = '#1D1D1F';
 const AMARILLO = '#F2C94C';
 // «Hecho» en toda la rutina: el verde de la marca con el visto blanco.
 const VERDE_HECHO = '#46965A';
-// El círculo de marcar se ve de 28 px, pero se toca en un área más grande
-// (invisible): con la mano sudada en el gimnasio no hay que apuntar.
+// El círculo de marcar se ve de 38 px y se toca en 46 (área invisible): con la mano sudada en el gimnasio no hay que apuntar.
 if (typeof document !== 'undefined' && !document.getElementById('rv2-check-area')) {
   const st = document.createElement('style');
   st.id = 'rv2-check-area';
   st.textContent = 'button[aria-label^="Marcar serie"],button[aria-label^="Deshacer serie"]{position:relative}'
-    + 'button[aria-label^="Marcar serie"]::after,button[aria-label^="Deshacer serie"]::after{content:"";position:absolute;inset:-8px}';
+    + 'button[aria-label^="Marcar serie"]::after,button[aria-label^="Deshacer serie"]::after{content:"";position:absolute;inset:-4px}';
   document.head.appendChild(st);
 }
 const CAMPO = '#F2F2F4';
-const GRIS = '#737373';
+const GRIS = '#68686D';
 const HECHO_FONDO = '#EEF6F0';   // verde muy suave: el «hecho» es verde en toda la rutina
 const HECHO_BORDE = 'rgba(242,201,76,0.45)';
 const HECHO_TINTA = '#8A6A12';
 const TARJETA = {
-  background: SURFACE, borderRadius: 22, marginBottom: 12,
-  boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 8px 22px -12px rgba(0,0,0,0.16)',
+  background: SURFACE, borderRadius: 20, marginBottom: 12,
+  boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
 };
 // ── Al terminar un ejercicio: se pliega SUAVE ────────────────────────────
 // Antes se cerraba de golpe: la tarjeta (unos 800 px) pasaba a una línea en
@@ -101,7 +100,7 @@ function usePliegue(completo) {
 
 const CSS_RUTINA = `
 .rv2-campo:focus { background: #FFFFFF !important; box-shadow: inset 0 0 0 2px ${'#1D1D1F'} !important; }
-.rv2-campo::placeholder { color: #B4B4BA; opacity: 1; -webkit-text-fill-color: #B4B4BA; font-weight: 600; }
+.rv2-campo::placeholder { color: #66666B; opacity: 1; -webkit-text-fill-color: #66666B; font-weight: 600; }
 `;
 
 // ── Los tres momentos ─────────────────────────────────────────────────────
@@ -283,7 +282,7 @@ function Botones({ items, chico = false, soloIconos = false, chicos = false }) {
         <button key={texto} onClick={onClick} aria-label={video ? `${texto} (tu coach te pidió un video)` : punto ? `${texto} (${punto} sin leer de tu coach)` : fijo ? `${texto} (recordatorio fijo de tu coach)` : texto} title={texto} data-pildora-ejercicio data-pildora-video={video ? '1' : undefined} style={{
           position: 'relative',
           width: chicos ? 32 : 34, height: chicos ? 32 : 34, borderRadius: 999, border: 'none', background: '#FFFFFF', color: TEXT, cursor: 'pointer', padding: 0,
-          boxShadow: '0 1px 2px rgba(0,0,0,0.06), 0 3px 10px rgba(30,40,60,0.09)', display: 'grid', placeItems: 'center', flex: 'none',
+          boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', display: 'grid', placeItems: 'center', flex: 'none',
         }}><Icono size={16} color={GRAFITO} />{video ? <AlertaVideo /> : punto ? <PuntoCoach n={punto} /> : fijo ? <PinCoach /> : null}</button>
       ))}
     </div>
@@ -296,7 +295,7 @@ function Botones({ items, chico = false, soloIconos = false, chicos = false }) {
           <button key={texto} onClick={onClick} aria-label={visible !== texto ? texto : undefined} data-pildora-ejercicio data-pildora-video={video ? '1' : undefined} style={{
             position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 5, height: 30, padding: chico ? '0 10px' : '0 11px',
             borderRadius: 999, border: 'none', background: '#FFFFFF', color: TEXT, cursor: 'pointer', fontFamily: 'inherit',
-            boxShadow: '0 1px 2px rgba(0,0,0,0.06), 0 3px 10px rgba(30,40,60,0.09)',
+            boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
             fontSize: 13, fontWeight: 650, whiteSpace: 'nowrap', minWidth: 0, flex: '0 1 auto',
           }}>
             <Icono size={15} color={GRAFITO} style={{ flex: 'none' }} />
@@ -399,7 +398,7 @@ export function AvisoComentarios({ ejercicios, alVer }) {
       if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
       alVer(re);
     }} style={{
-      width: '100%', display: 'flex', alignItems: 'center', gap: 11, padding: '11px 14px', margin: '4px 0 12px', borderRadius: 18,
+      width: '100%', display: 'flex', alignItems: 'center', gap: 11, padding: '11px 14px', margin: '4px 0 12px', borderRadius: 20,
       border: 'none', background: '#1D1D1F', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
     }}>
       <span style={{ width: 30, height: 30, borderRadius: 99, background: AZUL_COACH, display: 'grid', placeItems: 'center', flex: 'none' }}>
@@ -431,16 +430,16 @@ function FilaCerrada({ e, texto, alAbrir, attr = {} }) {
       ...TARJETA, width: '100%', border: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
       display: 'flex', alignItems: 'center', gap: 11, padding: '9px 13px', marginBottom: 8,
     }}>
-      <span style={{ width: 38, height: 30, borderRadius: 9, overflow: 'hidden', background: CREMA, flex: 'none', display: 'grid', placeItems: 'center', color: GRIS }}>
+      <span style={{ width: 38, height: 30, borderRadius: 12, overflow: 'hidden', background: CREMA, flex: 'none', display: 'grid', placeItems: 'center', color: GRIS }}>
         {thumb ? <img src={thumb} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : <Barbell size={15} />}
       </span>
       <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nombresEj(e).grande}</span>
       <span style={{ fontSize: 12.5, color: GRIS, flex: 'none' }}>{texto}</span>
-      <CaretDown size={15} color="#C7C7CC" />
+      <CaretDown size={15} color="#8E8E93" />
     </button>
   );
 }
-const cajaHoja = { marginTop: 14, padding: '14px 15px', borderRadius: 16, background: '#F7F5F0' };
+const cajaHoja = { marginTop: 14, padding: '14px 15px', borderRadius: 20, background: '#F7F5F0' };
 
 // TU RÉCORD: el peso más alto que ha levantado en este ejercicio (y con ese
 // peso, sus mejores reps). En peso corporal, su mejor serie en reps.
@@ -526,7 +525,7 @@ export function GraficaPesos({ puntos, unidad = 'kg', alto = 110 }) {
 // tarjetas grandes, el récord y cuánto ha subido, la última vez serie por
 // serie, la gráfica de cómo han subido los pesos y (plegadas) las sesiones
 // anteriores.
-const tarjetaHoja = { padding: '12px 14px', borderRadius: 18, background: FONDO_TARJETA_HOJA, marginBottom: 10 };
+const tarjetaHoja = { padding: '12px 14px', borderRadius: 20, background: FONDO_TARJETA_HOJA, marginBottom: 10 };
 const rotuloHoja = { fontSize: 12.5, color: '#636366', fontWeight: 600 };
 export function HojaUltimaV2({ re, abierto, alCerrar, unidad = 'kg' }) {
   const [todas, setTodas] = useState(false);
@@ -654,10 +653,10 @@ function AvisoPesoIgual({ id }) {
   if (!ver) return null;
   const cerrar = () => { try { localStorage.setItem(CLAVE_AVISO_PESO, '1'); } catch (e) { /* nada */ } setVer(false); };
   return (
-    <div data-aviso-peso style={{ display: 'flex', gap: 10, alignItems: 'flex-start', margin: '2px 0 8px', padding: '10px 12px', borderRadius: 14, background: '#F4F3EF', fontSize: 13, lineHeight: 1.35, color: '#3A3A3C' }}>
+    <div data-aviso-peso style={{ display: 'flex', gap: 10, alignItems: 'flex-start', margin: '2px 0 8px', padding: '10px 12px', borderRadius: 12, background: '#F4F3EF', fontSize: 13, lineHeight: 1.35, color: '#3A3A3C' }}>
       <span aria-hidden="true" style={{ flex: 'none', width: 20, height: 20, borderRadius: 99, background: GRAFITO, color: AMARILLO, display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 800 }}>i</span>
       <span style={{ flex: 1, minWidth: 0 }}>Si no escribes el peso, se guarda <b>el de la última vez</b> (en gris). Escribe otro solo si cambiaste.</span>
-      <button type="button" data-aviso-peso-entendido onClick={cerrar} style={{ flex: 'none', border: 'none', background: 'none', padding: '4px 0 4px 6px', margin: '-4px 0', fontFamily: 'inherit', fontSize: 13, fontWeight: 800, color: '#3C7BD6', cursor: 'pointer' }}>Entendido</button>
+      <button type="button" data-aviso-peso-entendido onClick={cerrar} style={{ flex: 'none', border: 'none', background: 'none', padding: '4px 0 4px 6px', margin: '-4px 0', fontFamily: 'inherit', fontSize: 13, fontWeight: 800, color: '#2F6CC4', cursor: 'pointer' }}>Entendido</button>
     </div>
   );
 }
@@ -692,7 +691,7 @@ function CabeceraCajitas({ lado, unidad, onUnidad, soloReps = false, ultima = nu
       </div>
       </>}
       {ultima && (ultima.series || []).length > 0 && (
-        <div data-cab-ultima style={{ width: ANCHO_ULTIMA, flex: 'none', textAlign: 'right', whiteSpace: 'nowrap', overflow: 'hidden', color: '#737373', lineHeight: 1.2 }}>
+        <div data-cab-ultima style={{ width: ANCHO_ULTIMA, flex: 'none', textAlign: 'right', whiteSpace: 'nowrap', overflow: 'hidden', color: '#68686D', lineHeight: 1.2 }}>
           Última<br />{fechaCorta(ultima.fecha)}
         </div>
       )}
@@ -739,7 +738,7 @@ export function EjercicioV2({ re, marcadas, onMarcar, onDesmarcar, unidad = 'kg'
           </span>
         </span>
         <span style={{ fontSize: 12.5, color: GRIS, flex: 'none' }}>{`${series.length}/${series.length}`}</span>
-        <CaretDown size={15} color="#C7C7CC" />
+        <CaretDown size={15} color="#8E8E93" />
       </button>
       </div>
     );
@@ -837,7 +836,7 @@ export function EjercicioV2({ re, marcadas, onMarcar, onDesmarcar, unidad = 'kg'
       {/* Visual nueva: el recordatorio fijo NO va en la tarjeta (distrae al
           entrenar): queda el pin en «Nota» y se lee al abrirla. */}
       {lote25() ? null : re.notas && (
-        <div style={{ marginTop: 9, padding: '8px 11px', borderRadius: 11, background: '#FFF6E0', fontSize: 12.5, color: '#6B4E05', lineHeight: 1.45 }}>
+        <div style={{ marginTop: 9, padding: '8px 11px', borderRadius: 12, background: '#FFF6E0', fontSize: 12.5, color: '#6B4E05', lineHeight: 1.45 }}>
           <b>De tu coach:</b> {re.notas}
         </div>
       )}
@@ -904,7 +903,7 @@ export function CircuitoV2({ tramo, marcadas, onMarcar, onDesmarcar, unidadDe, o
           <span style={{ display: 'block', fontSize: 13, color: HECHO_TINTA, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nombres}</span>
         </span>
         <span style={{ fontSize: 12.5, color: GRIS, flex: 'none' }}>{`${hechas}/${total}`}</span>
-        <CaretDown size={15} color="#C7C7CC" />
+        <CaretDown size={15} color="#8E8E93" />
       </button>
       </div>
     );
@@ -924,7 +923,7 @@ export function CircuitoV2({ tramo, marcadas, onMarcar, onDesmarcar, unidadDe, o
           <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: TEXT }}>{tipo} · {vueltas.length} vueltas</span>
           <span style={{ display: 'block', fontSize: 12.5, color: GRIS, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nombres}</span>
         </span>
-        <CaretDown size={15} color="#C7C7CC" />
+        <CaretDown size={15} color="#8E8E93" />
       </button>
     );
   }
@@ -970,7 +969,7 @@ export function CircuitoV2({ tramo, marcadas, onMarcar, onDesmarcar, unidadDe, o
                 // Cada ejercicio del circuito sobre blanco, con un filo suave:
                 // sobre crema, los botones y las casillas (grises) se
                 // confundían con el fondo y se veían más claros que en Fuerza.
-                <div key={re.id} data-ejercicio-circuito style={{ borderRadius: 16, background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px #ECEAE4', padding: '10px 10px 9px' }}>
+                <div key={re.id} data-ejercicio-circuito style={{ borderRadius: 20, background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px #ECEAE4', padding: '10px 10px 9px' }}>
                   <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                     <Miniatura e={e} ancho={54} alto={42} alTocar={() => setFicha(re)} enVivo={prueba && ahora === `${re.id}:${vi + 1}` && !ficha} />
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -1077,6 +1076,19 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
       ? { texto: `▲ +${rep(dr)}`, ...VERDE, leido: `${rep(dr)} más que la última vez`, tipo: 'reps' }
       : { texto: `▼ −${rep(-dr)}`, ...NARANJA, leido: `${rep(-dr)} menos que la última vez`, tipo: 'reps' };
   })();
+  // ¿Le ganó a su mejor marca de siempre? (la misma regla del servidor: más
+  // peso; con el mismo peso, más reps; sin peso, más reps). El visto sale
+  // amarillo y la fila lo dice, en el acto, sin abrir nada.
+  const esMarca = (() => {
+    const rec = hecha && !sinCarga && re?.ultima_vez?.record;
+    if (!rec || marcada.reps == null) return false;
+    const kg = (x, u) => (Number(x) > 0 ? Number(x) * (u === 'lb' ? 0.45359237 : 1) : null);
+    const a = kg(marcada.peso, marcada.unidad || unidad), b = kg(rec.peso, rec.unidad);
+    if (a != null && (b == null || a > b + 0.01)) return true;
+    return (a != null ? b != null && Math.abs(a - b) <= 0.01 : b == null) && Number(marcada.reps) > Number(rec.reps);
+  })();
+  const vibroMarca = useRef(esMarca);
+  useEffect(() => { if (esMarca && !vibroMarca.current && pop > 0) vibrar([18, 50, 30]); vibroMarca.current = esMarca; }, [esMarca, pop]);
   // Escribir no es hacer: con números y sin check la serie sigue «por
   // marcar» (el check gris lo dice; en ámbar parecía hecha) y al terminar la
   // rutina se pregunta por ellas.
@@ -1140,16 +1152,16 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
     const meta = textoReps(re) || 'Hecho';
     return (
       <div data-serie={idSerie} data-serie-meta={segTiempo ? 'tiempo' : 'reps'} style={{
-        display: 'flex', alignItems: 'center', gap: 8, padding: '2px 0', minHeight: 36,
-        borderRadius: 14, position: 'relative', overflow: 'hidden',
+        display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0', minHeight: 44,
+        borderRadius: 12, position: 'relative', overflow: 'hidden',
       }}>
         {brillo}
-        <div style={{ width: 22, flex: 'none', textAlign: 'center', fontSize: 14, fontWeight: 700, color: hecha ? TEXT : '#737373' }}>{n}</div>
+        <div style={{ width: 22, flex: 'none', textAlign: 'center', fontSize: 14, fontWeight: 700, color: hecha ? TEXT : '#68686D' }}>{n}</div>
         <div data-meta style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{meta}</div>
         {segTiempo && cuenta && !hecha && (
           <button data-empezar-tiempo onClick={() => cuenta.empezar(re, n, segTiempo, descansoSeg, unidad)} disabled={enCurso}
             aria-label={enCurso ? `Serie ${n} en curso` : `Empezar ${textoTiempo(segTiempo)}, serie ${n}`} style={{
-            display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 12px', borderRadius: 999, border: 'none',
+            display: 'inline-flex', alignItems: 'center', gap: 6, height: 44, padding: '0 14px', borderRadius: 999, border: 'none',
             background: enCurso ? AMARILLO : GRAFITO, color: enCurso ? GRAFITO : '#FFFFFF', fontSize: 13, fontWeight: 700, cursor: enCurso ? 'default' : 'pointer', fontFamily: 'inherit',
             flex: 'none',
           }}>
@@ -1157,32 +1169,32 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
           </button>
         )}
         <button key={pop} className={pop && hecha ? 'mt-pop' : undefined} onClick={marcar} aria-label={hecha ? `Deshacer serie ${n}` : `Marcar serie ${n}`} style={{
-          flex: 'none', width: 28, height: 28, borderRadius: 99, cursor: 'pointer', border: 'none',
-          background: hecha ? VERDE_HECHO : '#FFFFFF', boxShadow: hecha ? 'none' : 'inset 0 0 0 1.6px #D1D1D6',
-          color: hecha ? '#FFFFFF' : '#C7C7CC', display: 'grid', placeItems: 'center',
-        }}><Check size={14} weight="bold" /></button>
+          flex: 'none', width: 38, height: 38, borderRadius: 99, cursor: 'pointer', border: 'none',
+          background: hecha ? VERDE_HECHO : '#FFFFFF', boxShadow: hecha ? 'none' : 'inset 0 0 0 1.8px #8E8E93',
+          color: hecha ? '#FFFFFF' : '#5F5F64', display: 'grid', placeItems: 'center',
+        }}><Check size={18} weight="bold" /></button>
       </div>
     );
   }
 
-  // Campos grises sin borde (30 px: la tarjeta más baja); al tocarlos, blancos
+  // Campos grises sin borde (42 px: se atinan con la mano cansada); al tocarlos, blancos
   // con contorno grafito. Ya
   // marcada, la serie queda en limpio: los números en negrita, sin caja.
   const campo = (malo) => ({
-    width: '100%', height: 30, padding: '0 6px', borderRadius: 10, textAlign: 'center', border: 'none',
+    width: '100%', height: 42, padding: '0 6px', borderRadius: 12, textAlign: 'center', border: 'none',
     background: hecha ? 'transparent' : CAMPO,
     boxShadow: malo ? 'inset 0 0 0 1.5px #D9785F' : 'none',
-    fontSize: 16, fontWeight: 700, color: TEXT, outline: 'none', opacity: 1, WebkitTextFillColor: TEXT,
+    fontSize: 19, fontWeight: 700, color: TEXT, outline: 'none', opacity: 1, WebkitTextFillColor: TEXT,
     fontFamily: 'inherit', WebkitAppearance: 'none', boxSizing: 'border-box',
   });
 
   return (
     <div data-serie={idSerie} data-escrita={escrita ? '1' : undefined} style={{
       display: 'flex', alignItems: 'center', gap: 8, padding: '2px 0',
-      borderRadius: 14, position: 'relative', overflow: 'hidden',
+      borderRadius: 12, position: 'relative', overflow: 'hidden',
     }}>
       {brillo}
-      <div style={{ width: 22, flex: 'none', textAlign: 'center', fontSize: 14, fontWeight: 700, color: hecha ? TEXT : '#737373' }}>{n}</div>
+      <div style={{ width: 22, flex: 'none', textAlign: 'center', fontSize: 14, fontWeight: 700, color: hecha ? TEXT : '#68686D' }}>{n}</div>
       <div style={CAJA}>
         <input ref={repsRef} inputMode="numeric" value={reps} className="rv2-campo"
           onChange={ev => { setReps(ev.target.value); if (falta) setFalta(false); }}
@@ -1203,24 +1215,25 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
           se toca: las cajitas ya traen esos números en gris). */}
       {!sinCarga && hayUltima(re) && (
         (
-          <div data-serie-anterior style={{ width: ANCHO_ULTIMA, flex: 'none', textAlign: 'right', fontSize: 13, fontWeight: 600, color: '#737373',
+          <div data-serie-anterior style={{ width: ANCHO_ULTIMA, flex: 'none', textAlign: 'right', fontSize: 13, fontWeight: 600, color: '#68686D',
             whiteSpace: 'nowrap', overflow: cambio ? 'visible' : 'hidden', textOverflow: 'ellipsis', fontVariantNumeric: 'tabular-nums' }}>
             {cambio
-              ? <span data-cambio={cambio.tipo} data-cambio-peso={cambio.tipo !== 'reps' ? '' : undefined} aria-label={cambio.leido} style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3 }}>
+              ? <span data-cambio={cambio.tipo} data-cambio-peso={cambio.tipo !== 'reps' ? '' : undefined} aria-label={cambio.leido} style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', gap: esMarca ? 0 : 3 }}>
                   {[cambio, cambio.extra].filter(Boolean).map((c, i) => (
-                    <span key={i} aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', height: 22, color: c.color, fontSize: 13, fontWeight: 800 }}>{c.texto}</span>
+                    <span key={i} aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', height: esMarca ? 17 : 22, color: c.color, fontSize: 13, fontWeight: 800 }}>{c.texto}</span>
                   ))}
+                  {esMarca && <span data-mejor-marca data-letra-fija style={{ height: 17, color: '#8A6A0C', fontSize: 13, fontWeight: 800, letterSpacing: '-0.02em' }}>Mejor marca</span>}
                 </span>
               : (anterior || '')}
           </div>
         )
       )}
       <button key={pop} className={pop && hecha ? 'mt-pop' : undefined} onClick={marcar} aria-label={hecha ? `Deshacer serie ${n}` : `Marcar serie ${n}`}
-        title={escrita ? 'Falta marcar esta serie' : undefined} style={{
-        flex: 'none', width: 28, height: 28, borderRadius: 99, cursor: 'pointer', border: 'none',
-        background: hecha ? VERDE_HECHO : '#FFFFFF', boxShadow: hecha ? 'none' : 'inset 0 0 0 1.6px #D1D1D6',
-        color: hecha ? '#FFFFFF' : '#C7C7CC', display: 'grid', placeItems: 'center',
-      }}><Check size={14} weight="bold" /></button>
+        data-marca={esMarca ? '1' : undefined} title={escrita ? 'Falta marcar esta serie' : esMarca ? 'Tu mejor marca' : undefined} style={{
+        flex: 'none', width: 38, height: 38, borderRadius: 99, cursor: 'pointer', border: 'none',
+        background: esMarca ? AMARILLO : hecha ? VERDE_HECHO : '#FFFFFF', boxShadow: hecha ? 'none' : 'inset 0 0 0 1.8px #8E8E93',
+        color: esMarca ? GRAFITO : hecha ? '#FFFFFF' : '#5F5F64', display: 'grid', placeItems: 'center',
+      }}><Check size={18} weight="bold" /></button>
     </div>
   );
 }
@@ -1234,7 +1247,7 @@ export function TipIconos() {
   const cerrar = () => { try { localStorage.setItem(CLAVE_TIP_ICONOS, '1'); } catch (e) { /* nada */ } setVisto(true); };
   const item = (Icono, texto) => (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 650, color: TEXT }}>
-      <span style={{ width: 28, height: 28, borderRadius: 99, background: '#FFFFFF', boxShadow: '0 1px 2px rgba(0,0,0,0.06), 0 3px 10px rgba(30,40,60,0.09)', display: 'grid', placeItems: 'center' }}><Icono size={14} color={GRAFITO} /></span>
+      <span style={{ width: 28, height: 28, borderRadius: 99, background: '#FFFFFF', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', display: 'grid', placeItems: 'center' }}><Icono size={14} color={GRAFITO} /></span>
       {texto}
     </span>
   );

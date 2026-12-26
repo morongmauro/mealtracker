@@ -77,21 +77,14 @@ const CSS_PRUEBA = [
   // «Profundiza»: de la crema a blanco con sombra suave.
   `[style*="background: rgb(235, 230, 220)"]{background:#fff!important;box-shadow:0 1px 2px rgba(20,20,30,.04),0 6px 16px rgba(20,30,60,.07)!important}`,
   // Campos de la rutina: se quedan en su gris suave (se pidió volver a él).
-  // Atajos (A3): los botones en una sola barrita de vidrio, debajo de la
-  // frase, a la izquierda (sin palabras).
-  `[data-cabecera-hoy]~[data-fila-cristal],[data-cabecera-hoy] [data-fila-cristal]{display:inline-flex!important;width:fit-content;margin:10px 0 16px!important;gap:2px!important;padding:3px;border-radius:999px;position:relative;background:linear-gradient(160deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.05) 50%, rgba(255,255,255,0.12) 100%);-webkit-backdrop-filter:blur(36px) saturate(2) contrast(1.05);backdrop-filter:blur(36px) saturate(2) contrast(1.05);box-shadow:inset 0 1px 0 rgba(255,255,255,0.7), inset 0 -1px 0 rgba(255,255,255,0.35), inset 0 0 0 0.8px rgba(255,255,255,0.28), inset 0 0 14px rgba(255,255,255,0.35), inset 0 -8px 12px rgba(30,30,40,0.10), 0 0 0 0.5px rgba(30,30,40,0.045), 0 1px 2px rgba(30,30,40,0.06), 0 10px 22px rgba(40,44,30,0.14)}`,
-  // Liquid Glass (opción B) en la barrita: la misma receta que la barra de
-  // navegación y los blobs; el reflejo arriba‑izquierda va en ::before y los
-  // círculos de adentro quedan lisos (sin su propio brillo).
-  `[data-cabecera-hoy]~[data-fila-cristal]::before,[data-cabecera-hoy] [data-fila-cristal]::before{content:'';position:absolute;inset:0;border-radius:999px;pointer-events:none;background:radial-gradient(55% 55% at 16% 10%, rgba(255,255,255,0.8), rgba(255,255,255,0) 68%), radial-gradient(40% 40% at 86% 92%, rgba(255,255,255,0.4), rgba(255,255,255,0) 70%)}`,
+  // Atajos: los botones en una sola barra, debajo de la frase.
+  // Con su nombre debajo: antes eran 4 íconos sin palabras y había que adivinar.
+  `[data-cabecera-hoy]~[data-fila-cristal],[data-cabecera-hoy] [data-fila-cristal]{display:flex!important;justify-content:space-around!important;margin:12px 0 14px!important;gap:0!important;padding:8px 6px;border-radius:20px;position:relative;background:#fff;box-shadow:0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)}`,
   `[data-fila-cristal] [data-brillo]{display:none}`,
-  `[data-fila-cristal] [data-boton-cristal]{width:auto!important;gap:0!important}`,
-  `[data-fila-cristal] [data-boton-cristal]>span:last-child{display:none}`,
-  `[data-fila-cristal] [data-circulo]{width:36px!important;height:36px!important;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}`,
-  // Se ven de 36 px, pero se tocan en 44 × 44 (lo mínimo para el dedo): el
-  // área de más es invisible y no cambia nada de cómo se ven.
+  `[data-fila-cristal] [data-boton-cristal]{flex:1 1 0!important;width:auto!important;min-width:0;gap:2px!important;min-height:52px}`,
+  `[data-fila-cristal] [data-boton-cristal]>span:last-child{font-size:13px!important;letter-spacing:-.01em}`,
+  `[data-fila-cristal] [data-circulo]{width:32px!important;height:32px!important;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}`,
   `[data-fila-cristal] [data-boton-cristal]{position:relative}`,
-  `[data-fila-cristal] [data-boton-cristal]::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}`,
   `[data-fila-cristal] [data-badge]{top:-1px!important;right:-1px!important;min-width:16px!important;height:16px!important;font-size: 12px!important}`,
   // La franja curva cubre siempre todo el ancho de la pantalla, sea cual sea
   // el teléfono (centrada en la pantalla, no en la columna del contenido).

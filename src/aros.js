@@ -139,8 +139,8 @@ export function aroSemana(semana, history, goals, aprende, hoy) {
   const con = partes.map(p => p.frac).filter(x => x != null);
   const pendientes = partes.reduce((a, p) => a + (p.pendientes || 0), 0);
   const frac = con.length ? con.reduce((a, x) => a + x, 0) / con.length : null;
-  // En el Dash no hay una sola cosa que contar: «al día» o «en marcha».
-  return sinPie({ frac: frac == null ? 0 : frac, centro: pct(frac), pie: pendientes > 0 ? 'Semana · en marcha' : 'Semana · al día' });
+  // El % solo (31 % un martes) parece que va mal: debajo se dice si va al día.
+  return { frac: frac == null ? 0 : frac, centro: pct(frac), pie: pendientes > 0 ? 'Tu semana está en marcha' : 'Vas al día esta semana' };
 }
 
 // Los días de la semana (lunes a domingo) en meta de calorías: entre el 90 y

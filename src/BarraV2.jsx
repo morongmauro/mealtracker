@@ -13,7 +13,7 @@
 import { vibrar } from './vibrar.js';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChartLineUp, ChartBar, Barbell, ForkKnife, GraduationCap, SquaresFour, Brain } from '@phosphor-icons/react';
-import { SECCION, DASH_AZUL } from './theme.js';
+import { FONDO_MENU, SECCION, DASH_AZUL } from './theme.js';
 import { enPrueba, lote25, tinteSuave } from './vistaApp.js';
 
 export const ICONO_SECCION = { dash: ChartLineUp, entreno: Barbell, comida: ForkKnife, aprende: GraduationCap };
@@ -176,20 +176,10 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
       display: oculta ? 'none' : 'block',
     }}>
       {P && <div aria-hidden="true" data-velo-barra style={{
-        // El desvanecido pasa DETRÁS de la barra, no antes: el velo mide lo
-        // que mide la barra y se funde a blanco justo donde el contenido
-        // entra debajo de ella.
-        position: 'absolute', left: 0, right: 0, bottom: 0, height: 'calc(100% + 6px)', pointerEvents: 'none',
-        background: 'linear-gradient(0deg, rgba(252,252,253,0.55) 0%, rgba(252,252,253,0.25) 50%, rgba(252,252,253,0) 100%)',
-        // Lote 28 (solo Mauro): además de aclararse, lo que pasa por detrás
-        // se desenfoca de forma progresiva (la máscara apaga el desenfoque
-        // hacia arriba, junto con el velo).
-        ...(lote25() ? {
-          height: 'calc(100% + 56px)',
-          background: 'linear-gradient(0deg, rgba(252,252,253,0.42) 0%, rgba(252,252,253,0.22) 40%, rgba(252,252,253,0) 100%)',
-          WebkitBackdropFilter: 'blur(14px)', backdropFilter: 'blur(14px)',
-          WebkitMaskImage: 'linear-gradient(0deg, #000 0%, #000 30%, transparent 100%)', maskImage: 'linear-gradient(0deg, #000 0%, #000 30%, transparent 100%)',
-        } : {}),
+        // Fondo sólido detrás de la barra: nada se lee por debajo ni por los
+        // lados. Se funde en los 22 px de arriba, para que no corte en seco.
+        position: 'absolute', left: 0, right: 0, bottom: 0, height: 'calc(100% + 22px)', pointerEvents: 'none',
+        background: `linear-gradient(0deg, ${FONDO_MENU} 0%, ${FONDO_MENU} calc(100% - 30px), rgba(246,245,241,0) 100%)`,
       }} />}
       <style>{`
         .bv2-cristal {

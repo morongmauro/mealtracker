@@ -35,7 +35,7 @@ export default function HojaVideo({ re, alCerrar }) {
       marca={{ etiqueta: 'Grabar video', colorEtiqueta: NARANJA_TINTA, nombre, foto: e ? miniatura(e) : null, Icono: VideoCamera }}>
       {v && <div data-hoja-video>
         {v.corregir && (
-          <div data-video-corregir style={{ background: NARANJA_FONDO, borderRadius: 16, padding: '12px 14px', marginBottom: 12 }}>
+          <div data-video-corregir style={{ background: NARANJA_FONDO, borderRadius: 20, padding: '12px 14px', marginBottom: 12 }}>
             <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.01em', color: NARANJA_TINTA }}>Qué corregir</div>
             <div style={{ fontSize: 15, lineHeight: 1.45, color: TEXT, marginTop: 3 }}>{v.corregir}</div>
           </div>
@@ -43,7 +43,7 @@ export default function HojaVideo({ re, alCerrar }) {
         <div style={{ fontSize: 16, lineHeight: 1.45, color: TEXT, marginBottom: 6 }}>Tu coach te pidió un video de este ejercicio{v.vez > 1 ? ' otra vez' : ''}.</div>
         {PASOS.map((t, i) => (
           <div key={i} data-video-paso style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '7px 0' }}>
-            <span style={{ flex: '0 0 26px', height: 26, borderRadius: 13, background: NARANJA_FONDO, color: NARANJA_TINTA, fontSize: 13.5, fontWeight: 700, display: 'grid', placeItems: 'center' }}>{i + 1}</span>
+            <span style={{ flex: '0 0 26px', height: 26, borderRadius: 12, background: NARANJA_FONDO, color: NARANJA_TINTA, fontSize: 13.5, fontWeight: 700, display: 'grid', placeItems: 'center' }}>{i + 1}</span>
             <span style={{ fontSize: 16, lineHeight: 1.45, color: TEXT, paddingTop: 2 }}>{t}</span>
           </div>
         ))}

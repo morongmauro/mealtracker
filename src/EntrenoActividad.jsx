@@ -179,7 +179,7 @@ export default function Actividad({
                     <button key={o.nombre} data-opcion={i} onClick={() => elegirOpcion(i)} style={{
                       display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', width: '100%',
                       border: `1.5px solid ${si ? A.base : BORDER}`, background: si ? A.tint : SURFACE,
-                      borderRadius: 14, padding: '11px 13px', cursor: 'pointer', fontFamily: 'inherit',
+                      borderRadius: 12, padding: '11px 13px', cursor: 'pointer', fontFamily: 'inherit',
                       fontSize: 15, fontWeight: si ? 750 : 600, color: si ? A.ink : TEXT,
                     }}>
                       <IconoActividad slug={o.slug} size={19} />
@@ -199,7 +199,7 @@ export default function Actividad({
           )}
           {declarada && (
             <div data-actividad-declarada style={{ display: 'flex', alignItems: 'center', gap: 11, marginBottom: 16 }}>
-              <span style={{ width: 40, height: 40, borderRadius: 13, flex: 'none', display: 'grid', placeItems: 'center', background: SECCION.entreno.tint, color: SECCION.entreno.ink }}>
+              <span style={{ width: 40, height: 40, borderRadius: 12, flex: 'none', display: 'grid', placeItems: 'center', background: SECCION.entreno.tint, color: SECCION.entreno.ink }}>
                 <IconoActividad slug={tipoInicial === 'otro' ? null : tipoInicial} titulo={nombreDeclarada} size={21} />
               </span>
               <div style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 750, color: TEXT, lineHeight: 1.2 }}>{nombreDeclarada}</div>
@@ -419,7 +419,7 @@ export function TarjetaCardioCoach({ ev, fecha, nombre, sesionId = null, alCambi
       <div data-cardio-coach={ev.id} data-hecho={hecho ? 'si' : 'no'} style={plana ? { display: 'flex', alignItems: 'center', gap: 11 } : {
         display: 'flex', alignItems: 'center', gap: 11,
         border: hecho ? `1px solid ${BORDER_SOFT}` : `1.5px solid ${v2 ? A.base : ACCENT}`,
-        background: hecho ? SURFACE_2 : SURFACE, borderRadius: 16, padding: enRutina ? '13px 14px' : '11px 13px',
+        background: hecho ? SURFACE_2 : SURFACE, borderRadius: 20, padding: enRutina ? '13px 14px' : '11px 13px',
         margin: enRutina ? '10px 0 12px' : 0,
       }}>
         <span style={{ width: 36, height: 36, borderRadius: 12, flexShrink: 0, display: 'grid', placeItems: 'center',
@@ -497,7 +497,7 @@ function TarjetaCardioOpciones({ ev, op, fecha, nombre, sesionId, alCambio, enRu
     <>
       <div data-cardio-coach={ev.id} data-cardio-opciones data-hecho={hecho ? 'si' : 'no'} style={plana ? null : {
         border: hecho ? `1px solid ${BORDER_SOFT}` : `1.5px solid ${v2 ? A.base : ACCENT}`,
-        background: hecho ? SURFACE_2 : SURFACE, borderRadius: 16, padding: enRutina ? '13px 14px' : '12px 13px',
+        background: hecho ? SURFACE_2 : SURFACE, borderRadius: 20, padding: enRutina ? '13px 14px' : '12px 13px',
         margin: enRutina ? '10px 0 12px' : 0,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>

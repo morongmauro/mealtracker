@@ -6,14 +6,21 @@
 // garantiza que las tres superficies se vean como UNA sola app.
 //
 // Regla de CTAs: GRAFITO (#1F1F1F) = acción primaria (registrar, enviar,
-// continuar). OLIVA (ACCENT) = confirmación/éxito y elementos de marca.
+// continuar). VERDE (ACCENT) = confirmación/éxito y lo de la comida.
+//
+// EL SISTEMA (auditoría de dic 2026). Lo nuevo sale de aquí:
+//   Letra     13 etiqueta · 15 texto · 17 tarjeta · 19 series · 22 sección · 30 título
+//   Botones   52 el principal · 44 los demás (nunca se toca menos de 44 × 44)
+//   Redondeo  12 campo · 20 tarjeta · 28 ventana · 999 botón   (RADIO)
+//   Sombra    tarjeta · flotante · ventana                     (SOMBRA)
+//   Espacio   4 · 8 · 12 · 16 · 24 · 32
 // ─────────────────────────────────────────────────────────────────────────
 
 // Marca
-export const ACCENT = '#8A9558';         // oliva firma — CTAs de marca, labels
-export const ACCENT_DARK = '#4A5238';    // oliva profundo para texto sobre claro
-export const ACCENT_PASTEL = '#D4DAB8';
-export const ACCENT_LIGHT = '#F1F3E5';
+export const ACCENT = '#2F7F45';   // verde de la marca (el de Comida). Antes, verde oliva: quedaba de un diseño anterior
+export const ACCENT_DARK = '#2A6A3A';   // verde profundo para texto sobre claro
+export const ACCENT_PASTEL = '#CFE6D4';
+export const ACCENT_LIGHT = '#EEF6F0';
 
 // Macros — los tres de la marca, iguales en toda la app (barras, aros,
 // chips P · C · G): proteína naranja, carbos amarillo, grasa azul. Ninguno
@@ -21,9 +28,13 @@ export const ACCENT_LIGHT = '#F1F3E5';
 export const C_PROTEIN = '#EE8434';      // naranja de marca
 export const C_PROTEIN_PASTEL = '#FAD9BF';
 export const C_CARBS = '#E3B23C';        // amarillo de marca (un punto más hondo, para que se lea sobre blanco)
-export const C_CARBS_TEXTO = '#B98A12';  // el amarillo cuando es letra chica
+// Cuando el macro es LETRA (no barra ni aro): el mismo color, más oscuro, para
+// que se lea (mínimo 4,5 a 1 sobre blanco).
+export const C_PROTEIN_TEXTO = '#A8460B';
+export const C_CARBS_TEXTO = '#8A6A0C';
 export const C_CARBS_PASTEL = '#F6E5B5';
 export const C_FAT = '#3C7BD6';          // azul de marca
+export const C_FAT_TEXTO = '#2F6CC4';
 export const C_FAT_PASTEL = '#CFE0F6';
 export const C_WATER = '#5BA3C7';
 
@@ -80,17 +91,17 @@ export const BG_STAINS_COOL = `radial-gradient(54% 44% at 18% 14%, rgba(104,196,
   radial-gradient(50% 40% at 86% 56%, rgba(132,182,240,0.68), transparent 68%),
   radial-gradient(56% 44% at 46% 96%, rgba(255,255,255,1), transparent 70%)`;
 export const SURFACE = '#FFFFFF';
-export const SURFACE_2 = '#EFEBE0';
-export const BORDER = '#E2DECC';
-export const BORDER_SOFT = '#EEEBE0';
+export const SURFACE_2 = '#F1EFE9';
+export const BORDER = '#E6E3DA';
+export const BORDER_SOFT = '#EFECE5';
 export const TEXT = '#1F1F1F';           // grafito, nunca negro puro
-export const TEXT_MUTED = '#6B6B6B';
-export const TEXT_LIGHT = '#737373';   // 4,5:1 sobre blanco (antes #9A9A9A, 2,7:1)
+export const TEXT_MUTED = '#5F5F64';
+export const TEXT_LIGHT = '#68686D';   // 5,5:1 sobre blanco y 4,6:1 sobre el fondo crema
 
 // Estados
 export const SUCCESS = '#7A9579';
-export const WARN = '#B8732B';
-export const DANGER = '#C75A4A';
+export const WARN = '#A8460B';
+export const DANGER = '#B4442F';
 export const DANGER_SOFT = '#D08A7D';    // rojo pastel para textos de exceso —
                                          // avisa sin castigar (los aros nunca
                                          // cambian de color, solo el texto).
@@ -123,3 +134,14 @@ export const SECCION = {
   comida:  { base: '#46965A', ink: '#2A6A3A', tint: 'rgba(70,150,90,0.15)' },
   aprende: { base: '#EE8434', ink: '#A24F0E', tint: 'rgba(238,132,52,0.16)' },
 };
+
+// Los únicos redondeos y sombras (antes: 21 redondeos y 49 sombras sueltas).
+export const RADIO = { campo: 12, tarjeta: 20, ventana: 28, boton: 999 };
+export const SOMBRA = {
+  tarjeta: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
+  flotante: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)',
+  ventana: '0 16px 44px rgba(31,31,31,0.20)',
+};
+
+// Detrás de la barra de abajo (sólido, para que no se mezcle el texto).
+export const FONDO_MENU = '#F6F5F1';

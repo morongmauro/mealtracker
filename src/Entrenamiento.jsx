@@ -34,13 +34,13 @@ import Reconocimiento, { COLOR_MODULO } from './Reconocimiento.jsx';
 import { diasConComida } from './resumenMes.js';
 import { motivoTexto } from './Ausencias.jsx';
 import { prepararSonido, sonarInicioDescanso, programarFinDescanso, programarAviso, sonarFinDescanso } from './sonidoDescanso.js';
-import { EjercicioV2, CircuitoV2, PAUSA_HECHO_MS, PLIEGUE_MS, SeparadorMomento, fasesDeTramos, claseMomento, CuentaEjercicio, porLado, TipIconos, AvisoComentarios } from './EntrenoEjercicioV2.jsx';
+import { EjercicioV2, CircuitoV2, PAUSA_HECHO_MS, PLIEGUE_MS, SeparadorMomento, fasesDeTramos, claseMomento, CuentaEjercicio, porLado, TipIconos, AvisoComentarios, textoSerieAnterior } from './EntrenoEjercicioV2.jsx';
 import { rutinaLigera, enPrueba, COLORES_MODULO, aclarar, fondoBlanco } from './vistaApp.js';
-import { Trophy as TrophyV2, TrendUp as TrendUpV2 } from '@phosphor-icons/react';
+import { Trophy as TrophyV2 } from '@phosphor-icons/react';
 import { Dumbbell, Calendar, ChevronLeft, Check, Play, Loader2, Info, Timer, CloudOff } from 'lucide-react';
 import {
   SURFACE, SURFACE_2, BORDER, BORDER_SOFT, TEXT, TEXT_MUTED, TEXT_LIGHT,
-  SHADOW_CARD, FONT_DISPLAY, SECCION,
+  SHADOW_CARD, FONT_DISPLAY, SECCION, SOMBRA,
 } from './theme.js';
 // El aro de la cabecera de Entrenamiento: el progreso de la semana (rutinas
 // hechas de las planeadas) y, en el pie, si va al día o cuántas se quedaron
@@ -455,8 +455,8 @@ function ContinuarRutina({ plan, alAbrir }) {
   return (
     <button data-continuar-rutina onClick={() => alAbrir(r.id)} style={{
       display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left', margin: '0 0 14px', padding: '14px 14px 14px 18px',
-      border: 'none', borderRadius: 24, background: '#FFFFFF', cursor: 'pointer', fontFamily: 'inherit',
-      boxShadow: '0 1px 2px rgba(20,20,30,0.04), 0 8px 22px rgba(20,30,60,0.08)',
+      border: 'none', borderRadius: 28, background: '#FFFFFF', cursor: 'pointer', fontFamily: 'inherit',
+      boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
     }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#EE8434' }}>Rutina a medias</div>
@@ -528,7 +528,7 @@ function BloqueActividad({ name }) {
       {hayMedicion && (
         <button onClick={() => setMidiendo(true)} style={{
           width: '100%', textAlign: 'left', border: `1px solid ${BORDER}`, background: SURFACE,
-          borderRadius: 14, padding: '13px 14px', marginBottom: 8, cursor: 'pointer',
+          borderRadius: 12, padding: '13px 14px', marginBottom: 8, cursor: 'pointer',
           fontFamily: 'inherit', boxShadow: SHADOW_CARD,
         }}>
           <div style={{ fontSize: 14.5, fontWeight: 700, color: TEXT }}>Hoy toca medirte</div>
@@ -558,7 +558,7 @@ function BloqueActividad({ name }) {
       ) : (
         <button onClick={() => setRegistrando(true)} style={{
           width: '100%', border: `1px dashed ${BORDER}`, background: 'transparent',
-          borderRadius: 14, padding: '14px 16px', cursor: 'pointer',
+          borderRadius: 12, padding: '14px 16px', cursor: 'pointer',
           color: TEXT_LIGHT, fontSize: 13, fontFamily: 'inherit', textAlign: 'left',
         }}>
           ¿Caminaste, nadaste, hiciste cardio? Márcalo aquí.
@@ -609,7 +609,7 @@ function VistaSemana({ plan, onAbrir }) {
             width: '100%', textAlign: 'left', border: 0, cursor: 'pointer',
             background: hoy.hecha ? SURFACE : ACCENT_DARK,
             color: hoy.hecha ? TEXT : '#fff',
-            borderRadius: 18, padding: 18, marginBottom: 14, boxShadow: SHADOW_CARD,
+            borderRadius: 20, padding: 18, marginBottom: 14, boxShadow: SHADOW_CARD,
           }}>
             <div style={{
               fontSize: 12, fontWeight: 700,
@@ -679,14 +679,14 @@ function VistaSemana({ plan, onAbrir }) {
 const filaBase = (hoy) => ({
   display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left',
   background: SURFACE, border: hoy ? `1.5px solid ${ACCENT}` : `1px solid ${BORDER_SOFT}`,
-  borderRadius: 14, padding: '12px 14px', cursor: 'pointer', boxShadow: SHADOW_CARD,
+  borderRadius: 12, padding: '12px 14px', cursor: 'pointer', boxShadow: SHADOW_CARD,
 });
 
 function FilaDia({ d, onAbrir }) {
   const contenido = (
     <>
       <div style={{
-        width: 34, height: 34, borderRadius: 10, flexShrink: 0,
+        width: 34, height: 34, borderRadius: 12, flexShrink: 0,
         display: 'grid', placeContent: 'center',
         background: d.hecha ? SUCCESS : d.descanso ? SURFACE_2 : ACCENT_PASTEL,
         color: d.hecha ? '#fff' : d.descanso ? TEXT_LIGHT : ACCENT_DARK,
@@ -1097,6 +1097,8 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   const marcadasRef = useRef({});
   marcadasRef.current = marcadas;
   const totalSeriesRef = useRef(0);
+  const datosRef = useRef(null);
+  datosRef.current = datos;
 
   // `silencio`: sin la nota de «empieza el descanso» (al acabar un ejercicio
   // por tiempo ya sonó el pitido del final).
@@ -1142,7 +1144,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
       // Y una nota corta avisa que empezó el descanso.
       prepararSonido();
       if (!silencio) sonarInicioDescanso();
-      setDescanso({ segundos: seg, fin: Date.now() + seg * 1000 });
+      setDescanso({ segundos: seg, fin: Date.now() + seg * 1000, sigue: loQueSigue(datosRef.current, marcadasRef.current, re, serie, unidad) });
     }
     // La hora del toque viaja con la serie: si espera en la cola sin señal,
     // el coach igual ve cuánto tardó de verdad entre una serie y otra.
@@ -1348,7 +1350,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
       const seg = r.sesion && r.sesion.duracion_seg != null ? r.sesion.duracion_seg : (inicio ? Math.round((Date.now() - inicio) / 1000) : null);
       try { localStorage.removeItem(claveInicio); localStorage.removeItem(claveReloj); } catch (e) { /* nada */ }
       vibrarL25('logro');
-      setFin({ ...conteoRef.current, minutos: seg != null ? Math.max(1, Math.round(seg / 60)) : null, records: r.records || [], pendiente: !!r.pendiente });
+      setFin({ ...conteoRef.current, minutos: seg != null ? Math.max(1, Math.round(seg / 60)) : null, records: r.records || [], mejora: mejoraDeHoy(datosRef.current, marcadasRef.current), pendiente: !!r.pendiente });
       return;
     }
     if (r.records?.length) setRecords(r.records);
@@ -1371,7 +1373,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
           <div className="mt-esq" style={{ height: 12, width: '45%', borderRadius: 6, marginTop: 12 }} />
         </div>
         {[0, 1, 2, 3].map(i => (
-          <div key={i} style={{ background: SURFACE, borderRadius: 16, padding: 16, boxShadow: SHADOW_CARD, marginBottom: 12, display: 'flex', gap: 12, alignItems: 'center' }}>
+          <div key={i} style={{ background: SURFACE, borderRadius: 20, padding: 16, boxShadow: SHADOW_CARD, marginBottom: 12, display: 'flex', gap: 12, alignItems: 'center' }}>
             <div className="mt-esq" style={{ width: 56, height: 56, borderRadius: 12, flex: 'none' }} />
             <div style={{ flex: 1 }}>
               <div className="mt-esq" style={{ height: 14, width: `${70 - i * 8}%`, borderRadius: 6 }} />
@@ -1536,9 +1538,9 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
           boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.7), inset 0 -1px 0 rgba(255,255,255,0.35), inset 0 0 0 0.8px rgba(255,255,255,0.28), inset 0 0 14px rgba(255,255,255,0.35), inset 0 -8px 12px rgba(30,30,40,0.10), 0 0 0 0.5px rgba(30,30,40,0.045), 0 1px 2px rgba(30,30,40,0.06), 0 10px 22px rgba(40,44,30,0.14)',
         } : {
           position: 'sticky', top: 'calc(58px + env(safe-area-inset-top, 0px))', zIndex: 20,
-          margin: '0 -4px 6px', padding: '10px 14px 11px', borderRadius: 18,
+          margin: '0 -4px 6px', padding: '10px 14px 11px', borderRadius: 20,
           background: 'rgba(250,250,252,0.86)', backdropFilter: 'blur(20px) saturate(1.6)', WebkitBackdropFilter: 'blur(20px) saturate(1.6)',
-          boxShadow: '0 1px 2px rgba(0,0,0,0.05), 0 8px 20px -10px rgba(0,0,0,0.18)',
+          boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: prueba ? 8 : 10, fontSize: prueba ? 12.5 : 13.5, minHeight: prueba ? 0 : 24 }}>
             {/* Volver a la semana desde cualquier punto de la rutina, sin subir
@@ -1554,7 +1556,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
               // que se va llenando de grafito.
               <span data-barrita-ejercicios style={{ flex: 1, minWidth: 40, display: 'grid', gridTemplateColumns: `repeat(${Math.min(ejTotal, 24)}, 1fr)`, gap: 3, alignItems: 'center', margin: '0 4px' }}>
                 {Array.from({ length: Math.min(ejTotal, 24) }, (_, i) => (
-                  <span key={i} data-segmento={i < Math.round((ejHechos / Math.max(1, ejTotal)) * Math.min(ejTotal, 24)) ? 'hecho' : 'falta'} style={{ height: 4, borderRadius: 9, background: i < Math.round((ejHechos / Math.max(1, ejTotal)) * Math.min(ejTotal, 24)) ? '#1D1D1F' : 'rgba(255,255,255,0.92)', boxShadow: '0 0 0 0.5px rgba(30,30,40,0.10)', transition: 'background .25s ease' }} />
+                  <span key={i} data-segmento={i < Math.round((ejHechos / Math.max(1, ejTotal)) * Math.min(ejTotal, 24)) ? 'hecho' : 'falta'} style={{ height: 4, borderRadius: 12, background: i < Math.round((ejHechos / Math.max(1, ejTotal)) * Math.min(ejTotal, 24)) ? '#1D1D1F' : 'rgba(255,255,255,0.92)', boxShadow: '0 0 0 0.5px rgba(30,30,40,0.10)', transition: 'background .25s ease' }} />
                 ))}
               </span>
             )}
@@ -1563,7 +1565,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
           {prueba && lote25() ? null : ejTotal <= 16 ? (
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(${ejTotal}, 1fr)`, gap: prueba ? 3 : 4, marginTop: prueba ? 5 : 8 }}>
               {Array.from({ length: ejTotal }, (_, i) => (
-                <span key={i} data-segmento={i < ejHechos ? 'hecho' : 'falta'} style={{ height: prueba ? 3 : 4, borderRadius: 9, background: i < ejHechos ? '#1D1D1F' : 'rgba(118,118,128,0.18)', transition: 'background .25s ease' }} />
+                <span key={i} data-segmento={i < ejHechos ? 'hecho' : 'falta'} style={{ height: prueba ? 3 : 4, borderRadius: 12, background: i < ejHechos ? '#1D1D1F' : 'rgba(118,118,128,0.18)', transition: 'background .25s ease' }} />
               ))}
             </div>
           ) : (
@@ -1608,8 +1610,8 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
         // que arranca con la misma serie.
         <div role="status" data-aviso-movida style={{
           position: 'fixed', left: 20, right: 20, top: 'calc(64px + env(safe-area-inset-top, 0px))', zIndex: 70, margin: '0 auto', maxWidth: 420,
-          padding: '12px 16px', borderRadius: 18, background: 'rgba(31,31,31,0.92)', color: '#fff', fontSize: 14, fontWeight: 600, lineHeight: 1.35,
-          boxShadow: '0 10px 30px rgba(0,0,0,0.18)',
+          padding: '12px 16px', borderRadius: 20, background: 'rgba(31,31,31,0.92)', color: '#fff', fontSize: 14, fontWeight: 600, lineHeight: 1.35,
+          boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)',
         }}>{movida.texto}</div>, document.body)}
       {actualizando && <AvisoFlotante aviso={ACTUALIZANDO} />}
 
@@ -1670,8 +1672,8 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
           borró lo que marcó), se le muestra para terminarla. */}
       {pendiente && !fechaSesion && !sesion && hechas === 0 && onRetomar && (
         <div data-rutina-pendiente style={{
-          margin: '0 0 16px', padding: '14px 16px', borderRadius: 22, background: '#FFFFFF',
-          boxShadow: '0 1px 2px rgba(20,20,30,0.04), 0 8px 22px rgba(20,30,60,0.08)',
+          margin: '0 0 16px', padding: '14px 16px', borderRadius: 20, background: '#FFFFFF',
+          boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
         }}>
           <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#EE8434' }}>Rutina a medias</div>
           <div style={{ fontSize: 17, fontWeight: 800, color: TEXT, marginTop: 2, lineHeight: 1.25 }}>
@@ -1694,14 +1696,14 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
       )}
       {/* Anotar lo de un día que ya pasó: que se sepa en qué fecha queda. */}
       {atrasada && fechaSesion && !(sesion && sesion.estado === 'en_curso') && (
-        <div data-rutina-atrasada style={{ background: '#FFF4D6', borderRadius: 16, padding: '12px 14px', margin: '4px 0 12px', fontSize: 14, lineHeight: 1.45, color: '#3A3320' }}>
+        <div data-rutina-atrasada style={{ background: '#FFF4D6', borderRadius: 20, padding: '12px 14px', margin: '4px 0 12px', fontSize: 14, lineHeight: 1.45, color: '#3A3320' }}>
           Anotas tu rutina del <b>{diaPendiente(fechaSesion)}</b>: lo que marques queda en esa fecha.
         </div>
       )}
       {fechaSesion && sesion && sesion.estado === 'en_curso' && (
         <div data-rutina-retomada style={{
           display: 'flex', alignItems: 'center', gap: 12, margin: '0 0 16px', padding: '12px 14px 12px 16px', borderRadius: 20, background: '#FFFFFF',
-          boxShadow: '0 1px 2px rgba(20,20,30,0.04), 0 8px 22px rgba(20,30,60,0.08)',
+          boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
         }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 12, fontWeight: 800, color: '#EE8434' }}>Tu rutina {diaPendiente(fechaSesion)}</div>
@@ -1725,7 +1727,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
           reabrirla para corregir (desmarcar lo que no hizo, cerrarla otra
           vez o dejarla como «no pude»). Nada se borra. */}
       {sesion && sesion.estado === 'completada' && sesion.finalizada_en && Date.now() - Date.parse(sesion.finalizada_en) < 3 * 60 * 60 * 1000 && (
-        <div data-ya-terminada style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', background: '#FFFFFF', borderRadius: 16, padding: '11px 14px', marginBottom: 12, boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.06)' }}>
+        <div data-ya-terminada style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', background: '#FFFFFF', borderRadius: 20, padding: '11px 14px', marginBottom: 12, boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
           <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: TEXT_MUTED, lineHeight: 1.35 }}>Ya la terminaste. ¿Te equivocaste al cerrarla?</span>
           <button data-reabrir disabled={reabriendo} onClick={reabrir} style={{ border: 'none', borderRadius: 999, padding: '8px 14px', background: '#1D1D1F', color: '#fff', fontSize: 13.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', opacity: reabriendo ? 0.6 : 1 }}>
             {reabriendo ? 'Reabriendo…' : 'Reabrir la rutina'}
@@ -1796,7 +1798,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
       )}
       {descanso && !cuenta && (
         <BarraDescanso v2={v2}
-          segundos={descanso.segundos}
+          segundos={descanso.segundos} sigue={descanso.sigue}
           restante={restante}
           onSaltar={() => setDescanso(null)}
           onMas={() => setDescanso(d => d && { ...d, segundos: d.segundos + 15, fin: d.fin + 15000 })}
@@ -1811,7 +1813,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
           style={{
             width: '100%', marginTop: 14, height: 54, borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            border: 0, boxShadow: '0 10px 24px -10px rgba(0,0,0,0.45)',
+            border: 0, boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)',
             background: '#1D1D1F', color: '#fff',
             fontSize: 16, fontWeight: 750,
           }}>
@@ -1823,7 +1825,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
         <button
           onClick={() => { setDescanso(null); setCuenta(null); setErrorCierre(null); setCerrandoHoja(true); }}
           style={{
-            width: '100%', marginTop: 6, padding: '15px 18px', borderRadius: 16, border: 0,
+            width: '100%', marginTop: 6, padding: '15px 18px', borderRadius: 20, border: 0,
             background: hechas > 0 ? ACCENT_DARK : SURFACE_2,
             color: hechas > 0 ? '#fff' : TEXT_MUTED,
             fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
@@ -1937,7 +1939,7 @@ export function agruparEnTramos(ejercicios, bloqueDe, clase = null) {
 
 // Lo que dice arriba el Calendario y la Galería (visual nueva).
 const VOZ_SECCION = {
-  mes: { etiqueta: 'Calendario', a: 'Tu semana,', b: 'en orden.' },
+  mes: { etiqueta: 'Calendario', a: 'Tu plan,', b: 'en orden.' },
   galeria: { etiqueta: 'Galería', a: 'Mira, aprende', b: 'y ejecuta.' },
   fotos: { etiqueta: 'Fotos de progreso', a: 'Mírate', b: 'con datos.' },
 };
@@ -1991,52 +1993,55 @@ function HojaFin({ fin, plan = null, rutinaId = null, alCerrar }) {
     { color: COLOR_MODULO.entreno, texto: <><b style={{ color: TEXT }}>{hechas} de {planeadas}</b> {planeadas === 1 ? 'rutina' : 'rutinas'} de la semana</> },
     ...(conComida > 0 ? [{ color: COLOR_MODULO.comida, texto: <><b style={{ color: TEXT }}>{conComida} de {diasSemana}</b> {diasSemana === 1 ? 'día' : 'días'} con tu comida registrada</> }] : []),
   ] : null;
+  // Lo primero, el logro: su mejor marca o, sin récord, lo que más subió hoy.
+  const coma = (n) => String(n).replace('.', ',');
+  const batidos = fin.records.filter(r => r.antes);
+  const rec = batidos.map(r => {
+    const igual = (r.antes.unidad || 'kg') === (r.unidad || 'kg');
+    const dp = igual && r.peso && r.antes.peso ? Math.round((Number(r.peso) - Number(r.antes.peso)) * 100) / 100 : 0;
+    return { ...r, dp, dr: Math.max(0, Number(r.reps) - Number(r.antes.reps)), sube: dp > 0 ? dp / Number(r.antes.peso) : (Number(r.reps) - Number(r.antes.reps)) / Number(r.antes.reps) };
+  }).sort((a, b) => b.sube - a.sube);
+  const logro = rec[0] ? { ...rec[0], marca: true } : fin.mejora;
+  const subio = (l) => (l.dp > 0 ? `+${coma(l.dp)} ${l.unidad || 'kg'}` : l.dr > 0 ? `+${l.dr} ${l.dr === 1 ? 'rep' : 'reps'}` : '');
+  const cifra = (l) => (l.peso ? <>{l.reps} × {coma(l.peso)} <small style={{ fontSize: 24, letterSpacing: 0 }}>{l.unidad || 'kg'}</small></> : <>{l.reps} <small style={{ fontSize: 24, letterSpacing: 0 }}>reps</small></>);
+  const portada = logro ? (
+    <div data-fin-logro style={{ background: '#1F1F1F', color: '#FFFFFF', padding: '26px 24px 24px' }}>
+      <div style={{ fontSize: 15, fontWeight: 700, color: '#F2C94C' }}>{semanaCerrada ? 'Semana completa · ' : ''}{logro.marca ? 'Tu mejor marca' : 'Lo mejor de hoy'}</div>
+      <div style={{ fontSize: 17, fontWeight: 700, marginTop: 10, lineHeight: 1.25 }}>{logro.nombre}</div>
+      <div data-letra-fija className="fin-cifra" style={{ fontSize: 'clamp(38px, 12vw, 50px)', fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.05, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{cifra(logro)}</div>
+      <div style={{ fontSize: 16, fontWeight: 600, marginTop: 8, color: 'rgba(255,255,255,0.86)' }}><b style={{ color: '#F2C94C', fontWeight: 800 }}>▲ {subio(logro)}</b> {logro.marca ? 'más que tu mejor marca de antes' : logro.fecha ? `más que el ${fechaLarga(logro.fecha)}` : 'más que la última vez'}</div>
+    </div>
+  ) : null;
   // Sin «x de y»: lo que hizo, no lo que le faltó.
   const chips = [
-    ...(fin.hechos > 0 ? [[<Conteo valor={fin.hechos} ms={900} />, fin.hechos === 1 ? 'ejercicio' : 'ejercicios']] : []),
-    [<Conteo valor={fin.series} ms={900} />, fin.series === 1 ? 'serie' : 'series'],
+    ...(fin.hechos > 0 ? [[<Conteo valor={fin.hechos} ms={800} />, fin.hechos === 1 ? 'ejercicio' : 'ejercicios']] : []),
+    [<Conteo valor={fin.series} ms={800} />, fin.series === 1 ? 'serie' : 'series'],
+    ...(fin.minutos != null ? [[<Conteo valor={fin.minutos} ms={800} />, fin.minutos === 1 ? 'minuto' : 'minutos']] : []),
+    ...(fin.kilos > 0 ? [[<Conteo valor={fin.kilos} ms={800} />, 'kg movidos']] : []),
   ];
-  if (fin.minutos != null && fin.kilos > 0 && fin.hechos === 0) chips.push([<Conteo valor={fin.kilos} ms={1100} />, 'kg movidos']);
-  if (fin.minutos != null) chips.push([<Conteo valor={fin.minutos} ms={900} />, fin.minutos === 1 ? 'minuto' : 'minutos']);
-  else if (fin.kilos > 0) chips.push([<Conteo valor={fin.kilos} ms={1100} />, 'kg movidos']);
+  const otras = rec.slice(1, 4);
   return (
     <>
-      <style>{'html.hoja-fin [data-barra-v2], html.hoja-fin [data-barra-compacta] { display: none !important; }'}</style>
-      <Reconocimiento tema="entreno" grande especial={semanaCerrada} attrs={{ 'data-fin-entreno': '' }}
+      <style>{'html.hoja-fin [data-barra-v2], html.hoja-fin [data-barra-compacta] { display: none !important; } @keyframes fin-cifra{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}} .fin-cifra{animation:fin-cifra .8s .15s cubic-bezier(.2,.8,.2,1) both} @media (prefers-reduced-motion: reduce){.fin-cifra{animation:none}}'}</style>
+      <Reconocimiento tema="entreno" grande especial={semanaCerrada} portada={portada} attrs={{ 'data-fin-entreno': '' }}
         numero={planeadas ? { valor: hechas, sufijo: `/${planeadas}`, pie: 'rutinas · semana' } : { valor: fin.series, pie: 'series' }} puntos={puntos}
-        etiqueta={null} titulo={titulo} linea={frase} lista={lista} chips={chips}
+        etiqueta={null} titulo={logro ? [nombre ? `${nombre}, hecho.` : 'Entreno hecho.'] : titulo} linea={logro ? '' : frase} lista={lista} chips={chips}
+        progreso={logro && planeadas ? { hechas, total: planeadas, texto: `${hechas} de ${planeadas} ${planeadas === 1 ? 'rutina' : 'rutinas'} de esta semana` } : null}
         boton={{ texto: 'Seguir', onClick: alCerrar }}
-        enlace={v2Activa() ? { texto: '¿Bajamos pulsaciones? Respira', icono: <Wind size={18} weight="fill" data-fin-respira-icono="" />, onClick: () => setRespira(true) } : null}
+        enlace={v2Activa() ? { texto: 'Respira 3 minutos', icono: <Wind size={18} weight="fill" data-fin-respira-icono="" />, onClick: () => setRespira(true) } : null}
         alCerrar={alCerrar}>
         {fin.pendiente && (
-          <div data-fin-pendiente style={{ fontSize: 13, color: TEXT_MUTED, marginTop: 10, lineHeight: 1.4 }}>Quedó guardado en tu teléfono. Se le envía a tu coach solo, apenas haya señal.</div>
+          <div data-fin-pendiente style={{ fontSize: 15, color: TEXT_MUTED, marginTop: 12, lineHeight: 1.4 }}>Quedó guardado en tu teléfono. Se le envía a tu coach solo, apenas haya señal.</div>
         )}
-        {fin.kilos > 0 && fin.minutos != null && (
-          <div style={{ fontSize: 13, color: TEXT_MUTED, marginTop: 10 }}><b style={{ color: TEXT }}>{fin.kilos.toLocaleString('es-CO')} kg</b> movidos en total.</div>
-        )}
-        {/* El récord: su marca grande y, debajo, la de la vez pasada con lo
-            que subió (en la misma unidad). */}
-        {fin.records.length > 0 && (
-          <div data-records style={{ marginTop: 12 }}>
-            {fin.records.map(r => {
-              const coma = (n) => String(n).replace('.', ',');
-              const igualUnidad = r.antes && r.antes.peso && r.peso && (r.antes.unidad || 'kg') === (r.unidad || 'kg');
-              const sube = igualUnidad ? Math.round((Number(r.peso) - Number(r.antes.peso)) * 100) / 100 : 0;
-              const marcaV = (x) => x.peso ? `${x.reps} × ${coma(x.peso)} ${x.unidad || 'kg'}` : `${x.reps} reps`;
-              return (
-                <div key={r.ejercicio_id} data-record style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 15px', borderRadius: 18, marginTop: 6,
-                  background: 'linear-gradient(135deg, rgba(60,123,214,0.10), rgba(242,201,76,0.16))' }}>
-                  <span style={{ width: 40, height: 40, borderRadius: 12, background: '#FFFFFF', color: '#3C7BD6', display: 'grid', placeItems: 'center', flex: 'none', boxShadow: '0 4px 12px rgba(60,123,214,0.18)' }}><TrendUpV2 size={20} weight="bold" /></span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#3C7BD6', lineHeight: 1.25 }}>Nuevo mejor · {r.nombre}</div>
-                    <div style={{ fontSize: 19, fontWeight: 800, color: TEXT, letterSpacing: '-0.01em', marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>{marcaV(r)}</div>
-                    <div style={{ fontSize: 13.5, color: TEXT_MUTED, marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>
-                      {r.antes ? <>La vez pasada: {marcaV(r.antes)}{sube > 0 && <> · <b style={{ color: '#2F7F45' }}>+{coma(sube)} {r.unidad || 'kg'}</b></>}</> : r.primera_vez ? 'Primera vez' : ''}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+        {/* Las otras marcas que batió, en una línea cada una. */}
+        {otras.length > 0 && (
+          <div data-records style={{ marginTop: 14 }}>
+            {otras.map(r => (
+              <div key={r.ejercicio_id} data-record style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '9px 0', borderTop: '1px solid rgba(31,31,31,0.08)', fontSize: 15 }}>
+                <span style={{ flex: 1, minWidth: 0, color: TEXT, fontWeight: 600 }}>{r.nombre}</span>
+                <b style={{ color: '#8A6A0C', fontWeight: 800, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>▲ {subio(r)}</b>
+              </div>
+            ))}
           </div>
         )}
       </Reconocimiento>
@@ -2074,7 +2079,7 @@ function HojaRecords({ records, alCerrar }) {
     }}>
       <div onClick={e => e.stopPropagation()} style={{
         background: SURFACE, borderRadius: 20, padding: '24px 20px', maxWidth: 360, width: '100%',
-        boxShadow: '0 12px 40px rgba(0,0,0,.22)', textAlign: 'center',
+        boxShadow: '0 16px 44px rgba(31,31,31,0.20)', textAlign: 'center',
       }}>
         {v2Activa()
           ? <div style={{ width: 58, height: 58, borderRadius: 99, margin: '0 auto', display: 'grid', placeItems: 'center', background: SECCION.entreno.tint, color: SECCION.entreno.ink }}><TrophyV2 size={30} weight="fill" /></div>
@@ -2103,7 +2108,7 @@ function HojaRecords({ records, alCerrar }) {
           ))}
         </div>
         <button onClick={alCerrar} style={{
-          width: '100%', marginTop: 18, padding: '13px 18px', borderRadius: 14, border: 0,
+          width: '100%', marginTop: 18, padding: '13px 18px', borderRadius: 12, border: 0,
           background: v2Activa() ? TEXT : ACCENT_DARK, color: '#fff', fontSize: 15, fontWeight: 700,
           cursor: 'pointer', fontFamily: 'inherit',
         }}>Seguir</button>
@@ -2180,7 +2185,7 @@ function Ejercicio({ re, marcadas, onMarcar, onDesmarcar, serieUnica = null, com
   if (compacto) {
     return (
       <div style={{
-        background: SURFACE, borderRadius: 13, padding: '11px 13px', marginBottom: 8,
+        background: SURFACE, borderRadius: 12, padding: '11px 13px', marginBottom: 8,
         boxShadow: SHADOW_CARD,
       }}>
         <div style={{
@@ -2194,14 +2199,14 @@ function Ejercicio({ re, marcadas, onMarcar, onDesmarcar, serieUnica = null, com
 
   return (
     <div style={{
-      background: SURFACE, borderRadius: 16, padding: 15, marginBottom: 12, boxShadow: SHADOW_CARD,
+      background: SURFACE, borderRadius: 20, padding: 15, marginBottom: 12, boxShadow: SHADOW_CARD,
     }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 11 }}>
         {/* La miniatura ES el botón: es lo que la gente toca cuando no se
             acuerda de un ejercicio. Sin video queda la pesa, que abre lo
             mismo — la descripción y los músculos también están ahí. */}
         <button onClick={() => setFicha(true)} aria-label={`Ver ${e.nombre}`} style={{
-          flexShrink: 0, width: 72, height: 52, borderRadius: 10, overflow: 'hidden',
+          flexShrink: 0, width: 72, height: 52, borderRadius: 12, overflow: 'hidden',
           border: 'none', padding: 0, cursor: 'pointer', background: SURFACE_2,
           position: 'relative', display: 'block',
         }}>
@@ -2244,7 +2249,7 @@ function Ejercicio({ re, marcadas, onMarcar, onDesmarcar, serieUnica = null, com
           historial aparte: es lo que se mira antes de cargar la barra. */}
       {ultima && ultima.series.length > 0 && (
         <div style={{
-          marginTop: 10, padding: '8px 11px', borderRadius: 10, background: SURFACE_2,
+          marginTop: 10, padding: '8px 11px', borderRadius: 12, background: SURFACE_2,
           fontSize: 12, color: TEXT_MUTED, lineHeight: 1.5,
         }}>
           {ultima.record && (
@@ -2264,7 +2269,7 @@ function Ejercicio({ re, marcadas, onMarcar, onDesmarcar, serieUnica = null, com
 
       {re.notas && (
         <div style={{
-          marginTop: 10, padding: '8px 11px', borderRadius: 10,
+          marginTop: 10, padding: '8px 11px', borderRadius: 12,
           background: '#FFF8E6', fontSize: 12, color: '#6B4E05', lineHeight: 1.5,
         }}>{re.notas}</div>
       )}
@@ -2319,7 +2324,7 @@ function SerieFila({ n, re, marcada, previa, pesoSugerido, repsSugeridas, descan
   }, [pesoSugerido]);
 
   const campo = {
-    width: '100%', padding: '9px 8px', borderRadius: 9, textAlign: 'center',
+    width: '100%', padding: '9px 8px', borderRadius: 12, textAlign: 'center',
     border: `1px solid ${hecha ? 'transparent' : BORDER}`,
     background: hecha ? 'transparent' : SURFACE,
     fontSize: 15, fontWeight: 600, color: TEXT, outline: 'none',
@@ -2330,7 +2335,7 @@ function SerieFila({ n, re, marcada, previa, pesoSugerido, repsSugeridas, descan
     <div style={{
       display: 'flex', alignItems: 'center', gap: 8,
       background: hecha ? `color-mix(in srgb, ${ACCENT_PASTEL} 33%, transparent)` : 'transparent',
-      borderRadius: 11, padding: hecha ? '2px 4px' : 0,
+      borderRadius: 12, padding: hecha ? '2px 4px' : 0,
     }}>
       <div style={{
         width: 24, flexShrink: 0, textAlign: 'center',
@@ -2367,7 +2372,7 @@ function SerieFila({ n, re, marcada, previa, pesoSugerido, repsSugeridas, descan
           : onMarcar(re, n, numero(reps), soloReps ? null : numero(peso), descansoSeg, unidad)}
         aria-label={hecha ? `Deshacer serie ${n}` : `Marcar serie ${n}`}
         style={{
-          flexShrink: 0, width: 38, height: 38, borderRadius: 11, cursor: 'pointer',
+          flexShrink: 0, width: 38, height: 38, borderRadius: 12, cursor: 'pointer',
           border: hecha ? 0 : `1px solid ${BORDER}`,
           background: hecha ? ACCENT : 'transparent',
           color: hecha ? '#fff' : TEXT_LIGHT,
@@ -2401,9 +2406,9 @@ function tonoIntensidad(n, a = 1) {
 const tintaIntensidad = (n) => {
   for (let i = 0; i < INTENSIDAD_TONOS.length - 1; i++) {
     const [x, c1] = INTENSIDAD_TONOS[i], [y, c2] = INTENSIDAD_TONOS[i + 1];
-    if (n <= y) { const t = (n - x) / (y - x); return `rgb(${c1.map((v, k) => Math.round((v + (c2[k] - v) * t) * 0.62)).join(',')})`; }
+    if (n <= y) { const t = (n - x) / (y - x); return `rgb(${c1.map((v, k) => Math.round((v + (c2[k] - v) * t) * 0.5)).join(',')})`; }
   }
-  return 'rgb(133,43,40)';
+  return 'rgb(120,36,34)';
 };
 // Solo el nombre de cada número (Mauro aprobó los nombres, sin explicación).
 const SIGNIFICADO_INTENSIDAD = (n) => n <= 2 ? 'Muy suave' : n <= 4 ? 'Suave' : n === 5 ? 'Moderado'
@@ -2448,8 +2453,8 @@ function HojaCierre({ hechas, total, onCerrar, onSaltar, onCancelar, guardando, 
         {hechas > 0 && (
           <div data-cierre-check style={{
             width: 50, height: 50, borderRadius: '50%', display: 'grid', placeItems: 'center', marginBottom: 12,
-            background: 'linear-gradient(145deg, #4A88E0, #2F68C0)', boxShadow: '0 8px 20px rgba(60,123,214,.32)',
-          }}><Check size={26} strokeWidth={3} color="#fff" /></div>
+            background: '#1F1F1F',
+          }}><Check size={26} strokeWidth={3} color="#F2C94C" /></div>
         )}
         {/* Sin «x de y series»: lo que cuenta es que entrenó, no lo que faltó. */}
         <div style={{ fontSize: hechas > 0 ? 27 : 19, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
@@ -2462,7 +2467,7 @@ function HojaCierre({ hechas, total, onCerrar, onSaltar, onCancelar, guardando, 
         </div>
 
         {escritas.length > 0 && !resueltas && (
-          <div data-escritas style={{ marginTop: 16, padding: '12px 13px', borderRadius: 14, background: '#FFF6E0' }}>
+          <div data-escritas style={{ marginTop: 16, padding: '12px 13px', borderRadius: 12, background: '#FFF6E0' }}>
             <div style={{ fontSize: 14.5, fontWeight: 800, color: TEXT }}>
               {escritas.length === 1 ? 'Quedó 1 serie con números sin marcar' : `Quedaron ${escritas.length} series con números sin marcar`}
             </div>
@@ -2519,7 +2524,7 @@ function HojaCierre({ hechas, total, onCerrar, onSaltar, onCancelar, guardando, 
           <div style={{ flex: 1, minWidth: 0, display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 4 }}>
             <div data-zona-progreso style={{ gridColumn: '6 / 10', textAlign: 'center' }}>
               <div style={{ height: 7, border: '2px solid #46965A', borderTop: 0, borderRadius: '0 0 8px 8px' }} />
-              <div style={{ fontSize: 12, fontWeight: 800, color: '#46965A', marginTop: 4, whiteSpace: 'nowrap' }}>Zona de progreso</div>
+              <div style={{ fontSize: 12, fontWeight: 800, color: '#2F7F45', marginTop: 4, whiteSpace: 'nowrap' }}>Zona de progreso</div>
             </div>
           </div>
           <span style={{ width: 19, flex: 'none' }} />
@@ -2527,7 +2532,7 @@ function HojaCierre({ hechas, total, onCerrar, onSaltar, onCancelar, guardando, 
         {rpe && (() => {
           const nombre = SIGNIFICADO_INTENSIDAD(rpe);
           return (
-            <div data-significado-intensidad style={{ marginTop: 12, padding: '11px 14px', borderRadius: 14, background: SURFACE_2, display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div data-significado-intensidad style={{ marginTop: 12, padding: '11px 14px', borderRadius: 12, background: SURFACE_2, display: 'flex', alignItems: 'center', gap: 12 }}>
               <b style={{ fontSize: 23, fontWeight: 850, color: tonoIntensidad(rpe), letterSpacing: '-0.02em', minWidth: 24, textAlign: 'center' }}>{rpe}</b>
               <span style={{ minWidth: 0, fontSize: 14.5, fontWeight: 700, color: TEXT }}>{nombre}</span>
             </div>
@@ -2557,8 +2562,8 @@ function HojaCierre({ hechas, total, onCerrar, onSaltar, onCancelar, guardando, 
           <button data-enviar-coach
             onClick={() => { if (rpe) onCerrar(rpe, nota); }} disabled={guardando || !rpe}
             style={{
-              width: '100%', marginTop: 14, padding: '15px 18px', borderRadius: 15, border: 0,
-              background: rpe ? '#1D1D1F' : BORDER, color: rpe ? '#fff' : TEXT_LIGHT, fontSize: 15, fontWeight: 700,   // grafito: la acción principal
+              width: '100%', marginTop: 14, height: 52, padding: '0 18px', borderRadius: 999, border: 0,
+              background: rpe ? '#1F1F1F' : '#ECEAE4', color: rpe ? '#fff' : TEXT_MUTED, fontSize: 17, fontWeight: 700,   // grafito: la acción principal
               cursor: guardando || !rpe ? 'default' : 'pointer', opacity: guardando ? 0.7 : 1,
               fontFamily: 'inherit',
             }}>{guardando ? 'Guardando…' : rpe ? 'Enviar a mi coach' : 'Elige tu intensidad'}</button>
@@ -2572,7 +2577,7 @@ function HojaCierre({ hechas, total, onCerrar, onSaltar, onCancelar, guardando, 
           <button
             onClick={() => onSaltar(nota)} disabled={guardando}
             style={{
-              width: '100%', marginTop: 14, padding: '14px 18px', borderRadius: 15,
+              width: '100%', marginTop: 14, padding: '14px 18px', borderRadius: 20,
               border: `1px solid ${BORDER}`, background: SURFACE, color: TEXT,
               fontSize: 15, fontWeight: 700, cursor: guardando ? 'default' : 'pointer',
               opacity: guardando ? 0.7 : 1, fontFamily: 'inherit',
@@ -2580,9 +2585,9 @@ function HojaCierre({ hechas, total, onCerrar, onSaltar, onCancelar, guardando, 
         )}
 
         <button onClick={onCancelar} disabled={guardando} style={{
-          width: '100%', marginTop: 8, padding: '11px', borderRadius: 12,
-          border: 0, background: 'transparent', color: TEXT_MUTED,
-          fontSize: 13.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+          width: '100%', marginTop: 6, height: 44, borderRadius: 999,
+          border: 0, background: 'transparent', color: TEXT,
+          fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
         }}>Sigo entrenando</button>
       </div>
     </div>
@@ -2614,7 +2619,7 @@ const RELOJ_CON_HOJA = 'html[data-hoja-abierta] [data-descanso],html[data-hoja-a
 function EncimaDeTodo({ children }) {
   useEffect(() => {
     const raiz = document.documentElement;
-    raiz.style.setProperty('--mt-reloj-alto', '84px');
+    raiz.style.setProperty('--mt-reloj-alto', '100px');
     // La hoja abierta se levanta sobre el reloj: abajo también va redondeada.
     raiz.style.setProperty('--mt-hoja-radio-abajo', '28px');
     return () => { raiz.style.removeProperty('--mt-reloj-alto'); raiz.style.removeProperty('--mt-hoja-radio-abajo'); };
@@ -2629,68 +2634,95 @@ function BarraCuenta({ cuenta, queda, onPausa, onListo }) {
   const enLado = Math.ceil((lado === 1 ? q - cuenta.seg * 1000 : q) / 1000);
   const mm = Math.floor(Math.max(0, enLado) / 60), ss = String(Math.max(0, enLado) % 60).padStart(2, '0');
   const pct = total > 0 ? Math.max(0, Math.min(1, q / total)) : 0;
-  const r = 11, c = 2 * Math.PI * r;
   return (
     <EncimaDeTodo>
     <style>{RELOJ_CON_HOJA}</style>
-    <div data-cuenta-ejercicio={cuenta.pausa != null ? 'pausa' : 'contando'} style={{
-      position: 'fixed', left: 12, right: 12, bottom: 'calc(96px + env(safe-area-inset-bottom, 0px))', zIndex: 65,
-      borderRadius: 20, background: '#1D1D1F', color: '#fff', boxShadow: '0 12px 30px rgba(0,0,0,0.25)',
-      display: 'flex', alignItems: 'center', gap: 11, padding: '10px 12px 10px 14px',
-      // Lote 28 (solo Mauro): del ancho justo, pegada a la derecha (el nombre se acorta si hace falta).
-      ...(lote25() ? { left: 'auto', width: 'max-content', maxWidth: 'calc(100vw - 24px)', gap: 9, padding: '8px 10px 8px 12px' } : {}),
-    }}>
-      <svg width="28" height="28" viewBox="0 0 28 28" style={{ flex: 'none' }} aria-hidden="true">
-        <circle cx="14" cy="14" r={r} fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="3" />
-        <circle cx="14" cy="14" r={r} fill="none" stroke="#F2C94C" strokeWidth="3" strokeLinecap="round"
-          strokeDasharray={c} strokeDashoffset={c * (1 - pct)} transform="rotate(-90 14 14)" style={{ transition: 'stroke-dashoffset .25s linear' }} />
-      </svg>
-      <div style={{ flex: lote25() ? 'none' : 1, minWidth: 0, maxWidth: lote25() ? 150 : undefined }}>
-        <div style={{ fontSize: 12, fontWeight: 600, opacity: 0.6, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+    <div data-cuenta-ejercicio={cuenta.pausa != null ? 'pausa' : 'contando'} style={{ ...CAJA_RELOJ }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div data-letra-fija style={{ fontSize: 38, fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1, letterSpacing: '-0.03em' }}>{mm}:{ss}</div>
+        <div style={{ fontSize: 15, fontWeight: 600, color: 'rgba(255,255,255,0.82)', marginTop: 5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {nombresEj(cuenta.re.ejercicio).grande}{lado ? ` · Lado ${lado}` : ''}
         </div>
-        <div style={{ fontSize: 18, fontWeight: 750, fontVariantNumeric: 'tabular-nums', lineHeight: 1.15 }}>{mm}:{ss}</div>
       </div>
       <button onClick={onPausa} style={btnDescansoV2}>{cuenta.pausa != null ? 'Seguir' : 'Pausa'}</button>
-      <button onClick={onListo} style={btnDescansoV2}>Listo</button>
+      <button onClick={onListo} style={{ ...btnDescansoV2, background: '#F2C94C', color: '#1F1F1F' }}>Listo</button>
+      <div aria-hidden="true" style={{ position: 'absolute', left: 0, bottom: 0, height: 4, width: `${pct * 100}%`, background: '#F2C94C', transition: 'width .25s linear' }} />
     </div>
     </EncimaDeTodo>
   );
 }
 
-function BarraDescanso({ segundos, restante, onSaltar, onMas, v2 = false }) {
+// Sin récord, lo mejor de hoy contra la última vez: la serie que más subió (en
+// proporción), en peso o en reps. Es con lo que abre el cierre.
+export function mejoraDeHoy(datos, marcadas) {
+  let top = null;
+  ((datos && datos.ejercicios) || []).forEach(re => {
+    const ult = re.ultima_vez && re.ultima_vez.series ? re.ultima_vez : null;
+    if (!ult) return;
+    ult.series.forEach(a => {
+      const m = marcadas[`${re.id}:${a.serie}`];
+      if (!m || !(Number(m.reps) > 0) || !(Number(a.reps) > 0)) return;
+      const pa = Number(convertir(a.peso, a.unidad || 'kg', m.unidad || 'kg')) || 0, pm = Number(m.peso) || 0;
+      const dp = Math.round((pm - pa) * 100) / 100, dr = Number(m.reps) - Number(a.reps);
+      if (dp < 0 || (dp === 0 && dr <= 0) || (dp > 0 && !pa)) return;
+      const sube = (pa ? dp / pa : 0) + Math.max(0, dr) / Number(a.reps);
+      if (!top || sube > top.sube) top = { sube, nombre: re.ejercicio.nombre || nombresEj(re.ejercicio).grande, reps: Number(m.reps), peso: pm || null, unidad: m.unidad || 'kg',
+        dp, dr: Math.max(0, dr), fecha: ult.fecha || null };
+    });
+  });
+  return top;
+}
+
+// La caja de los dos relojes (descanso y ejercicio por tiempo).
+const CAJA_RELOJ = {
+  position: 'fixed', left: 12, right: 12, bottom: 'calc(96px + env(safe-area-inset-bottom, 0px))', zIndex: 65, maxWidth: 520, margin: '0 auto',
+  borderRadius: 28, overflow: 'hidden', background: '#1F1F1F', color: '#fff', boxShadow: SOMBRA.flotante,
+  display: 'flex', alignItems: 'center', gap: 8, padding: '14px 14px 16px 18px',
+};
+
+// Lo que toca después de esta serie: la siguiente del mismo ejercicio con lo
+// de la última vez («Serie 2: 8 × 71,25 kg»), la otra estación del circuito o
+// el ejercicio que viene.
+export function loQueSigue(datos, marcadas, re, serie, unidad = 'kg') {
+  const ejs = (datos && datos.ejercicios) || [];
+  const i = ejs.findIndex(x => x.id === re.id);
+  if (i < 0) return null;
+  const bloque = re.bloque_id ? ((datos.bloques || []).find(b => b.id === re.bloque_id) || null) : null;
+  const vueltas = bloque && Number(bloque.vueltas) > 1 ? Number(bloque.vueltas) : 1;
+  const nombre = (x) => nombresEj(x.ejercicio).grande;
+  if (vueltas > 1) {
+    const est = ejs.filter(x => x.bloque_id === re.bloque_id), k = est.findIndex(x => x.id === re.id);
+    if (k < est.length - 1) return `Sigue: ${nombre(est[k + 1])}`;
+    if (serie < vueltas) return `Vuelta ${serie + 1}: ${nombre(est[0])}`;
+  } else if (serie < (Number(re.series) || 1) && !marcadas[`${re.id}:${serie + 1}`]) {
+    const antes = textoSerieAnterior(re, serie + 1, unidad, false, false);
+    return antes ? `Serie ${serie + 1}: ${antes}${/×/.test(antes) ? ` ${unidad}` : ''}` : `Serie ${serie + 1} de ${re.series}${re.reps ? `: ${re.reps} reps` : ''}`;
+  }
+  const falta = ejs.slice(i + 1).find(x => !marcadas[`${x.id}:1`]);
+  return falta ? `Sigue: ${nombre(falta)}` : null;
+}
+
+function BarraDescanso({ segundos, restante, onSaltar, onMas, sigue = null, v2 = false }) {
   const listo = restante <= 0;
   const mm = Math.floor(Math.max(0, restante) / 60);
   const ss = String(Math.max(0, restante) % 60).padStart(2, '0');
   const pct = segundos > 0 ? Math.max(0, Math.min(100, (restante / segundos) * 100)) : 0;
   if (v2) {
-    // Estilo Apple: cápsula grafito con el anillo amarillo que se vacía.
-    const r = 11, c = 2 * Math.PI * r;
+    // De lado a lado y con números de 38 px: se lee desde el banco. Debajo, la
+    // serie que sigue (antes solo estaba el reloj y tocaba buscar qué venía).
     return (
       <EncimaDeTodo>
       <style>{RELOJ_CON_HOJA}</style>
-      <div data-descanso={listo ? 'listo' : 'contando'} data-compacto={lote25() ? '1' : undefined} style={{
-        position: 'fixed', left: 12, right: 12, bottom: 'calc(96px + env(safe-area-inset-bottom, 0px))', zIndex: 65,
-        borderRadius: 20, color: '#fff',
-        display: 'flex', alignItems: 'center', gap: 11, padding: '10px 12px 10px 14px',
-        // Lote 28 (solo Mauro): del ancho justo, pegado a la derecha.
-        ...(lote25() ? { left: 'auto', width: 'max-content', maxWidth: 'calc(100vw - 24px)', gap: 9, padding: '8px 10px 8px 12px' } : {}),
-        // Sólido (el vidrio oscuro se probó y no convenció): grafito pleno.
-        background: '#1D1D1F', boxShadow: '0 12px 30px rgba(0,0,0,0.25)',
-      }}>
-        <svg width="28" height="28" viewBox="0 0 28 28" style={{ flex: 'none' }} aria-hidden="true">
-          <circle cx="14" cy="14" r={r} fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="3" />
-          <circle cx="14" cy="14" r={r} fill="none" stroke="#F2C94C" strokeWidth="3" strokeLinecap="round"
-            strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} transform="rotate(-90 14 14)" style={{ transition: 'stroke-dashoffset 1s linear' }} />
-        </svg>
-        <div style={{ flex: lote25() ? 'none' : 1, minWidth: 0 }}>
-          {!lote25() && <div style={{ fontSize: 12, fontWeight: 600, opacity: 0.6 }}>{listo ? 'Listo' : 'Descanso'}</div>}
-          <div style={{ fontSize: 18, fontWeight: 750, fontVariantNumeric: 'tabular-nums', lineHeight: 1.15, color: listo ? '#F2C94C' : '#fff' }}>
+      <div data-descanso={listo ? 'listo' : 'contando'} style={{ ...CAJA_RELOJ }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div data-letra-fija style={{ fontSize: listo ? 24 : 38, fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1, letterSpacing: '-0.03em', color: listo ? '#F2C94C' : '#fff' }}>
             {listo ? 'A la siguiente' : `${mm}:${ss}`}
           </div>
+          {sigue && <div data-descanso-sigue style={{ fontSize: 15, fontWeight: 600, color: 'rgba(255,255,255,0.82)', marginTop: 5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sigue}</div>}
         </div>
-        {!listo && <button onClick={onMas} style={btnDescansoV2}>+15s</button>}
-        <button onClick={onSaltar} style={btnDescansoV2}>{listo ? 'Cerrar' : 'Saltar'}</button>
+        {!listo && <button onClick={onMas} aria-label="15 segundos más" style={btnDescansoV2}>+15 s</button>}
+        <button onClick={onSaltar} style={{ ...btnDescansoV2, background: '#F2C94C', color: '#1F1F1F' }}>{listo ? 'Cerrar' : 'Saltar'}</button>
+        <div aria-hidden="true" style={{ position: 'absolute', left: 0, bottom: 0, height: 4, width: `${pct}%`, background: '#F2C94C', transition: 'width 1s linear' }} />
       </div>
       </EncimaDeTodo>
     );
@@ -2700,9 +2732,9 @@ function BarraDescanso({ segundos, restante, onSaltar, onMas, v2 = false }) {
     <div data-descanso={listo ? 'listo' : 'contando'} style={{
       position: 'fixed', left: 12, right: 12,
       bottom: 'calc(96px + env(safe-area-inset-bottom, 0px))',
-      zIndex: 3, borderRadius: 16, overflow: 'hidden',
+      zIndex: 3, borderRadius: 20, overflow: 'hidden',
       background: listo ? ACCENT : '#1F1F1F', color: '#fff',
-      boxShadow: '0 10px 30px rgba(0,0,0,0.22)',
+      boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)',
     }}>
       {/* La barra que se vacía: se lee de reojo, sin tener que leer el número. */}
       <div style={{ height: 3, background: 'rgba(255,255,255,0.18)' }}>
@@ -2727,8 +2759,8 @@ function BarraDescanso({ segundos, restante, onSaltar, onMas, v2 = false }) {
   );
 }
 const btnDescansoV2 = {
-  flexShrink: 0, padding: '7px 12px', borderRadius: 999, cursor: 'pointer', border: 'none',
-  background: 'rgba(255,255,255,0.14)', color: '#fff', fontSize: 13, fontWeight: 700, fontFamily: 'inherit',
+  flexShrink: 0, height: 46, padding: '0 16px', borderRadius: 999, cursor: 'pointer', border: 'none',
+  background: 'rgba(255,255,255,0.16)', color: '#fff', fontSize: 16, fontWeight: 700, fontFamily: 'inherit',
 };
 const btnDescanso = {
   flexShrink: 0, padding: '7px 12px', borderRadius: 999, cursor: 'pointer',
@@ -2763,7 +2795,7 @@ const Centrado = ({ children }) => (
 );
 
 const Tarjeta = ({ children }) => (
-  <div style={{ background: SURFACE, borderRadius: 16, padding: 16, boxShadow: SHADOW_CARD, marginBottom: 14 }}>{children}</div>
+  <div style={{ background: SURFACE, borderRadius: 20, padding: 16, boxShadow: SHADOW_CARD, marginBottom: 14 }}>{children}</div>
 );
 
 const Fila = ({ icono, titulo }) => (

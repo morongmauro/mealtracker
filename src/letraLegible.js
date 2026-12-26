@@ -6,9 +6,15 @@
 // la letra chica cuesta. La regla:
 //   · FRASES (3 palabras o más): menos de 14 px → 15; de 14 a 15,5 → 16.
 //   · Etiquetas cortas (1–2 palabras: «Reps», «Hoy», fechas): igual, nunca
-//     por debajo de 12.
+//     por debajo de 13.
 //   · Campos donde se escriben las series (reps, peso): 18.
 //   · Títulos, números grandes y botones de ícono: igual.
+//   · LO DE AL LADO, IGUAL (dic 2026): si en una lista una etiqueta sube, sus
+//     hermanas del mismo tamaño también («Arma mi día» a 15 y «Menús
+//     favoritos» a 13, juntos, se veía como un error). Y lo que va DENTRO de
+//     un párrafo (una negrita) toma el tamaño del párrafo.
+//   · LETRA GRANDE DEL TELÉFONO: si la persona la tiene en grande, el texto
+//     crece con ella (hasta 1,3 veces). Antes los tamaños eran fijos.
 //
 // Cada componente lleva su tamaño en sus estilos; en vez de tocar ~1.000
 // estilos uno por uno, aquí se mira lo que se pinta y se ajusta antes de que
@@ -41,8 +47,35 @@ function palabras(el) {
 export function tamNuevo(px, n) {
   if (n >= 3 && px < 14) return 15;
   if (n >= 3 && px < 16) return 16;
-  if (n > 0 && px < 12) return 12;
+  if (n > 0 && px < 13) return 13;   // la etiqueta más chica de la app
   return null;
+}
+
+// Cuánto más grande quiere la letra: en iPhone, el tamaño del texto del
+// sistema (17 de fábrica); en los demás, el del navegador (16 de fábrica).
+export function escalaDelTelefono() {
+  try {
+    const m = document.createElement('div');
+    m.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;font:-apple-system-body';
+    m.textContent = 'x'; document.body.appendChild(m);
+    const apple = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('font', '-apple-system-body');
+    if (!apple) m.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;font-size:medium';
+    const px = parseFloat(getComputedStyle(m).fontSize) || 0;
+    m.remove();
+    const k = px / (apple ? 17 : 16);
+    return k > 1.04 ? Math.min(1.3, k) : 1;
+  } catch (e) { return 1; }
+}
+let escala = 1;
+
+const unaLinea = (cs) => cs.whiteSpace === 'nowrap' || cs.textOverflow === 'ellipsis';
+// ¿Alguna hermana (o prima: la misma pieza en la tarjeta de al lado) del mismo
+// tamaño y tipo es una frase? Entonces esta crece con ella.
+function hermanaFrase(el, px) {
+  const p = el.parentElement, g = p && p.parentElement;
+  const cand = [...(p ? p.children : [])];
+  if (g && g.children.length <= 24) for (const c of g.children) { if (c.tagName === el.tagName) cand.push(c); if (c !== p && c.children.length <= 12) cand.push(...c.children); }
+  return cand.some(x => x !== el && x.tagName === el.tagName && palabras(x) >= 3 && !x.closest(FIJO) && Math.abs(tamOriginal(x) - px) < 0.6 && !unaLinea(getComputedStyle(x)));
 }
 
 function ajustarUno(el) {
@@ -57,10 +90,17 @@ function ajustarUno(el) {
   } else {
     const n = palabras(el);
     if (!n) return;
-    objetivo = tamNuevo(tamOriginal(el), n);
+    const cs = getComputedStyle(el);
+    // Dentro de una frase (negrita, cursiva, enlace en la línea) y sin tamaño
+    // propio: el del párrafo.
+    if (cs.display === 'inline' && !el.style.fontSize && el.parentElement && palabras(el.parentElement) >= 2) return;
+    const px = tamOriginal(el);
+    objetivo = tamNuevo(px, n);
+    if (n < 3 && px >= 12 && px < 16 && hermanaFrase(el, px)) objetivo = tamNuevo(px, 3);
     // Texto hecho para ir en UNA línea (con «…» si no cabe): agrandarlo lo
     // cortaría. Se deja.
-    if (objetivo) { const cs = getComputedStyle(el); if (cs.whiteSpace === 'nowrap' || cs.textOverflow === 'ellipsis') return; }
+    if (unaLinea(cs)) { if (px >= 13 || px < 11.4 || el.closest('nav, [data-badge]')) return; objetivo = 13; }
+    else if (escala > 1 && (objetivo || px) < 24) objetivo = Math.round((objetivo || px) * escala * 2) / 2;
   }
   if (!objetivo) return;
   const puesto = objetivo + 'px';
@@ -78,6 +118,7 @@ function ajustar(raiz) {
 export function letraLegible() {
   if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
   try { if (localStorage.getItem('mt:letraVieja') === '1') return; } catch (e) { /* sin almacenamiento: va igual */ }
+  escala = escalaDelTelefono();
   const pendientes = new Set(), sueltos = new Set();
   let programado = false;
   const correr = () => {

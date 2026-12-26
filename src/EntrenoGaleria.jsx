@@ -76,10 +76,10 @@ function TarjetaV2({ item, alto, alTocar }) {
   const n = nombresEj(e);
   return (
     <button data-familia={f} data-fuerza={sub || undefined} onClick={alTocar} style={{
-      position: 'relative', display: 'block', width: '100%', height: alto, padding: 0, border: 'none', borderRadius: 22,
+      position: 'relative', display: 'block', width: '100%', height: alto, padding: 0, border: 'none', borderRadius: 20,
       overflow: 'hidden', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit',
       background: `linear-gradient(160deg, ${fam.fondo[0]}, ${fam.fondo[1]})`,
-      boxShadow: '0 1px 2px rgba(0,0,0,0.06), 0 10px 24px -10px rgba(0,0,0,0.25)',
+      boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)',
     }}>
       {img && <img src={img} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
       <span aria-hidden="true" data-familia-velo style={{
@@ -94,7 +94,7 @@ function TarjetaV2({ item, alto, alTocar }) {
         // Lote 28 (solo Mauro): etiqueta sólida del color del tipo, sin el punto.
         <span data-familia-etiqueta data-solida style={{
           position: 'absolute', left: 10, top: 10, display: 'inline-flex', alignItems: 'center',
-          padding: '5px 10px', borderRadius: 99, background: fam.color, boxShadow: '0 1px 2px rgba(0,0,0,0.12)',
+          padding: '5px 10px', borderRadius: 99, background: fam.color, boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
           fontSize: 12, fontWeight: 750, color: '#FFFFFF', letterSpacing: '0.01em', }}>{etiquetaDe(e)}</span>
       ) : (
       <span data-familia-etiqueta style={{
@@ -105,7 +105,7 @@ function TarjetaV2({ item, alto, alTocar }) {
         boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.7), inset 0 0 0 0.8px rgba(255,255,255,0.35), 0 1px 2px rgba(0,0,0,0.10)',
         fontSize: 12, fontWeight: 700, color: '#FFFFFF', letterSpacing: '0.01em', textShadow: '0 1px 1px rgba(0,0,0,0.18)',
       }}>
-        <i style={{ width: 7, height: 7, borderRadius: 9, background: PUNTO[f], boxShadow: '0 0 0 2px rgba(255,255,255,0.35)' }} />{etiquetaDe(e)}
+        <i style={{ width: 7, height: 7, borderRadius: 12, background: PUNTO[f], boxShadow: '0 0 0 2px rgba(255,255,255,0.35)' }} />{etiquetaDe(e)}
       </span>
       )}
       <span style={{ position: 'absolute', left: 12, right: 12, bottom: 12, color: '#FFFFFF', display: 'block', textShadow: lote25() ? '0 1px 3px rgba(0,0,0,0.35)' : undefined }}>
@@ -299,7 +299,7 @@ export default function Galeria({ nombre }) {
             <button key={e.id} data-familia={fam ? familiaDe(e) : undefined} data-fuerza={sub || undefined} onClick={() => setAbierto(item)} style={{
               // Visual nueva: sin borde; abajo del video, el color del tipo
               // (como las tarjetas de las cápsulas).
-              textAlign: 'left', padding: 0, border: fam ? 'none' : `1px solid ${BORDER}`, borderRadius: 16,
+              textAlign: 'left', padding: 0, border: fam ? 'none' : `1px solid ${BORDER}`, borderRadius: 20,
               background: fam ? `linear-gradient(160deg, ${fam.fondo[0]}, ${fam.fondo[1]})` : SURFACE, boxShadow: SHADOW_CARD, overflow: 'hidden', cursor: 'pointer',
               fontFamily: 'inherit', display: 'flex', flexDirection: 'column',
             }}>

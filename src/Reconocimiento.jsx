@@ -40,12 +40,12 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { [data-reconocimiento], [data-reconocimiento] * { animation: none !important } }`;
 
 const estiloBoton = {
-  width: '100%', marginTop: 16, padding: '15px 18px', borderRadius: 16, border: 0,
-  background: TEXT, color: '#fff', fontSize: 15.5, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit',
+  width: '100%', marginTop: 20, height: 52, padding: '0 18px', borderRadius: 999, border: 0,
+  background: TEXT, color: '#fff', fontSize: 17, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
 };
 const estiloEnlace = {
-  width: '100%', marginTop: 4, padding: '12px 0 2px', border: 0, background: 'transparent',
-  color: '#3C7BD6', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+  width: '100%', marginTop: 4, height: 46, padding: 0, border: 0, background: 'transparent',
+  color: TEXT, fontSize: 16, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
 };
 
@@ -57,6 +57,8 @@ export default function Reconocimiento({
   tema = 'entreno', grande = false, especial = false, confeti = true, numero = null, puntos = null,
   etiqueta = '', titulo = [], linea = '', lista = null, chips = [], boton = { texto: 'Seguir' }, enlace = null,
   attrs = {}, children = null, alCerrar,
+  // `portada`: en vez del blob con el número (el logro del entreno). `progreso`: { hechas, total, texto }, la semana en barritas.
+  portada = null, progreso = null,
 }) {
   useEffect(() => { asegurarCSS(); vibrar([20, 50, 20, 50, 40]); }, []);
   const t = TEMAS[tema] || TEMAS.entreno;
@@ -72,10 +74,11 @@ export default function Reconocimiento({
       <style>{CSS}</style>
       {confeti && <Confeti y="30%" piezas={especial ? 70 : 34} colores={CONFETI[tema] || CONFETI.entreno} />}
       <div className="rc-tarjeta" onClick={e => e.stopPropagation()} style={{
-        background: '#FFFFFF', borderRadius: 30, maxWidth: 400, width: '100%', overflow: 'hidden',
-        boxShadow: '0 24px 60px rgba(0,0,0,.26)', maxHeight: '90vh', overflowY: 'auto', fontFamily: 'inherit',
+        background: '#FFFFFF', borderRadius: 28, maxWidth: 400, width: '100%', overflow: 'hidden',
+        boxShadow: '0 16px 44px rgba(31,31,31,0.20)', maxHeight: '90vh', overflowY: 'auto', fontFamily: 'inherit',
       }}>
-        {grande && (
+        {portada}
+        {grande && !portada && (
           <div data-rc-portada style={{ position: 'relative', height: especial ? 214 : 200, overflow: 'hidden', background: t.base }}>
             <div style={mancha(t.m1, { width: 260, height: 260, right: -90, top: -110 })} />
             <div style={mancha(t.m2, { width: 220, height: 220, left: -80, bottom: -110 })} />
@@ -84,11 +87,11 @@ export default function Reconocimiento({
               <div data-rc-sello style={{
                 position: 'absolute', top: 14, left: '50%', transform: 'translateX(-50%)', zIndex: 2,
                 display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px 6px 9px', borderRadius: 999,
-                background: 'rgba(255,255,255,.94)', boxShadow: '0 4px 14px rgba(0,0,0,.12)', whiteSpace: 'nowrap',
-                fontSize: 12, fontWeight: 800, letterSpacing: '.08em', color: TEXT,
+                background: 'rgba(255,255,255,.94)', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', whiteSpace: 'nowrap',
+                fontSize: 14, fontWeight: 800, color: TEXT,
               }}>
                 <span style={{ width: 18, height: 18, borderRadius: '50%', background: '#F2C94C', display: 'grid', placeItems: 'center', fontSize: 12 }}>★</span>
-                SEMANA COMPLETA
+                Semana completa
               </div>
             )}
             <div className="rc-blob" style={{ position: 'absolute', left: '50%', top: especial ? '56%' : '50%', width: 150, height: 150, margin: '-75px 0 0 -75px' }}>
@@ -114,6 +117,14 @@ export default function Reconocimiento({
             {lineas.map((l, i) => <div key={i}>{l}</div>)}
           </div>
           {linea && <div data-rc-linea style={{ fontSize: 15.5, fontWeight: 700, color: t.tinta, lineHeight: 1.3, marginTop: 8 }}>{linea}</div>}
+          {progreso && (
+            <div data-rc-progreso>
+              <div style={{ fontSize: 16, color: TEXT_MUTED, marginTop: 6 }}>{progreso.texto}</div>
+              <div aria-hidden="true" style={{ display: 'flex', gap: 6, marginTop: 12 }}>
+                {Array.from({ length: progreso.total }, (_, i) => <span key={i} style={{ flex: 1, height: 7, borderRadius: 12, background: i < progreso.hechas ? '#F2C94C' : '#ECEAE4' }} />)}
+              </div>
+            </div>
+          )}
           {lista && lista.length > 0 && (
             <div data-rc-lista style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
               {lista.map((it, i) => (
@@ -127,11 +138,11 @@ export default function Reconocimiento({
             </div>
           )}
           {chips.length > 0 && (
-            <div data-rc-chips style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+            <div data-rc-chips style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 18 }}>
               {chips.map(([b, s], i) => (
-                <div key={i} data-rc-chip style={{ flex: 1, minWidth: 0, background: '#F3F1EB', borderRadius: 16, padding: '10px 12px' }}>
-                  <b style={{ display: 'block', fontSize: 19, fontWeight: 800, letterSpacing: '-0.02em', color: TEXT, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{b}</b>
-                  <span style={{ fontSize: 12, color: TEXT_MUTED, lineHeight: 1.25, display: 'block' }}>{s}</span>
+                <div key={i} data-rc-chip style={{ minWidth: 0 }}>
+                  <b style={{ display: 'block', fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', color: TEXT, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{b}</b>
+                  <span data-letra-fija style={{ fontSize: 14, color: TEXT_MUTED, lineHeight: 1.25, display: 'block', whiteSpace: 'nowrap' }}>{s}</span>
                 </div>
               ))}
             </div>

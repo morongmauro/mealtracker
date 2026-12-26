@@ -75,7 +75,7 @@ export function HojaMiCiclo({ abierta, alCerrar, name, Interruptor }) {
   return (
     <Hoja abierta={abierta} alCerrar={alCerrar} titulo="Configuración · Mi ciclo" alto="72vh" tono="dash">
       <div data-hoja-ciclo>
-        <div style={{ background: '#fff', borderRadius: 18, boxShadow: SOMBRA, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ background: '#fff', borderRadius: 20, boxShadow: SOMBRA, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
           <span style={{ flex: 1 }}>
             <span style={{ display: 'block', fontSize: 15.5, fontWeight: 700, color: TEXT }}>Registrar mi ciclo</span>
             <span style={{ display: 'block', fontSize: 13, color: TEXT_MUTED, marginTop: 2 }}>{c.activo ? 'Activado' : 'Apagado'}</span>
@@ -117,7 +117,7 @@ export function TarjetaCiclo({ name }) {
   const chip = (on, extra = {}) => ({ border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '8px 12px', borderRadius: 999, fontWeight: 700, fontSize: 13.5,
     background: on ? ROSA_SUAVE : GRIS, color: on ? ROSA_TINTA : GRAFITO, ...extra });
   return (
-    <section data-tarjeta-ciclo style={{ background: '#fff', borderRadius: 24, padding: '16px 16px 14px', margin: '14px 0 4px', boxShadow: SOMBRA }}>
+    <section data-tarjeta-ciclo style={{ background: '#fff', borderRadius: 28, padding: '16px 16px 14px', margin: '14px 0 4px', boxShadow: SOMBRA }}>
       {envio === 'ok' ? (
         <div data-ciclo-ok style={{ textAlign: 'center', padding: '10px 0', fontWeight: 800, fontSize: 18, color: TEXT }}>Guardado. Gracias.</div>
       ) : (
@@ -126,7 +126,7 @@ export function TarjetaCiclo({ name }) {
           <div style={{ fontWeight: 800, fontSize: 21, color: TEXT, letterSpacing: '-.02em', marginTop: 2 }}>¿Cómo te sientes hoy?</div>
           <button type="button" data-ciclo-periodo role="switch" aria-checked={periodo} onClick={() => setPeriodo(v => !v)} style={{
             width: '100%', marginTop: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
-            padding: '11px 12px', borderRadius: 16, background: periodo ? ROSA_SUAVE : GRIS, color: periodo ? ROSA_TINTA : GRAFITO, fontWeight: 700, fontSize: 14.5,
+            padding: '11px 12px', borderRadius: 20, background: periodo ? ROSA_SUAVE : GRIS, color: periodo ? ROSA_TINTA : GRAFITO, fontWeight: 700, fontSize: 14.5,
           }}>
             Hoy tengo el período
             <span style={{ width: 44, height: 26, borderRadius: 999, background: periodo ? ROSA : '#D9D6CE', position: 'relative', flex: 'none', transition: 'background .18s' }}>
@@ -137,7 +137,7 @@ export function TarjetaCiclo({ name }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
             {ENERGIAS.map(x => (
               <button key={x.k} type="button" data-ciclo-energia={x.k} aria-pressed={energia === x.k} onClick={() => setEnergia(x.k)} style={{
-                border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '10px 4px', borderRadius: 14, fontWeight: 700, fontSize: 14,
+                border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '10px 4px', borderRadius: 12, fontWeight: 700, fontSize: 14,
                 background: energia === x.k ? GRAFITO : GRIS, color: energia === x.k ? '#fff' : GRAFITO,
               }}>{x.t}</button>
             ))}

@@ -19,7 +19,7 @@ export default function ExplicacionAro({ titulo, grande, que, partes = [], nota,
           {que && <span style={{ color: TEXT_MUTED }}>{que}</span>}
         </div>
         {partes.map((p, i) => (
-          <div key={p.nombre || i} style={{ marginTop: 12, padding: '12px 14px', borderRadius: 16, background: CREMA }}>
+          <div key={p.nombre || i} style={{ marginTop: 12, padding: '12px 14px', borderRadius: 20, background: CREMA }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
               <b>{p.nombre}</b>{p.valor != null && <span style={{ fontSize: 20, fontWeight: 800, whiteSpace: 'nowrap' }}>{p.valor}</span>}
             </div>

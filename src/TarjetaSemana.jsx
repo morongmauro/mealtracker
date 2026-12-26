@@ -19,7 +19,7 @@ import React, { useState } from 'react';
 import { aFecha } from './entrenoDatos.js';
 import { armarSemana } from './semanaResumen.js';
 
-const TXT = '#1F1F1F', MUT = '#6B6B6B', SUAVE = '#9A9790', LINEA = '#F3F1EB';
+const TXT = '#1F1F1F', MUT = '#5F5F64', SUAVE = '#68686D', LINEA = '#F3F1EB';
 const AZUL = '#2F6CC4', VERDE_TXT = '#2F7F45', AMARILLO = '#F2C94C', OCRE = '#8A6A12';
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const rango = (a, b) => {
@@ -45,8 +45,8 @@ const Dias = ({ dias, hoyIdx = -1 }) => (
         <div key={i} data-dia={e} aria-label={`${LETRAS[i]}: ${LEIDO[e] || e}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <span style={{ width: 36, height: 36, borderRadius: 99, display: 'grid', placeItems: 'center', ...circulo }}>
             {e === 'ok' ? <Visto /> : e === 'hoy' ? <span style={{ width: 8, height: 8, borderRadius: 99, background: AMARILLO }} />
-              : e === 'corto' ? <span style={{ width: 10, height: 2.5, borderRadius: 9, background: '#C9C4B8' }} />
-              : e === 'libre' ? <span style={{ width: 4, height: 4, borderRadius: 9, background: '#DDD9CF' }} /> : null}
+              : e === 'corto' ? <span style={{ width: 10, height: 2.5, borderRadius: 12, background: '#C9C4B8' }} />
+              : e === 'libre' ? <span style={{ width: 4, height: 4, borderRadius: 12, background: '#DDD9CF' }} /> : null}
           </span>
           <span style={{ fontSize: 12, fontWeight: i === hoyIdx ? 800 : 600, color: i === hoyIdx ? TXT : SUAVE }}>{i === hoyIdx ? 'Hoy' : LETRAS[i]}</span>
         </div>
@@ -66,7 +66,7 @@ const Frase = ({ children }) => <p data-semana-frase style={{ margin: '14px 0 0'
 const Fichas = ({ fichas }) => (
   <div data-semana-fichas style={{ display: 'flex', gap: 8, marginTop: 12 }}>
     {fichas.map(x => (
-      <div key={x.que} data-ficha={x.que} style={{ flex: 1, minWidth: 0, background: x.ok ? 'rgba(70,150,90,0.10)' : '#F7F6F2', borderRadius: 16, padding: '11px 8px 10px', textAlign: 'center' }}>
+      <div key={x.que} data-ficha={x.que} style={{ flex: 1, minWidth: 0, background: x.ok ? 'rgba(70,150,90,0.10)' : '#F7F6F2', borderRadius: 20, padding: '11px 8px 10px', textAlign: 'center' }}>
         <div style={{ fontSize: 21, fontWeight: 750, letterSpacing: '-0.02em', color: x.ok ? VERDE_TXT : TXT, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, whiteSpace: 'nowrap' }}>
           {x.num}{x.ok && <Visto color={VERDE_TXT} n={14} />}
         </div>
@@ -79,7 +79,7 @@ const Pildora = ({ children, ...p }) => (
   <button type="button" {...p} style={{ border: 'none', background: 'rgba(118,118,128,0.13)', borderRadius: 999, padding: '5px 11px', display: 'inline-flex', alignItems: 'center', gap: 4,
     fontFamily: 'inherit', fontSize: 13, fontWeight: 700, color: AZUL, cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none' }}>{children}</button>
 );
-const caja = { background: '#fff', borderRadius: 24, padding: 18, marginTop: 12, boxShadow: 'rgba(40,40,30,.04) 0 1px 2px, rgba(60,60,40,.07) 0 10px 28px' };
+const caja = { background: '#fff', borderRadius: 28, padding: 18, marginTop: 12, boxShadow: 'rgba(40,40,30,.04) 0 1px 2px, rgba(60,60,40,.07) 0 10px 28px' };
 
 export default function TarjetaSemana({ semanas, history, goals, hoy, alIr }) {
   const [abierta, setAbierta] = useState(false);

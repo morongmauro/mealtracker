@@ -18,7 +18,7 @@ function Pantalla({ fondo, children, etiqueta }) {
 }
 const Botones = ({ wa, alCerrar, cerrar = 'Cerrar' }) => (
   <div style={{ marginTop: 'auto', paddingTop: 22, display: 'grid', gap: 6 }}>
-    {wa && <a href={wa} target="_blank" rel="noreferrer" data-compartir-resumen style={{ height: 52, borderRadius: 15, background: '#1D1D1F', color: '#fff', fontWeight: 700, fontSize: 15.5, display: 'grid', placeItems: 'center', textDecoration: 'none' }}>Compartir con mi coach</a>}
+    {wa && <a href={wa} target="_blank" rel="noreferrer" data-compartir-resumen style={{ height: 52, borderRadius: 20, background: '#1D1D1F', color: '#fff', fontWeight: 700, fontSize: 15.5, display: 'grid', placeItems: 'center', textDecoration: 'none' }}>Compartir con mi coach</a>}
     <button onClick={alCerrar} data-cerrar-resumen style={{ height: 48, border: 'none', background: 'none', fontWeight: 700, fontSize: 15, fontFamily: 'inherit', color: '#3A3A3C', cursor: 'pointer' }}>{cerrar}</button>
   </div>
 );
@@ -37,17 +37,17 @@ export function PantallaCierre({ cierre, alCerrar }) {
       <div style={{ fontSize: 15, color: '#55565B', marginTop: 9, lineHeight: 1.4 }}>{cierre.bajada}</div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 16 }}>
         {cierre.filas.map(f => (
-          <div key={f.clave} data-cierre-fila={f.clave} style={{ background: '#fff', borderRadius: 18, padding: '12px 13px' }}>
+          <div key={f.clave} data-cierre-fila={f.clave} style={{ background: '#fff', borderRadius: 20, padding: '12px 13px' }}>
             <b style={{ display: 'block', fontSize: 23, fontWeight: 800, letterSpacing: '-0.03em', color: TEXT }}>{f.valor}</b>
             <span style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: MUTED, lineHeight: 1.25, marginTop: 2 }}>{f.etiqueta}</span>
-            <div style={{ height: 6, borderRadius: 9, background: '#ECE9E1', marginTop: 8, overflow: 'hidden' }}>
-              <i style={{ display: 'block', height: '100%', width: `${Math.round(Math.min(1, f.pct || 0) * 100)}%`, background: f.color, borderRadius: 9 }} />
+            <div style={{ height: 6, borderRadius: 12, background: '#ECE9E1', marginTop: 8, overflow: 'hidden' }}>
+              <i style={{ display: 'block', height: '100%', width: `${Math.round(Math.min(1, f.pct || 0) * 100)}%`, background: f.color, borderRadius: 12 }} />
             </div>
           </div>
         ))}
       </div>
       {cierre.records.length > 0 && (
-        <div data-cierre-records style={{ background: '#fff', borderRadius: 18, padding: '12px 14px', marginTop: 8 }}>
+        <div data-cierre-records style={{ background: '#fff', borderRadius: 20, padding: '12px 14px', marginTop: 8 }}>
           <div style={{ fontSize: 12, fontWeight: 800, color: '#8A6400' }}>{cierre.records_n === 1 ? 'Tu récord del ciclo' : `${cierre.records_n} récords este ciclo`}</div>
           {cierre.records.map((x, i) => (
             <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, padding: '7px 0', borderTop: i ? '1px solid #F1EEE8' : 0 }}>
@@ -57,7 +57,7 @@ export function PantallaCierre({ cierre, alCerrar }) {
           ))}
         </div>
       )}
-      {cierre.foco && <div data-cierre-foco style={{ background: '#1F1F1F', color: '#fff', borderRadius: 18, padding: '12px 14px', marginTop: 8, fontSize: 14, lineHeight: 1.4 }}>{cierre.foco}</div>}
+      {cierre.foco && <div data-cierre-foco style={{ background: '#1F1F1F', color: '#fff', borderRadius: 20, padding: '12px 14px', marginTop: 8, fontSize: 14, lineHeight: 1.4 }}>{cierre.foco}</div>}
       <Botones wa={wa} alCerrar={alCerrar} cerrar="Empezar mi ciclo nuevo" />
     </Pantalla>
   );
@@ -81,7 +81,7 @@ function usarFotos(name, b) {
   return f;
 }
 const Foto = ({ f, rotulo }) => (
-  <div style={{ position: 'relative', borderRadius: 18, overflow: 'hidden', background: '#E7E2D8', aspectRatio: '3 / 4' }}>
+  <div style={{ position: 'relative', borderRadius: 20, overflow: 'hidden', background: '#E7E2D8', aspectRatio: '3 / 4' }}>
     {f && <img src={f.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
     <span style={{ position: 'absolute', left: 8, bottom: 8, background: 'rgba(255,255,255,.92)', borderRadius: 99, padding: '3px 9px', fontSize: 11.5, fontWeight: 800 }}>{rotulo}</span>
   </div>
@@ -102,7 +102,7 @@ export function PantallaBalance({ name, balance, alCerrar }) {
           {fotos.ahora && <Foto f={fotos.ahora} rotulo={`Ahora · ${fechaCortaC(String(fotos.ahora.fecha).slice(0, 10))}`} />}
         </div>
       )}
-      <div data-balance-tabla style={{ background: '#fff', borderRadius: 18, padding: '12px 14px', marginTop: 12, display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '8px 14px', alignItems: 'baseline' }}>
+      <div data-balance-tabla style={{ background: '#fff', borderRadius: 20, padding: '12px 14px', marginTop: 12, display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '8px 14px', alignItems: 'baseline' }}>
         <span /><span style={{ fontSize: 11.5, fontWeight: 800, color: '#8A8A8E', textAlign: 'right' }}>{balance.previo ? fechaCortaC(balance.previo) : ''}</span><span style={{ fontSize: 11.5, fontWeight: 800, color: '#8A8A8E', textAlign: 'right' }}>{balance.previo ? 'Cambio' : 'Hoy'}</span>
         {balance.filas.map(f => (
           <React.Fragment key={f.clave}>

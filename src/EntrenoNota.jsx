@@ -36,7 +36,7 @@ function Conversacion({ coach, siempre, mias }) {
   return (
     <div data-conversacion-coach style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
       {siempre && (
-        <div data-siempre-hilo style={{ padding: '10px 12px', borderRadius: 14, background: 'rgba(60,123,214,0.08)', display: 'flex', gap: 8 }}>
+        <div data-siempre-hilo style={{ padding: '10px 12px', borderRadius: 12, background: 'rgba(60,123,214,0.08)', display: 'flex', gap: 8 }}>
           <PushPin size={15} weight="fill" color="#3C7BD6" style={{ flex: 'none', marginTop: 2 }} />
           <div>
             <div style={{ fontSize: 13, fontWeight: 750, color: '#2F68C0' }}>Siempre presente</div>
@@ -50,13 +50,13 @@ function Conversacion({ coach, siempre, mias }) {
           <React.Fragment key={k}>
             {sep && <div style={{ textAlign: 'center', fontSize: 12, color: TEXT_LIGHT, margin: '4px 0 0' }}>{f}</div>}
             {it.de === 'coach' ? (
-              <div data-puntual-hilo style={{ alignSelf: 'flex-start', maxWidth: '86%', padding: '10px 12px', borderRadius: 16, background: 'rgba(60,123,214,0.08)' }}>
+              <div data-puntual-hilo style={{ alignSelf: 'flex-start', maxWidth: '86%', padding: '10px 12px', borderRadius: 20, background: 'rgba(60,123,214,0.08)' }}>
                 <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#fff', background: '#3C7BD6', borderRadius: 99, padding: '2px 8px', marginBottom: 5 }}>Para la próxima vez</span>
                 <div style={{ fontSize: 14.5, color: TEXT, lineHeight: 1.4 }}>{it.c.texto}</div>
                 <div style={{ fontSize: 12, color: TEXT_LIGHT, marginTop: 4 }}>Tu coach</div>
               </div>
             ) : (
-              <div data-mia-hilo style={{ alignSelf: 'flex-end', maxWidth: '86%', padding: '10px 12px', borderRadius: 16, background: SURFACE_2 }}>
+              <div data-mia-hilo style={{ alignSelf: 'flex-end', maxWidth: '86%', padding: '10px 12px', borderRadius: 20, background: SURFACE_2 }}>
                 <div style={{ fontSize: 14.5, color: TEXT, lineHeight: 1.4 }}>{it.n.texto}</div>
                 <div style={{ fontSize: 12, color: TEXT_LIGHT, marginTop: 4, textAlign: 'right' }}>Tú{it.n.recien ? ' · enviada' : ''}</div>
               </div>
@@ -131,7 +131,7 @@ export default function HojaNota({ abierta, nombre, contexto, alCerrar, alLeer, 
       <textarea value={texto} onChange={e => setTexto(e.target.value)} rows={hayHilo ? 2 : 4}
         placeholder={hayHilo ? 'Responder a tu coach…' : tipo === 'ejercicio' ? '¿Qué le quieres contar de este ejercicio?' : '¿Qué le quieres contar de esta rutina?'}
         style={{
-          width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 16,
+          width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 20,
           border: 'none', background: 'rgba(118,118,128,0.12)', fontSize: 16, color: TEXT,
           fontFamily: 'inherit', resize: 'none', outline: 'none', lineHeight: 1.45,
         }} />

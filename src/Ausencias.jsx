@@ -50,7 +50,7 @@ function subAusencia(a) {
   return 'Esos días no cuentan en tu semana';
 }
 
-const estiloCaja = { background: '#fff', borderRadius: 20, boxShadow: '0 1px 2px rgba(40,40,30,.04),0 8px 22px rgba(60,60,40,.06)' };
+const estiloCaja = { background: '#fff', borderRadius: 20, boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' };
 
 // Debajo del calendario: lo que tiene marcado y el botón.
 export function AusenciasCalendario({ ausencias, alNueva, alEditar }) {
@@ -121,13 +121,13 @@ export function HojaAusencia({ abierta, nombre, ausencia = null, alCerrar, alGua
   const dias = hasta >= desde ? diasEntre(desde, hasta) : 0;
   const puedePausar = dias >= PAUSA_MIN_DIAS && hasta >= hoy;
   const aprobada = !!(ausencia && ausencia.pausa === 'aprobada');
-  const campo = { flex: 1, minWidth: 0, background: GRIS, borderRadius: 16, padding: '10px 14px', display: 'block' };
+  const campo = { flex: 1, minWidth: 0, background: GRIS, borderRadius: 20, padding: '10px 14px', display: 'block' };
   const input = { width: '100%', border: 'none', background: 'transparent', fontFamily: 'inherit', fontSize: 16.5, fontWeight: 800, color: GRAFITO, padding: 0, marginTop: 2, outline: 'none', minHeight: 24, WebkitAppearance: 'none', appearance: 'none' };
   return (
     <Hoja abierta={abierta} alCerrar={alCerrar} titulo={ausencia ? 'Editar · Voy a estar fuera' : 'Avísale a tu coach · Voy a estar fuera'} alto="82vh">
       <div data-hoja-ausencia>
         {aprobada ? (
-          <div data-pausa-aprobada style={{ background: '#E9F1FC', borderRadius: 16, padding: '14px 16px', color: '#24456F', fontSize: 15, lineHeight: 1.4 }}>
+          <div data-pausa-aprobada style={{ background: '#E9F1FC', borderRadius: 20, padding: '14px 16px', color: '#24456F', fontSize: 15, lineHeight: 1.4 }}>
             <b style={{ display: 'block', fontSize: 16 }}>Tu plan está en pausa del {rangoTexto(ausencia)}</b>
             {ausencia.restantes ? `Al volver te quedan ${ausencia.restantes} días de tu ciclo. ` : ''}Tu coach ya la aprobó: para cambiarla, escríbele.
           </div>
@@ -144,10 +144,10 @@ export function HojaAusencia({ abierta, nombre, ausencia = null, alCerrar, alGua
         {vac ? (
           <div data-vacaciones>
             <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
-              <label style={campo}><span style={{ fontSize: 12.5, color: '#737373', fontWeight: 700 }}>Desde</span>
+              <label style={campo}><span style={{ fontSize: 12.5, color: '#68686D', fontWeight: 700 }}>Desde</span>
                 <input type="date" data-desde value={desde} onChange={e => { const v = e.target.value; if (v) setDesde(v); }} style={input} aria-label={`Desde, ${conDia(desde)}`} /></label>
               <div style={{ ...campo, display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: 12.5, color: '#737373', fontWeight: 700 }}>¿Cuántos días?</span>
+                <span style={{ fontSize: 12.5, color: '#68686D', fontWeight: 700 }}>¿Cuántos días?</span>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
                   <button type="button" data-vac-menos aria-label="Un día menos" disabled={diasVac <= PAUSA_MIN_DIAS} onClick={() => setDiasVac(d => Math.max(PAUSA_MIN_DIAS, d - 1))} style={{ border: 'none', background: '#fff', width: 30, height: 30, borderRadius: 99, display: 'grid', placeItems: 'center', cursor: 'pointer', opacity: diasVac <= PAUSA_MIN_DIAS ? 0.35 : 1 }}><Minus size={15} weight="bold" color={GRAFITO} /></button>
                   <b data-vac-dias style={{ fontSize: 20, fontWeight: 900, color: GRAFITO, fontVariantNumeric: 'tabular-nums' }}>{diasVac}</b>
@@ -155,27 +155,27 @@ export function HojaAusencia({ abierta, nombre, ausencia = null, alCerrar, alGua
                 </div>
               </div>
             </div>
-            <div data-vac-resumen style={{ marginTop: 10, background: '#F2F7FE', border: '1.5px solid #3C7BD6', borderRadius: 16, padding: '12px 14px', color: '#24456F', fontSize: 14.5, lineHeight: 1.4 }}>
+            <div data-vac-resumen style={{ marginTop: 10, background: '#F2F7FE', border: '1.5px solid #3C7BD6', borderRadius: 20, padding: '12px 14px', color: '#24456F', fontSize: 14.5, lineHeight: 1.4 }}>
               <b style={{ display: 'block', fontSize: 15.5, color: GRAFITO }}>Fuera del {corta(desde)} al {corta(hasta)} · retomas el {conDia(sumarDias(hasta, 1))}</b>
               Tu plan queda en pausa esos {diasVac} días: tu ciclo no corre mientras descansas. Se lo pedimos a tu coach y te avisamos cuando la apruebe.
             </div>
           </div>
         ) : (
         <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
-          <label style={campo}><span style={{ fontSize: 12.5, color: '#737373', fontWeight: 700 }}>Desde</span>
+          <label style={campo}><span style={{ fontSize: 12.5, color: '#68686D', fontWeight: 700 }}>Desde</span>
             <input type="date" data-desde value={desde} onChange={e => { const v = e.target.value; if (!v) return; setDesde(v); if (hasta < v) setHasta(v); }} style={input} aria-label={`Desde, ${conDia(desde)}`} /></label>
-          <label style={campo}><span style={{ fontSize: 12.5, color: '#737373', fontWeight: 700 }}>Hasta</span>
+          <label style={campo}><span style={{ fontSize: 12.5, color: '#68686D', fontWeight: 700 }}>Hasta</span>
             <input type="date" data-hasta value={hasta} min={desde} onChange={e => e.target.value && setHasta(e.target.value)} style={input} aria-label={`Hasta, ${conDia(hasta)}`} /></label>
         </div>
         )}
         <textarea value={nota} onChange={e => setNota(e.target.value)} rows={2} placeholder="Algo que quieras contarle (opcional)" style={{
-          width: '100%', boxSizing: 'border-box', marginTop: 10, padding: '12px 14px', borderRadius: 16, border: 'none', background: GRIS,
+          width: '100%', boxSizing: 'border-box', marginTop: 10, padding: '12px 14px', borderRadius: 20, border: 'none', background: GRIS,
           fontSize: 16, color: TEXT, fontFamily: 'inherit', resize: 'none', outline: 'none', lineHeight: 1.4,
         }} />
         {puedePausar && !vac && (
           <button type="button" data-pausa-pedir aria-pressed={pausar} onClick={() => setPausar(v => !v)} style={{
             width: '100%', marginTop: 10, display: 'flex', alignItems: 'flex-start', gap: 12, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
-            border: `1.5px solid ${pausar ? '#3C7BD6' : '#E2DED5'}`, background: pausar ? '#F2F7FE' : '#fff', borderRadius: 16, padding: '12px 14px',
+            border: `1.5px solid ${pausar ? '#3C7BD6' : '#E2DED5'}`, background: pausar ? '#F2F7FE' : '#fff', borderRadius: 20, padding: '12px 14px',
           }}>
             <i style={{ flex: 'none', width: 22, height: 22, marginTop: 1, borderRadius: 7, border: `2px solid ${pausar ? '#3C7BD6' : '#C9C2B6'}`, background: pausar ? '#3C7BD6' : 'transparent', color: '#fff', display: 'grid', placeItems: 'center', fontStyle: 'normal', fontSize: 14, fontWeight: 900 }}>{pausar ? '✓' : ''}</i>
             <span>

@@ -30,7 +30,7 @@ export function BarraBusca({ valor, alCambiar, placeholder = 'Buscar', nFiltros 
       {alFiltros && (
         <button type="button" data-boton-filtros onClick={alFiltros} aria-label={nFiltros ? `Filtros (${nFiltros} activo${nFiltros === 1 ? '' : 's'})` : 'Filtros'} style={{
           position: 'relative', flex: 'none', width: 46, height: 46, borderRadius: '50%', border: `1.5px solid ${nFiltros ? acento : '#DDD6CA'}`, background: '#fff',
-          color: TEXT, display: 'grid', placeItems: 'center', cursor: 'pointer', boxShadow: '0 2px 6px rgba(20,20,30,.06)', fontFamily: 'inherit', padding: 0,
+          color: TEXT, display: 'grid', placeItems: 'center', cursor: 'pointer', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', fontFamily: 'inherit', padding: 0,
         }}>
           <SlidersHorizontal size={22} />
           {nFiltros > 0 && <i style={{ position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, padding: '0 4px', boxSizing: 'border-box', borderRadius: 99, background: acento, color: '#fff', fontStyle: 'normal', fontSize: 11, fontWeight: 800, display: 'grid', placeItems: 'center' }}>{nFiltros}</i>}
@@ -47,7 +47,7 @@ export function HojaFiltros({ abierta, titulo = 'Filtros', grupos = [], alCerrar
   return createPortal(
     <div data-hoja-filtros onClick={(e) => { if (e.target === e.currentTarget) alCerrar(); }} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(31,31,31,.38)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: 'inherit' }}>
       <div role="dialog" aria-label={titulo} style={{ width: '100%', maxWidth: 560, maxHeight: '80vh', overflow: 'auto', background: '#F3F1EB', borderRadius: '26px 26px 0 0', padding: '14px 20px calc(112px + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box' }}>
-        <div style={{ width: 40, height: 5, borderRadius: 9, background: '#D6D1C7', margin: '0 auto 12px' }} />
+        <div style={{ width: 40, height: 5, borderRadius: 12, background: '#D6D1C7', margin: '0 auto 12px' }} />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span style={{ fontSize: 18, fontWeight: 800, color: TEXT }}>{titulo}</span>
           <button type="button" onClick={alCerrar} aria-label="Cerrar" style={{ border: 0, background: 'rgba(118,118,128,.16)', borderRadius: 99, width: 30, height: 30, display: 'grid', placeItems: 'center', cursor: 'pointer' }}><X size={14} /></button>
@@ -59,7 +59,7 @@ export function HojaFiltros({ abierta, titulo = 'Filtros', grupos = [], alCerrar
               {g.ops.map(([v, t]) => {
                 const on = g.valor === v;
                 return (
-                  <button key={String(v)} type="button" aria-pressed={on} onClick={() => g.alElegir(v)} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left', border: `1.5px solid ${on ? acento : '#DDD6CA'}`, background: '#fff', borderRadius: 16, padding: '13px 14px', fontFamily: 'inherit', fontSize: 16, fontWeight: 650, color: TEXT, cursor: 'pointer' }}>
+                  <button key={String(v)} type="button" aria-pressed={on} onClick={() => g.alElegir(v)} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left', border: `1.5px solid ${on ? acento : '#DDD6CA'}`, background: '#fff', borderRadius: 20, padding: '13px 14px', fontFamily: 'inherit', fontSize: 16, fontWeight: 650, color: TEXT, cursor: 'pointer' }}>
                     <i style={{ width: 20, height: 20, borderRadius: '50%', border: `2px solid ${on ? acento : '#C9C2B6'}`, background: on ? acento : 'transparent', boxShadow: on ? 'inset 0 0 0 4px #fff' : 'none', flex: 'none', boxSizing: 'border-box' }} />{t}
                   </button>
                 );

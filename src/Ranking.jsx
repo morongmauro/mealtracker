@@ -322,7 +322,7 @@ export default function Ranking() {
                   <div className="relative flex items-center">
                     {/* Avatar */}
                     <div className="rounded-full flex items-center justify-center font-bold text-white"
-                      style={{ width: c.rank === 1 ? 34 : 28, height: c.rank === 1 ? 34 : 28, fontSize: c.rank === 1 ? 13 : 12, background: color, border: '2px solid #FFFFFF', boxShadow: '0 2px 8px rgba(0,0,0,0.25)' }}>
+                      style={{ width: c.rank === 1 ? 34 : 28, height: c.rank === 1 ? 34 : 28, fontSize: c.rank === 1 ? 13 : 12, background: color, border: '2px solid #FFFFFF', boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)' }}>
                       {initialsOf(c.name)}
                     </div>
                     {c.rank <= 3 && (
@@ -334,7 +334,7 @@ export default function Ranking() {
                     <div className={`absolute whitespace-nowrap ${labelRight ? 'left-full ml-1.5' : 'right-full mr-1.5'}`}
                       style={{ top: '50%', transform: 'translateY(-50%)' }}>
                       <div className="px-2 py-0.5 rounded-full text-[12px] font-semibold"
-                        style={{ background: 'rgba(255,255,255,0.92)', border: `1px solid ${BORDER}`, color: TEXT, boxShadow: '0 1px 4px rgba(0,0,0,0.10)' }}>
+                        style={{ background: 'rgba(255,255,255,0.92)', border: `1px solid ${BORDER}`, color: TEXT, boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
                         {c.name} · <span style={{ color: ACCENT_DARK, fontWeight: 700 }}>{c.pct}%</span>
                       </div>
                     </div>

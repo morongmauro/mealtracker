@@ -96,7 +96,7 @@ export function AvisoFlotante({ aviso }) {
     <div role="status" data-aviso={cargando ? 'actualizando' : 'listo'} style={{
       position: 'fixed', left: '50%', bottom: 'calc(96px + env(safe-area-inset-bottom, 0px))', transform: 'translateX(-50%)',
       zIndex: 70, background: TEXT, color: '#fff', borderRadius: 999, padding: '10px 16px',
-      fontSize: 14, fontWeight: 650, boxShadow: '0 8px 24px rgba(0,0,0,0.2)', maxWidth: '88vw', textAlign: 'center',
+      fontSize: 14, fontWeight: 650, boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)', maxWidth: '88vw', textAlign: 'center',
       display: 'flex', alignItems: 'center', gap: 9, whiteSpace: cargando ? 'nowrap' : undefined,
     }}>
       {cargando && <span aria-hidden="true" className="mt-girando" style={{
@@ -305,8 +305,8 @@ function MesClasico({ nombre, alEntrenar }) {
       {arrastre && (
         <div aria-hidden style={{
           position: 'fixed', left: arrastre.x, top: arrastre.y, transform: 'translate(-50%, -130%)', zIndex: 90,
-          pointerEvents: 'none', background: P.base, color: '#fff', borderRadius: 10, padding: '6px 10px',
-          fontSize: 13, fontWeight: 800, boxShadow: '0 8px 22px rgba(30,40,60,0.28)', whiteSpace: 'nowrap',
+          pointerEvents: 'none', background: P.base, color: '#fff', borderRadius: 12, padding: '6px 10px',
+          fontSize: 13, fontWeight: 800, boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)', whiteSpace: 'nowrap',
         }}>{arrastre.nombre}</div>
       )}
 
@@ -360,7 +360,7 @@ function Celda({ dia, P, v2, sobre, origen, alTocar, alPresionar }) {
       border: `${sobre ? 2 : 1}px ${sobre ? 'dotted' : 'solid'} ${sobre ? P.base : dia.es_hoy ? P.base : BORDER_SOFT}`,
       background: sobre ? P.tint : dia.es_hoy ? P.tint : SURFACE,
       opacity: origen ? 0.45 : 1,
-      borderRadius: 11, padding: '5px 4px 4px', cursor: 'pointer',
+      borderRadius: 12, padding: '5px 4px 4px', cursor: 'pointer',
       display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 2,
       fontFamily: 'inherit', overflow: 'hidden', WebkitUserSelect: 'none', userSelect: 'none',
     }}>
@@ -438,9 +438,9 @@ function FilaViene({ dia, P, hoy, alTocar }) {
   const hecha = dia.estado === 'completada' || !!dia.hecho;
   return (
     <button onClick={alTocar} style={{
-      display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 16,
+      display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 20,
       background: SURFACE, border: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
-      boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.05)',
+      boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
     }}>
       <div style={{ width: 46, flex: 'none' }}>
         <div style={{ fontSize: 12, fontWeight: 700, color: dia.fecha === hoy ? P.ink : TEXT_LIGHT, letterSpacing: '0.01em' }}>
@@ -703,7 +703,7 @@ function FilaRegistro({ ev, fecha, nombre, futuro, pasada = false, v2, alCambio,
     alCambio && alCambio();
   };
   if (quitado) return (
-    <div data-registro-quitado style={{ borderRadius: 14, padding: '10px 13px', background: SURFACE, fontSize: 13, color: TEXT_MUTED }}>
+    <div data-registro-quitado style={{ borderRadius: 12, padding: '10px 13px', background: SURFACE, fontSize: 13, color: TEXT_MUTED }}>
       Listo: no se te vuelve a pedir. Tu coach ya lo sabe.
     </div>
   );
@@ -711,9 +711,9 @@ function FilaRegistro({ ev, fecha, nombre, futuro, pasada = false, v2, alCambio,
   // Compacta (en «Hoy te toca»): una fila, el botón a la derecha; el peso con
   // su cajita al lado. Lo que ya está hecho se queda en una línea.
   if (compacta) {
-    const btn = { ...botonPrimario, height: 36, padding: '0 14px', fontSize: 13.5, borderRadius: 11, flex: 'none', opacity: enviando ? 0.6 : 1, ...(plana ? BOTON_GRIS : null) };
+    const btn = { ...botonPrimario, height: 36, padding: '0 14px', fontSize: 13.5, borderRadius: 12, flex: 'none', opacity: enviando ? 0.6 : 1, ...(plana ? BOTON_GRIS : null) };
     return (
-      <div data-registro-compacto={ev.tipo} data-hecho={hecho ? 'si' : undefined} style={plana ? null : { borderRadius: 14, padding: hecho ? '4px 12px' : '9px 12px', background: hecho ? 'transparent' : SURFACE, border: `1px solid ${hecho ? 'transparent' : '#DCD4F2'}` }}>
+      <div data-registro-compacto={ev.tipo} data-hecho={hecho ? 'si' : undefined} style={plana ? null : { borderRadius: 12, padding: hecho ? '4px 12px' : '9px 12px', background: hecho ? 'transparent' : SURFACE, border: `1px solid ${hecho ? 'transparent' : '#DCD4F2'}` }}>
         {/* Hecho: una línea limpia con el check verde (sin caja: ya no hay nada que tocar). */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ width: 30, height: 30, borderRadius: 99, background: hecho ? 'transparent' : '#EEE9FB', color: MORADO, display: 'grid', placeItems: 'center', flex: 'none' }}>
@@ -732,7 +732,7 @@ function FilaRegistro({ ev, fecha, nombre, futuro, pasada = false, v2, alCambio,
             ev.tipo === 'peso' ? (
               <div style={{ display: 'flex', gap: 6, flex: 'none' }}>
                 <input inputMode="decimal" value={peso} onChange={e => setPeso(e.target.value)} placeholder="kg" aria-label="Tu peso en kg"
-                  style={{ width: 62, height: 36, borderRadius: 11, border: '1px solid #DCD4F2', padding: '0 10px', fontSize: 15, fontFamily: 'inherit', outline: 'none', textAlign: 'center' }} />
+                  style={{ width: 62, height: 36, borderRadius: 12, border: '1px solid #DCD4F2', padding: '0 10px', fontSize: 15, fontFamily: 'inherit', outline: 'none', textAlign: 'center' }} />
                 <button disabled={enviando || !peso.trim()} onClick={() => marcar(peso)} style={{ ...btn, opacity: enviando || !peso.trim() ? 0.5 : 1 }}>Guardar</button>
               </div>
             ) : ev.tipo === 'fotos' && lote25() ? (
@@ -763,7 +763,7 @@ function FilaRegistro({ ev, fecha, nombre, futuro, pasada = false, v2, alCambio,
 
   return (
     <div style={{
-      borderRadius: 14, padding: '12px 13px', background: hecho ? '#F1EEFA' : SURFACE,
+      borderRadius: 12, padding: '12px 13px', background: hecho ? '#F1EEFA' : SURFACE,
       border: `1px solid ${hecho ? 'transparent' : '#DCD4F2'}`,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -906,7 +906,7 @@ function FilaMedida({ eventos, coach, nombre, alCambio }) {
           {sub && <div style={{ fontSize: 12, color: TEXT_LIGHT, lineHeight: 1.25 }}>{sub}</div>}
         </div>
         <button data-registrar-medida-hoy disabled={enviando} onClick={() => setAbierta(true)}
-          style={{ ...botonPrimario, ...BOTON_GRIS, height: 36, padding: '0 14px', fontSize: 13.5, borderRadius: 11, flex: 'none' }}>Registrar</button>
+          style={{ ...botonPrimario, ...BOTON_GRIS, height: 36, padding: '0 14px', fontSize: 13.5, borderRadius: 12, flex: 'none' }}>Registrar</button>
       </div>
       {pesos.length > 0 && (
         <button data-no-puedo disabled={enviando} onClick={noPuedo} style={{ border: 'none', background: 'none', padding: '6px 0 0 40px', fontFamily: 'inherit', fontSize: 12.5, color: TEXT_MUTED, textDecoration: 'underline', textDecorationStyle: 'dotted', textUnderlineOffset: 3, cursor: 'pointer' }}>
@@ -940,7 +940,7 @@ function FilaMedida({ eventos, coach, nombre, alCambio }) {
 // ═════════════════════════════════════════════════════════════════════════
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const DIAS_V2 = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-const AMBAR_PAGO = '#B7791F';
+const AMBAR_PAGO = '#8A5A0C';
 const lunesDeLocal = (f) => sumarDias(f, -((aFecha(f).getDay() + 6) % 7));
 const cortaFecha = (f) => { const d = aFecha(f); return `${d.getDate()} ${MESES_CORTOS[d.getMonth()]}`; };
 const unicos = (xs) => [...new Set(xs)];
@@ -1019,14 +1019,14 @@ function ChipRutina({ nombre, hecha, movida, P, lineas, grande, arrastre, alToca
       display: grande ? 'flex' : lineas ? '-webkit-box' : 'block', alignItems: 'center', gap: 6,
       WebkitLineClamp: lineas || undefined, WebkitBoxOrient: lineas ? 'vertical' : undefined,
       overflow: 'hidden', wordBreak: 'normal', overflowWrap: 'break-word', letterSpacing: grande ? 'normal' : '-0.02em',
-      background: hecha ? P.base : '#FFFFFF', color: hecha ? '#fff' : P.ink,
+      background: hecha ? GRAFITO_CAL : '#FFFFFF', color: hecha ? '#fff' : P.ink,
       // Movida o añadida por el cliente: borde de puntitos (no rayas).
-      border: `${movida && !hecha ? 2 : 1.5}px ${movida && !hecha ? 'dotted' : 'solid'} ${P.base}`,
+      border: `${movida && !hecha ? 2 : 1.5}px ${movida && !hecha ? 'dotted' : 'solid'} ${hecha ? GRAFITO_CAL : P.base}`,
       borderRadius: grande ? 12 : 6, padding: grande ? '8px 11px' : '3px 2px',
       fontSize: grande ? 15 : 12, fontWeight: 750, lineHeight: 1.18, textAlign: 'left',
       WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none', cursor: 'grab',
     }}>
-      {grande && hecha && <Check size={16} weight="bold" style={{ flex: 'none' }} />}
+      {grande && hecha && <Check size={16} weight="bold" color={AMARILLO_CAL} style={{ flex: 'none' }} />}
       {grande ? <span style={{ flex: 1, minWidth: 0 }}>{nombre}</span> : nombre}
     </div>
   );
@@ -1036,9 +1036,9 @@ function EstadoChip({ hecha, P }) {
   return (
     <span style={{
       flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 4, height: 26, padding: '0 10px', borderRadius: 999,
-      fontSize: 12.5, fontWeight: 750, background: hecha ? P.base : '#FFFFFF', color: hecha ? '#fff' : P.ink,
-      border: `1.5px solid ${P.base}`,
-    }}>{hecha ? <><Check size={13} weight="bold" /> Hecho</> : 'Por hacer'}</span>
+      fontSize: 13, fontWeight: 750, background: hecha ? GRAFITO_CAL : '#FFFFFF', color: hecha ? '#fff' : P.ink,
+      border: `1.5px solid ${hecha ? GRAFITO_CAL : P.base}`,
+    }}>{hecha ? <><Check size={13} weight="bold" color={AMARILLO_CAL} /> Hecho</> : 'Por hacer'}</span>
   );
 }
 
@@ -1423,7 +1423,7 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 2px 8px' }}>
             <button onClick={() => cambiarMes(-1)} aria-label="Anterior" style={flechaCal}><CaretLeft size={17} weight="bold" /></button>
             <div style={{ textAlign: 'center' }}>
-              <div style={{ fontWeight: 750, fontSize: 16, color: TEXT, textTransform: 'capitalize' }}>{MESES[m - 1]} {y}</div>
+              <div style={{ fontWeight: 750, fontSize: 16, color: TEXT, }}>{MESES[m - 1].charAt(0).toUpperCase() + MESES[m - 1].slice(1)} {y}</div>
               {ym !== hoy.slice(0, 7) && (
                 <button onClick={() => setYm(hoy.slice(0, 7))} style={{ border: 'none', background: 'none', color: TEXT_MUTED, fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>Volver a hoy</button>
               )}
@@ -1489,7 +1489,7 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
         <button data-ten-en-cuenta onClick={() => setAyuda(true)} style={{ ...vidrioCal, marginTop: 12, width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px', border: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}>
           <Info size={22} weight="fill" color={TEXT} />
           <span style={{ flex: 1, fontSize: 15, fontWeight: 650, color: TEXT }}>Cómo mover o añadir rutinas</span>
-          <CaretRight size={15} weight="bold" color="#C7C7CC" />
+          <CaretRight size={15} weight="bold" color="#8E8E93" />
         </button>
       )}
       <Hoja abierta={ayuda} alCerrar={() => setAyuda(false)} titulo="Calendario · Cómo mover o añadir rutinas" alto="72vh">
@@ -1500,7 +1500,7 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
         <div aria-hidden data-fantasma style={{
           position: 'fixed', left: arrastre.x, top: arrastre.y, transform: 'translate(-50%, -130%)', zIndex: 90,
           pointerEvents: 'none', background: P.base, color: '#fff', borderRadius: 12, padding: '8px 12px',
-          fontSize: 14, fontWeight: 800, boxShadow: '0 10px 26px rgba(30,40,60,0.3)', whiteSpace: 'nowrap',
+          fontSize: 14, fontWeight: 800, boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)', whiteSpace: 'nowrap',
         }}>{nombreCorto(arrastre.nombre)}</div>
       )}
       <AvisoFlotante aviso={aviso} />
@@ -1511,7 +1511,7 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
         <div role="dialog" aria-label="Aviso de descanso" onClick={() => setConfirmar(null)} style={{
           position: 'fixed', inset: 0, zIndex: 95, background: 'rgba(31,31,31,0.38)', display: 'grid', placeItems: 'center', padding: 22,
         }}>
-          <div onClick={e => e.stopPropagation()} data-confirmar style={{ background: '#fff', borderRadius: 24, padding: '20px 20px 16px', maxWidth: 380, boxShadow: '0 16px 44px rgba(0,0,0,0.2)' }}>
+          <div onClick={e => e.stopPropagation()} data-confirmar style={{ background: '#fff', borderRadius: 28, padding: '20px 20px 16px', maxWidth: 380, boxShadow: '0 16px 44px rgba(31,31,31,0.20)' }}>
             <div style={{ fontSize: 18, fontWeight: 800, color: TEXT, letterSpacing: '-0.01em' }}>{confirmar.titulo || 'Deja descansar esos músculos'}</div>
             <div style={{ fontSize: 14.5, color: TEXT_MUTED, marginTop: 8, lineHeight: 1.5 }}>{confirmar.texto}</div>
             <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
@@ -1529,7 +1529,7 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
         <div data-elegir-rutina style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {rutinasCiclo.map(r => (
             <button key={r.id} onClick={() => agregarRutina(eligiendo, r.id)} style={{
-              display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderRadius: 14, border: `1.5px solid ${P.base}`,
+              display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderRadius: 12, border: `1.5px solid ${P.base}`,
               background: '#fff', color: P.ink, fontFamily: 'inherit', fontSize: 15.5, fontWeight: 750, cursor: 'pointer', textAlign: 'left',
             }}>
               <Plus size={16} weight="bold" /> <span style={{ flex: 1 }}>{corto(r)}</span>
@@ -1712,7 +1712,7 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
               ? <><b style={{ color: TEXT }}>Hoy no toca fuerza.</b> Te queda tu bloque de abajo.</>
               : <><b style={{ color: TEXT }}>Hoy descansas.</b></>}</span>
             <button data-descanso-respira onClick={() => setRespira(true)} style={{
-              flexBasis: '100%', marginTop: 4, padding: '11px 14px', borderRadius: 14, border: 0, background: '#EFF0F2', color: '#454B54',
+              flexBasis: '100%', marginTop: 4, padding: '11px 14px', borderRadius: 12, border: 0, background: '#EFF0F2', color: '#454B54',
               fontSize: 14.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             }}><Wind size={17} weight="fill" /> Respira unos minutos</button>
           </div>
@@ -1770,7 +1770,7 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
                       «y N más» (en la rutina cada ejercicio trae su marca). */}
                   {videosHoy.slice(0, 3).map(v => (
                     <div key={v.id || v.nombre} data-hoy-video-ej style={{ fontSize: 12.5, color: TEXT_MUTED, lineHeight: 1.35, display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                      {videosHoy.length > 1 && <span style={{ width: 5, height: 5, borderRadius: 9, background: '#EE8434', flex: 'none', transform: 'translateY(-2px)' }} />}
+                      {videosHoy.length > 1 && <span style={{ width: 5, height: 5, borderRadius: 12, background: '#EE8434', flex: 'none', transform: 'translateY(-2px)' }} />}
                       <span style={{ minWidth: 0 }}>{v.nombre}</span>
                     </div>
                   ))}
@@ -1778,7 +1778,7 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
                     <div data-hoy-video-mas style={{ fontSize: 12.5, color: TEXT_MUTED, lineHeight: 1.35, fontWeight: 650, marginTop: 1 }}>y {videosHoy.length - 3} más</div>
                   )}
                 </div>
-                <button data-hoy-video-ir onClick={() => alEntrenar(r.id)} style={{ ...botonPrimario, ...BOTON_GRIS, height: 36, padding: '0 14px', fontSize: 13.5, borderRadius: 11, flex: 'none' }}>Grabar</button>
+                <button data-hoy-video-ir onClick={() => alEntrenar(r.id)} style={{ ...botonPrimario, ...BOTON_GRIS, height: 36, padding: '0 14px', fontSize: 13.5, borderRadius: 12, flex: 'none' }}>Grabar</button>
               </div>
             </div>
           );
@@ -1798,7 +1798,7 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
                 <div style={{ fontSize: 14.5, fontWeight: 750, color: TEXT, lineHeight: 1.2 }}>{x.titulo}</div>
                 <div style={{ fontSize: 12.5, color: TEXT_MUTED, lineHeight: 1.35 }}>{x.sub}</div>
               </div>
-              {WHATSAPP_COACH ? <a data-del-coach-ir href={`https://wa.me/${WHATSAPP_COACH}`} target="_blank" rel="noopener" style={{ ...botonPrimario, ...BOTON_GRIS, height: 36, padding: '0 14px', fontSize: 13.5, borderRadius: 11, flex: 'none', display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>Enviar</a> : null}
+              {WHATSAPP_COACH ? <a data-del-coach-ir href={`https://wa.me/${WHATSAPP_COACH}`} target="_blank" rel="noopener" style={{ ...botonPrimario, ...BOTON_GRIS, height: 36, padding: '0 14px', fontSize: 13.5, borderRadius: 12, flex: 'none', display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>Enviar</a> : null}
             </div>
           ));
           otros.filter(ev => ev.tipo !== 'actividad').forEach(ev => filas.push(
@@ -1809,7 +1809,7 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
           ));
           if (!filas.length) return null;
           return (
-            <div data-tambien-caja style={{ background: '#fff', borderRadius: 18, padding: '2px 14px', boxShadow: cajaDia.boxShadow }}>
+            <div data-tambien-caja style={{ background: '#fff', borderRadius: 20, padding: '2px 14px', boxShadow: cajaDia.boxShadow }}>
               {filas.map((f, n2) => (
                 <div key={f.key} style={{ padding: '12px 0', borderTop: n2 ? '1px solid rgba(31,31,31,0.08)' : 'none' }}>{f}</div>
               ))}
@@ -1821,7 +1821,7 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
 
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {textoAnadir && (
-            <button onClick={alRegistrarActividad} data-hoy-actividad data-hoy-anadir style={{ ...botonSuave, flex: '1 1 auto', justifyContent: 'center', height: 46, background: '#fff', boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.05)' }}>
+            <button onClick={alRegistrarActividad} data-hoy-actividad data-hoy-anadir style={{ ...botonSuave, flex: '1 1 auto', justifyContent: 'center', height: 46, background: '#fff', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
               <Plus size={16} weight="bold" /> {textoAnadir}
             </button>
           )}
@@ -1921,9 +1921,9 @@ function HojaAnadir({ fecha, dia, P, opciones, respaldos = [], alCerrar, alCardi
   const enRutinas = paso === 'rutina' || !opciones.cardio;
   const base = dia?.rutina?.nombre || null;
   const fila = (extra) => ({
-    display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '14px 14px', borderRadius: 16, border: '1px solid rgba(31,31,31,0.10)',
+    display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '14px 14px', borderRadius: 20, border: '1px solid rgba(31,31,31,0.10)',
     background: '#fff', color: TEXT, fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left',
-    boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.05)', ...extra,
+    boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', ...extra,
   });
   const icono = (I, fondo, color) => (
     <span style={{ width: 44, height: 44, borderRadius: 12, background: fondo, color, display: 'grid', placeItems: 'center', flex: 'none' }}><I size={21} weight="fill" /></span>
@@ -1981,7 +1981,7 @@ function HojaAnadir({ fecha, dia, P, opciones, respaldos = [], alCerrar, alCardi
               </button>
             ))}
             {base && (
-              <div data-respaldo-nota style={{ background: '#FFF4D6', borderRadius: 14, padding: '12px 14px', fontSize: 14, lineHeight: 1.45, color: '#3A3320' }}>
+              <div data-respaldo-nota style={{ background: '#FFF4D6', borderRadius: 12, padding: '12px 14px', fontSize: 14, lineHeight: 1.45, color: '#3A3320' }}>
                 Si la haces, cuenta como tu entreno de hoy <b>en lugar de {base}</b>. {base} no se pierde: la puedes mover a otro día.
               </div>
             )}
@@ -2022,9 +2022,9 @@ function HojaCambiar({ fecha, dia, P, hoy, rutinas = [], musculosDe = {}, respal
   const hecha = dia.estado === 'completada';
   const cuando = fecha === hoy ? 'hoy' : pasado ? 'ese día' : `el ${diaDe(fecha)}`;
   const fila = (extra) => ({
-    display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '13px 14px', borderRadius: 16, border: '1px solid rgba(31,31,31,0.10)',
+    display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '13px 14px', borderRadius: 20, border: '1px solid rgba(31,31,31,0.10)',
     background: '#fff', color: TEXT, fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left',
-    boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.05)', ...extra,
+    boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', ...extra,
   });
   const icono = (I, fondo, color) => (
     <span style={{ width: 42, height: 42, borderRadius: 12, background: fondo, color, display: 'grid', placeItems: 'center', flex: 'none' }}><I size={20} weight="fill" /></span>
@@ -2060,7 +2060,7 @@ function HojaCambiar({ fecha, dia, P, hoy, rutinas = [], musculosDe = {}, respal
   const radio = (k, titulo, sub, rec = false, deshabilitado = false) => (
     <button key={k} data-opcion={k} disabled={deshabilitado} onClick={() => setOpcion(k)} style={{
       display: 'flex', gap: 10, alignItems: 'flex-start', textAlign: 'left', width: '100%', fontFamily: 'inherit', cursor: deshabilitado ? 'default' : 'pointer',
-      background: '#fff', borderRadius: 16, padding: opcion === k ? 11 : 12, border: opcion === k ? `2px solid ${TEXT}` : '1px solid rgba(31,31,31,0.10)', opacity: deshabilitado ? 0.45 : 1,
+      background: '#fff', borderRadius: 20, padding: opcion === k ? 11 : 12, border: opcion === k ? `2px solid ${TEXT}` : '1px solid rgba(31,31,31,0.10)', opacity: deshabilitado ? 0.45 : 1,
     }}>
       <span style={{ width: 20, height: 20, borderRadius: '50%', flex: 'none', marginTop: 1, border: opcion === k ? `6px solid ${TEXT}` : '2px solid #C9C6BE' }} />
       <span style={{ flex: 1, minWidth: 0 }}>
@@ -2172,7 +2172,7 @@ function HojaCambiar({ fecha, dia, P, hoy, rutinas = [], musculosDe = {}, respal
           {modo === 'sumar' ? (<>
             {d && radio('traer', `Traerla del ${diaDe(d)}`, `El ${diaDe(d)} queda libre para descansar. Tu semana sigue con las mismas rutinas.`, true)}
             {radio('de_mas', 'Hacerla de más', d ? `El ${diaDe(d)} sigue con ${corto(elegida)}. Esta semana harías una más.` : 'Esta semana harías una más.')}
-            {!pasado && <div style={{ background: '#EFEDE7', borderRadius: 14, padding: '10px 12px', fontSize: 13, lineHeight: 1.45, color: '#3A3A3E' }}>Empieza por la que más te exige y descansa 5–10 min entre las dos. Si vas cansado, la segunda la puedes quitar.</div>}
+            {!pasado && <div style={{ background: '#EFEDE7', borderRadius: 12, padding: '10px 12px', fontSize: 13, lineHeight: 1.45, color: '#3A3A3E' }}>Empieza por la que más te exige y descansa 5–10 min entre las dos. Si vas cansado, la segunda la puedes quitar.</div>}
             <button data-confirmar-cambio onClick={() => alSumar(elegida.id, opcion === 'traer')} style={{ ...botonPrimario, background: TEXT, marginTop: 4 }}>
               {pasado ? `Anotar ${corto(elegida)} ese día` : `Sumar ${corto(elegida)} ${fecha === hoy ? 'a hoy' : 'a ese día'}`}
             </button>
@@ -2201,8 +2201,8 @@ function HojaCambiar({ fecha, dia, P, hoy, rutinas = [], musculosDe = {}, respal
 }
 
 const cajaDia = {
-  display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderRadius: 18, background: '#fff', color: TEXT_MUTED,
-  fontSize: 15, lineHeight: 1.4, boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.05)',
+  display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderRadius: 20, background: '#fff', color: TEXT_MUTED,
+  fontSize: 15, lineHeight: 1.4, boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
 };
 
 // Lo que hay que saber antes de mover o añadir, en viñetas que se leen.
@@ -2215,7 +2215,7 @@ function TenEnCuenta() {
     ['Descanso', 'No repitas los mismos músculos dos días seguidos: deja al menos un día entre rutinas que trabajan lo mismo (por ejemplo, dos días de pierna seguidos). Si pasa, la app te avisa.'],
   ];
   return (
-    <div data-ten-en-cuenta style={{ marginTop: 12, background: '#fff', borderRadius: 18, padding: '14px 14px 10px', boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.05)' }}>
+    <div data-ten-en-cuenta style={{ marginTop: 12, background: '#fff', borderRadius: 20, padding: '14px 14px 10px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
       <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 800, color: P.ink, background: P.tint, borderRadius: 999, padding: '4px 10px' }}>Léelo · ten en cuenta</div>
       <ul style={{ margin: '10px 0 0', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
         {items.map(([t, d]) => (
@@ -2238,11 +2238,11 @@ function FilaDiaV2({ fecha, etiqueta, dia, P, hoy, fase, sobre, origen, arrastra
   const nada = !dia || (!dia.rutina && !dia.hecho && !bloquesDe(dia).length && !dia.eventos.length && !dia.actividades.length && !dia.inicio_ciclo && !dia.corte_pago && !dia.fin_ciclo);
   return (
     <div data-fecha={fecha} onClick={alTocar} style={{
-      display: 'flex', gap: 12, padding: '11px 12px', borderRadius: 18, cursor: alTocar ? 'pointer' : 'default',
+      display: 'flex', gap: 12, padding: '11px 12px', borderRadius: 20, cursor: alTocar ? 'pointer' : 'default',
       // Hoy no se resalta aquí: lo de hoy se hace desde «Hoy te toca».
       background: sobre ? P.tint : SURFACE, opacity: origen ? 0.5 : 1,
       border: sobre ? `2px dotted ${P.base}` : '1.5px solid transparent',
-      boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.05)',
+      boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
     }}>
       <div style={{ width: 42, flex: 'none', textAlign: 'center' }}>
         <div style={{ fontSize: 12.5, fontWeight: 800, color: P.base, letterSpacing: '0.01em' }}>{esHoy ? 'Hoy' : etiqueta}</div>
@@ -2303,7 +2303,7 @@ function FilaDiaV2({ fecha, etiqueta, dia, P, hoy, fase, sobre, origen, arrastra
 
 function Etiqueta({ Icono, tipo, color, fondo, borde = 'transparent', hecho, alTocar, children, ...resto }) {
   return (
-    <div {...resto} onClick={alTocar} style={{ cursor: alTocar ? 'pointer' : undefined, display: 'flex', alignItems: 'center', gap: 7, padding: '6px 10px', borderRadius: 10, background: fondo, color, border: `1.5px solid ${borde}`, fontSize: 14, fontWeight: 700, alignSelf: 'flex-start', maxWidth: '100%' }}>
+    <div {...resto} onClick={alTocar} style={{ cursor: alTocar ? 'pointer' : undefined, display: 'flex', alignItems: 'center', gap: 7, padding: '6px 10px', borderRadius: 12, background: fondo, color, border: `1.5px solid ${borde}`, fontSize: 14, fontWeight: 700, alignSelf: 'flex-start', maxWidth: '100%' }}>
       {Icono ? <Icono size={16} weight="fill" /> : <IconoEvento tipo={tipo} size={16} />}
       <span style={{ minWidth: 0 }}>{children}</span>
       {hecho && <CheckCircle size={16} weight="fill" />}
@@ -2312,7 +2312,7 @@ function Etiqueta({ Icono, tipo, color, fondo, borde = 'transparent', hecho, alT
 }
 
 const botonAccion = {
-  flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, height: 46, borderRadius: 14,
+  flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, height: 46, borderRadius: 12,
   fontFamily: 'inherit', fontSize: 15, fontWeight: 750, cursor: 'pointer', padding: '0 10px',
 };
 
@@ -2329,7 +2329,7 @@ const AMARILLO_CAL = '#F2C94C';
 const GRIS_CAL = '#F2F2F7';
 const vidrioCal = {
   background: 'rgba(255,255,255,0.86)', WebkitBackdropFilter: 'blur(20px)', backdropFilter: 'blur(20px)',
-  borderRadius: 24, padding: '12px 10px 14px', boxShadow: '0 10px 30px rgba(40,40,50,0.07)',
+  borderRadius: 28, padding: '12px 10px 14px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
 };
 // Se ve un círculo de 34 px, pero se toca en 44 (lo que pide Apple): el
 // círculo es el fondo dibujado al centro de una caja más grande.
@@ -2338,7 +2338,7 @@ const flechaCal = {
   background: 'radial-gradient(circle, rgba(118,118,128,0.12) 0 16.5px, rgba(118,118,128,0) 17px)',
   display: 'grid', placeItems: 'center',
 };
-const PUNTO = { cardio: '#46965A', deporte: '#EE8434', registro: '#AF52DE', pago: AMARILLO_CAL };
+const PUNTO = { cardio: '#46965A', deporte: '#EE8434', registro: '#2F6CC4', pago: AMARILLO_CAL };
 // Cardio en verde, deportes en naranja.
 const colorAct = (a) => (esDeporte(a) ? PUNTO.deporte : PUNTO.cardio);
 
@@ -2380,21 +2380,27 @@ function estadoCal(dia, hoy) {
   return dia.hecho ? 'hecha' : null;
 }
 
-// «Lower + Core»: que el «+» no quede solo en un renglón.
-const nombreConMas = (t) => String(t || '').replace(/ \+ /g, '\u00a0+ ');
+// El nombre corto que cabe en la casilla: «Lower + Core» → «Lower», «Full Body
+// (Home)» → «Full Body». Completo al tocar el día.
+export function nombreCal(t) {
+  const base = String(t || '').split(/\s*(?:\+|·|\(|\/|:)\s*/)[0].trim() || String(t || '').trim();
+  const pal = base.split(/\s+/).slice(0, 2);
+  const una = (w) => (w.length > 7 ? `${w.slice(0, 6)}.` : w);
+  return pal.length > 1 && pal[0].length <= 7 && pal[1].length <= 7 ? pal.join(' ') : una(pal[0]);
+}
 
 function ChipCal({ nombre, estado, arrastre }) {
   const hecha = estado === 'hecha';
-  const st = hecha ? { background: GRAFITO_CAL, color: '#fff' }
-    : estado === 'movida' ? { background: 'rgba(255,255,255,0.9)', color: GRAFITO_CAL, outline: `1.5px dashed ${GRAFITO_CAL}`, outlineOffset: -1.5 }
-    : estado === 'perdida' ? { background: GRIS_CAL, color: '#AEAEB2', textDecoration: 'line-through' }
-    : { background: GRIS_CAL, color: GRAFITO_CAL };
+  // Lleno = hecha. Con borde = le falta (gris si ya pasó, de rayitas si la movió).
+  const borde = (c, tipo = 'solid') => ({ background: '#FFFFFF', color: c, boxShadow: tipo === 'solid' ? `inset 0 0 0 1.5px ${c}` : 'none', outline: tipo === 'dashed' ? `1.5px dashed ${c}` : 'none', outlineOffset: -1.5 });
+  const st = hecha ? { background: GRAFITO_CAL, color: '#fff' } : estado === 'movida' ? borde(GRAFITO_CAL, 'dashed')
+    : estado === 'perdida' ? { ...borde('#6E6E73'), boxShadow: 'inset 0 0 0 1.5px #C9C6BE' } : borde(GRAFITO_CAL);
   return (
-    <div {...(arrastre || {})} onContextMenu={e => e.preventDefault()} data-chip={hecha ? 'hecha' : estado === 'movida' ? 'movida' : estado === 'perdida' ? 'perdida' : 'pendiente'} style={{
-      ...st, borderRadius: 7, padding: '3px 3px', fontSize: 10.5, fontWeight: 700, lineHeight: 1.15, letterSpacing: '-0.03em', textAlign: 'left',   // 12 px no cabe en la casilla (se ve completo al tocar el día)
-      overflowWrap: 'normal', wordBreak: 'keep-all', WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none', cursor: arrastre ? 'grab' : 'pointer',
+    <div {...(arrastre || {})} onContextMenu={e => e.preventDefault()} aria-label={`${nombre}${hecha ? ', hecha' : estado === 'perdida' ? ', sin hacer' : ''}`} data-chip={hecha ? 'hecha' : estado === 'movida' ? 'movida' : estado === 'perdida' ? 'perdida' : 'pendiente'} style={{
+      ...st, borderRadius: 12, padding: '5px 1px', fontSize: 13, fontWeight: 700, lineHeight: 1.12, letterSpacing: '-0.04em', textAlign: 'center',
+      overflow: 'hidden', WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none', cursor: arrastre ? 'grab' : 'pointer',
     }}>
-      {nombreConMas(nombre)}
+      {nombreCal(nombre)}
     </div>
   );
 }
@@ -2476,7 +2482,8 @@ function LeyendaCal({ ciclo = false }) {
       {grupo('Rutinas', <>
         {item(<span style={{ width: 13, height: 13, borderRadius: 99, background: AMARILLO_CAL, color: GRAFITO_CAL, display: 'grid', placeItems: 'center' }}><Check size={9} weight="bold" /></span>, 'Entrenaste ese día')}
         {item(caja({ background: GRAFITO_CAL }), 'Rutina hecha')}
-        {item(caja({ background: GRIS_CAL, boxShadow: 'inset 0 0 0 1px #D1D1D6' }), 'Por hacer')}
+        {item(caja({ background: '#fff', boxShadow: `inset 0 0 0 1.5px ${GRAFITO_CAL}` }), 'Por hacer')}
+        {item(caja({ background: '#fff', boxShadow: 'inset 0 0 0 1.5px #C9C6BE' }), 'Sin hacer')}
         {item(caja({ outline: `1.5px dashed ${GRAFITO_CAL}`, outlineOffset: -1.5 }), 'Movida o añadida por ti')}
       </>)}
       {grupo('Actividad extra', <>
@@ -2515,7 +2522,7 @@ function FilaSemanaCal({ primera, fecha, etiqueta, dia, P, hoy, fase, ejercicios
   ];
   const estilo = est === 'hecha' ? { background: GRAFITO_CAL, color: '#fff' }
     : est === 'movida' ? { outline: `1.5px dashed ${GRAFITO_CAL}`, outlineOffset: -1.5, background: 'rgba(255,255,255,0.7)', color: GRAFITO_CAL }
-    : est === 'perdida' ? { background: GRIS_CAL, color: '#AEAEB2' } : { background: GRIS_CAL, color: GRAFITO_CAL };
+    : est === 'perdida' ? { background: '#fff', boxShadow: 'inset 0 0 0 1.5px #D5D2CA', color: '#6E6E73' } : { background: '#fff', boxShadow: `inset 0 0 0 1.5px ${GRAFITO_CAL}`, color: GRAFITO_CAL };
   return (
     <div data-fecha={fecha} role="button" tabIndex={0} onClick={alTocar} style={{
       display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', cursor: dia ? 'pointer' : 'default',
@@ -2529,16 +2536,16 @@ function FilaSemanaCal({ primera, fecha, etiqueta, dia, P, hoy, fase, ejercicios
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
         {r ? (
           <div {...(dia?.rutina ? (arrastrable || {}) : {})} data-chip={est === 'hecha' ? 'hecha' : est || 'pendiente'} data-reemplazo={rem ? '1' : undefined} onContextMenu={e => e.preventDefault()} style={{
-            padding: '9px 12px', borderRadius: 14, WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none', ...estilo,
+            padding: '9px 12px', borderRadius: 12, WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none', ...estilo,
           }}>
-            <div style={{ fontSize: 16, fontWeight: 750, textDecoration: est === 'perdida' ? 'line-through' : 'none' }}>
+            <div style={{ fontSize: 16, fontWeight: 750 }}>
               {est === 'hecha' && <span style={{ color: AMARILLO_CAL }}>✓ </span>}{corto(r)}
             </div>
             {sub && <div style={{ fontSize: 12.5, opacity: est === 'hecha' ? 0.7 : 0.62, marginTop: 1 }}>{sub}</div>}
           </div>
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 30 }}>
-            <span style={{ fontSize: 15, fontWeight: 600, color: dia && dia.ausencia ? '#2F6CC4' : '#737373' }}>{dia ? (dia.ausencia ? `${motivoTexto(dia.ausencia)} · no cuenta` : 'Descanso') : '—'}</span>
+            <span style={{ fontSize: 15, fontWeight: 600, color: dia && dia.ausencia ? '#2F6CC4' : '#68686D' }}>{dia ? (dia.ausencia ? `${motivoTexto(dia.ausencia)} · no cuenta` : 'Descanso') : '—'}</span>
             {alAgregar && <button onClick={(e) => { e.stopPropagation(); alAgregar(); }} style={{ border: 'none', background: 'none', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 650, color: TEXT_MUTED, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}><Plus size={13} weight="bold" /> Añadir</button>}
           </div>
         )}

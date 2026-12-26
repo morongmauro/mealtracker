@@ -76,7 +76,7 @@ export default function EncuestaApp({ nombre, alCerrar }) {
       <div data-encuesta-pregunta="mejoraria" style={{ marginTop: 16, textAlign: 'left' }}>
         <div style={{ fontSize: 15.5, fontWeight: 650, lineHeight: 1.3, marginBottom: 8 }}>¿Qué mejorarías? <span style={{ fontWeight: 450, color: '#7A7A80' }}>(opcional)</span></div>
         <textarea value={mejoraria} onChange={(e) => setMejoraria(e.target.value.slice(0, 600))} rows={3} placeholder="Escribe aquí…" data-encuesta-mejoraria
-          style={{ width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 14, padding: '11px 12px', background: 'rgba(255,255,255,0.85)', fontFamily: 'inherit', fontSize: 15, color: GRAFITO, resize: 'none' }} />
+          style={{ width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 12, padding: '11px 12px', background: 'rgba(255,255,255,0.85)', fontFamily: 'inherit', fontSize: 15, color: GRAFITO, resize: 'none' }} />
       </div>
       {error && <div style={{ marginTop: 12, fontSize: 13.5, color: '#A3301B', textAlign: 'center' }}>{error}</div>}
       {/* Hasta responder las 4 se ve apagado (y no envía). */}

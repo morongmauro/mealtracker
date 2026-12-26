@@ -149,7 +149,7 @@ export default function RecorridoApp({ nombre, alIr, alTerminar }) {
       <div style={{ position: 'fixed', inset: 0, background: paso.sec ? 'rgba(243,241,235,0.28)' : 'rgba(243,241,235,0.55)', WebkitBackdropFilter: paso.sec ? 'none' : 'blur(6px)', backdropFilter: paso.sec ? 'none' : 'blur(6px)' }} />
       {caja && (
         <div data-foco-area style={{
-          position: 'fixed', left: caja.x, top: caja.y, width: caja.w, height: caja.h, borderRadius: 24, pointerEvents: 'none',
+          position: 'fixed', left: caja.x, top: caja.y, width: caja.w, height: caja.h, borderRadius: 28, pointerEvents: 'none',
           boxShadow: `0 0 0 3px ${paso.color}, 0 0 0 10px ${paso.color}2E`, transition: 'all .35s cubic-bezier(.2,.8,.2,1)',
         }} />
       )}
@@ -164,7 +164,7 @@ export default function RecorridoApp({ nombre, alIr, alTerminar }) {
 
       <div key={i} ref={tarjeta} className="rec-tarjeta" style={{
         position: 'fixed', left: '50%', transform: 'translateX(-50%)', width: ancho, boxSizing: 'border-box', ...posTarjeta,
-        background: '#FFFFFF', borderRadius: 22, padding: '13px 15px 11px', boxShadow: '0 12px 34px rgba(40,40,30,0.2)',
+        background: '#FFFFFF', borderRadius: 20, padding: '13px 15px 11px', boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ width: 8, height: 8, borderRadius: 99, background: paso.color }} />

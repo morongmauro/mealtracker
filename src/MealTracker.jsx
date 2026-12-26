@@ -55,7 +55,8 @@ import { Bell as BellV2, WhatsappLogo as WhatsappV2, ChefHat as ChefHatV2, Repea
 import { aplicarV2 } from './v2-fuentes.js';
 
 // Paleta y tipografía: única fuente de verdad en src/theme.js.
-import {
+import { BotonVentana } from './VentanaMarca.jsx';
+import { C_FAT_TEXTO, C_PROTEIN_TEXTO, RADIO,
   ACCENT, ACCENT_DARK, ACCENT_PASTEL, ACCENT_LIGHT,
   C_PROTEIN, C_PROTEIN_PASTEL, C_CARBS, C_CARBS_TEXTO, C_CARBS_PASTEL, C_FAT, C_FAT_PASTEL, C_WATER,
   BG, BG_STAINS, BG_STAINS_DASH, BG_STAINS_ENTRENO, BG_STAINS_WARM, BG_STAINS_COOL, SURFACE, SURFACE_2, BORDER, BORDER_SOFT, TEXT, TEXT_MUTED, TEXT_LIGHT,
@@ -121,10 +122,10 @@ const STRICT_JSON = true;
 // de regresión scripts/bateria.mjs).
 // Display helpers — kills 25.100000004 floats once and for all.
 // fmt1: at most 1 decimal, no trailing zeros. fmt0: rounded to integer.
+// Para LEER (no para calcular): coma en los decimales y punto en los miles.
 const fmt1 = (n) => {
   const v = Number(n);
-  if (!Number.isFinite(v)) return '0';
-  return parseFloat(v.toFixed(1)).toString();
+  return Number.isFinite(v) ? v.toLocaleString('es-CO', { maximumFractionDigits: 1 }) : '0';
 };
 const fmt0 = (n) => {
   const v = Number(n);
@@ -2619,7 +2620,10 @@ export default function MealTracker() {
     const metaP = goals && goals.p ? Number(goals.p) : 0;
     const enMeta = !!meta && ahora >= meta * 0.9 && ahora <= meta * 1.1 && (!metaP || totals.p >= metaP * 0.9);
     if (enMeta && !recoComidaHoy(today)) { marcarRecoComida(today); setAvisoSuma(null); setMetaComida({ perfecto: false, k: Date.now() }); return; }
-    setAvisoSuma({ suma, antes, ahora, meta, enMeta: false, k: Date.now() });
+    // Lo que falta: primero la proteína (es lo que más cuesta); si ya está, las calorías.
+    const fp = metaP ? Math.round(metaP - totals.p) : 0, fk = meta ? Math.round(meta - ahora) : 0;
+    const falta = metaP && fp >= 5 ? `Te faltan ${fp} g de proteína` : metaP && meta && fk > 100 ? `Proteína lista. Te quedan ${fk.toLocaleString('es-CO')} kcal` : meta && fk > 0 ? `Te quedan ${fk.toLocaleString('es-CO')} kcal` : '';
+    setAvisoSuma({ suma, antes, ahora, meta, enMeta: false, falta, k: Date.now() });
   }, [entries]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -4720,7 +4724,7 @@ Dada una lista de alimentos, calcula cantidades exactas. Usa valores REALES (USD
             setMessages(m => [...m, { role: 'assistant', content: `El ${fmtSum} no tiene comidas registradas. Si ese día sí comiste algo y quieres anotarlo, dímelo ("el ${fmtSum.split(',')[0]} almorcé...") y lo dejo en su fecha.`, ts: Date.now() }]);
           } else {
             const lineas = dayArr.map(e => `• ${e.meal || 'comida'}: ${(e.items || []).map(it => `${it.name}${it.amount ? ` (${it.amount})` : ''}`).join(', ')} — ${Math.round(e.kcal || 0)} kcal`);
-            const totLine = tot ? `\nTotales: ${Math.round(tot.kcal || 0)} kcal · P ${fmt1(tot.p || 0)}g · C ${fmt1(tot.c || 0)}g · G ${fmt1(tot.g || 0)}g` : '';
+            const totLine = tot ? `\nTotales: ${Math.round(tot.kcal || 0)} kcal · P ${fmt1(tot.p || 0)} g · C ${fmt1(tot.c || 0)} g · G ${fmt1(tot.g || 0)} g` : '';
             setMessages(m => [...m, { role: 'assistant', content: `Esto registraste el ${fmtSum}:\n${lineas.join('\n')}${totLine}`, ts: Date.now() }]);
           }
           setLoading(false); setLoadingPreview('');
@@ -6388,7 +6392,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
             dice. */}
         <div className="rounded-3xl relative" data-tarjeta-macros style={{
           padding: cardCompact ? '11px 14px' : '16px',
-          ...(v2 ? { borderRadius: 24 } : {}),
+          ...(v2 ? { borderRadius: 28 } : {}),
           // Se perdía contra el fondo: blanco al 95% sobre un fondo crema
           // claro, con un borde también blanco. Oscurecerla era demasiado
           // (es una tarjeta de datos, no un CTA), así que el contraste sale
@@ -6427,13 +6431,12 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
           {!cardCompact && (
             <div className="text-center mb-3">
               <div className="text-[12px] font-semibold" style={{ color: TEXT_LIGHT }}>
-                Hoy · <span className="capitalize" style={{ color: TEXT_MUTED }}>{formatDate(today)}</span>
+                {capFirst(formatDate(today).replace(',', ''))}
                 {streak >= 2 && (
                   <>
                     <span style={{ color: TEXT_LIGHT, margin: '0 6px' }}>·</span>
                     <span style={{ color: ACCENT_DARK, fontWeight: 600 }}>{streak} días seguidos</span>
-                    <span style={{ color: ACCENT, marginLeft: 4 }}>●</span>
-                  </>
+                                      </>
                 )}
               </div>
             </div>
@@ -6463,7 +6466,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
               </div>
               {macroTip && MACRO_INFO[macroTip] && (
                 <div className="text-[12px] text-center mt-1.5 px-1 fade-up" style={{ color: TEXT_MUTED, lineHeight: 1.35 }}>
-                  <strong style={{ color: macroTip === 'kcal' ? ACCENT_DARK : macroTip === 'p' ? C_PROTEIN : macroTip === 'c' ? '#B98A12' : C_FAT }}>{MACRO_INFO[macroTip].t}</strong> {MACRO_INFO[macroTip].d}
+                  <strong style={{ color: macroTip === 'kcal' ? ACCENT_DARK : macroTip === 'p' ? C_PROTEIN_TEXTO : macroTip === 'c' ? C_CARBS_TEXTO : C_FAT_TEXTO }}>{MACRO_INFO[macroTip].t}</strong> {MACRO_INFO[macroTip].d}
                 </div>
               )}
             </>
@@ -6485,7 +6488,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
               </div>
               {macroTip && MACRO_INFO[macroTip] && (
                 <div className="text-[12px] text-center mt-2 px-2 fade-up" style={{ color: TEXT_MUTED, lineHeight: 1.4 }}>
-                  <strong style={{ color: macroTip === 'kcal' ? ACCENT_DARK : macroTip === 'p' ? C_PROTEIN : macroTip === 'c' ? '#B98A12' : C_FAT }}>{MACRO_INFO[macroTip].t}</strong> {MACRO_INFO[macroTip].d}
+                  <strong style={{ color: macroTip === 'kcal' ? ACCENT_DARK : macroTip === 'p' ? C_PROTEIN_TEXTO : macroTip === 'c' ? C_CARBS_TEXTO : C_FAT_TEXTO }}>{MACRO_INFO[macroTip].t}</strong> {MACRO_INFO[macroTip].d}
                 </div>
               )}
               {/* El acceso a "Mi Semana" vive SOLO en el header — tenerlo
@@ -6731,7 +6734,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
                 radial-gradient(64% 52% at 46% 0%, #F7E3AE 0%, rgba(247,227,174,0) 74%),
                 radial-gradient(96% 70% at 50% 104%, #F6F4ED 0%, rgba(246,244,237,0) 72%),
                 linear-gradient(180deg, #E7E9DC 0%, #EDECE5 100%)`,
-              boxShadow: '0 10px 26px rgba(96,102,72,0.07)',
+              boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
             }}>
               {/* Subtítulo normal: caja alta + tracking ancho es lenguaje de
                   etiqueta, no de fecha, y en pantalla se lee como plantilla. */}
@@ -6791,7 +6794,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
                       <span>0</span><span style={{ color: TEXT_LIGHT, fontWeight: 700, fontSize: '14px' }}> / {Math.round(goals.kcal).toLocaleString('es')} kcal</span>
                     </div>
                   </div>
-                  <RingGauge size={44} stroke={5} pct={0} color="#46965A" track="rgba(138,149,88,0.14)" shadow={null}>
+                  <RingGauge size={44} stroke={5} pct={0} color="#46965A" track="rgba(47,127,69,0.14)" shadow={null}>
                     <div className="num" style={{ color: TEXT, fontWeight: 500, fontSize: '12px' }}>0%</div>
                   </RingGauge>
                 </div>
@@ -6855,7 +6858,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
                           color={mch.c}
                           gradId={mch.grad && !v2 ? 'ring-kcal' : null}
                           stops={mch.grad && !v2 ? [['0%', '#A8B56B'], ['55%', ACCENT], ['100%', ACCENT_DARK]] : null}
-                          track={mch.grad ? 'rgba(138,149,88,0.14)' : 'rgba(31,31,31,0.07)'}
+                          track={mch.grad ? 'rgba(47,127,69,0.14)' : 'rgba(31,31,31,0.07)'}
                           // Visual nueva: como los del Dash — planos, sin halo.
                           shadow={v2 ? null : mch.grad ? 'drop-shadow(0 4px 9px rgba(74,82,56,0.28))' : 'drop-shadow(0 3px 7px rgba(60,66,42,0.18))'}>
                           <div className="num" style={{ color: mch.g > 0 && mch.v > mch.g * 1.05 ? DANGER_SOFT : TEXT, fontWeight: 500, fontSize: mch.grad ? '13px' : '11.5px' }}>
@@ -6960,10 +6963,10 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
                         </div>
                       ))}
                     </div>
-                    <div className="flex gap-3 mt-2.5 pt-2.5 text-[12px] font-bold num" style={{ borderTop: '1px solid rgba(138,149,88,0.14)' }}>
-                      <span style={{ color: C_PROTEIN }}>P {fmt1(e.p)}g</span>
-                      <span style={{ color: '#B98A12' }}>C {fmt1(e.c)}g</span>
-                      <span style={{ color: C_FAT }}>G {fmt1(e.g)}g</span>
+                    <div className="flex gap-3 mt-2.5 pt-2.5 text-[12px] font-bold num" style={{ borderTop: '1px solid rgba(47,127,69,0.14)' }}>
+                      <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(e.p)} g</span>
+                      <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(e.c)} g</span>
+                      <span style={{ color: C_FAT_TEXTO }}>G {fmt1(e.g)} g</span>
                     </div>
                   </div>
                 ))}
@@ -7309,7 +7312,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
           title="Recordatorios de tu coach pendientes">
           <Bell size={18} strokeWidth={2.4} style={{ color: '#6B4E05' }} />
           <span className="absolute rounded-full text-[12px] font-bold flex items-center justify-center"
-            style={{ top: '-4px', right: '-4px', background: '#C75A4A', color: '#FFF', minWidth: '18px', height: '18px', padding: '0 4px', boxShadow: '0 2px 6px rgba(0,0,0,0.2)' }}>
+            style={{ top: '-4px', right: '-4px', background: '#C75A4A', color: '#FFF', minWidth: '18px', height: '18px', padding: '0 4px', boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)' }}>
             {notasCoach.filter(r => !r.done_at).length}
           </span>
         </button>
@@ -7501,7 +7504,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
           <button
             onClick={performUndo}
             className="flex items-center gap-1.5 pl-3 pr-3.5 py-1.5 rounded-full active:scale-95"
-            style={{ background: 'rgba(244,241,235,0.96)', color: '#3A3A3C', boxShadow: '0 2px 10px rgba(40,40,30,0.12)', border: '1px solid rgba(0,0,0,0.06)' }}>
+            style={{ background: 'rgba(244,241,235,0.96)', color: '#3A3A3C', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', border: '1px solid rgba(0,0,0,0.06)' }}>
             <RotateCcw size={12} strokeWidth={2.2} />
             <span className="text-[12px] font-semibold">Deshacer</span>
           </button>
@@ -7769,7 +7772,7 @@ function AvisoMudanza({ estado, cuenta, alPasar, alCerrar }) {
   return (
     <div role="dialog" aria-label="La app se muda" data-mudanza={estado} className="fixed inset-0 flex items-end sm:items-center justify-center p-4"
       style={{ zIndex: 90, background: 'rgba(31,31,31,0.38)', paddingBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))' }}>
-      <div className="w-full max-w-md fade-up" style={{ background: '#FFFFFF', borderRadius: 28, padding: '24px 22px 18px', boxShadow: '0 16px 44px rgba(0,0,0,0.18)', fontFamily: FONT_UI }}>
+      <div className="w-full max-w-md fade-up" style={{ background: '#FFFFFF', borderRadius: 28, padding: '24px 22px 18px', boxShadow: '0 16px 44px rgba(31,31,31,0.20)', fontFamily: FONT_UI }}>
         {estado === 'comprobacion' ? (
           <>
             <div style={{ fontSize: 22, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em' }}>Todo está aquí</div>
@@ -7784,7 +7787,7 @@ function AvisoMudanza({ estado, cuenta, alPasar, alCerrar }) {
             <div style={{ fontSize: 15, color: TEXT_MUTED, marginTop: 8, lineHeight: 1.5 }}>
               {fraseEncontrado(cuenta) ? `${fraseEncontrado(cuenta)} ` : 'Tus datos se están cargando aquí. '}Ahora agrégala a tu pantalla de inicio y borra el ícono de la app vieja.
             </div>
-            <div style={{ fontSize: 14.5, color: TEXT, marginTop: 12, lineHeight: 1.5, background: '#F4F1EB', borderRadius: 16, padding: '12px 14px' }}>
+            <div style={{ fontSize: 14.5, color: TEXT, marginTop: 12, lineHeight: 1.5, background: '#F4F1EB', borderRadius: 20, padding: '12px 14px' }}>
               {iphone
                 ? <>En Safari toca <b>Compartir</b> (el cuadrito con la flecha) → <b>Agregar a inicio</b>. Al abrirla, escribe tu nombre como siempre: tus datos aparecen solos.</>
                 : pasosInstalar().map((paso, i) => <div key={i}>{i + 1}. {paso}</div>)}
@@ -7859,7 +7862,7 @@ function NovedadesModal({ items, onTerminar }) {
           background: 'rgba(255,255,255,.74)',
           backdropFilter: 'blur(26px) saturate(150%)',
           WebkitBackdropFilter: 'blur(26px) saturate(150%)',
-          borderRadius: 30, fontFamily: FONT_UI,
+          borderRadius: 28, fontFamily: FONT_UI,
           boxShadow: '0 1px 0 rgba(255,255,255,.9) inset, 0 0 0 1px rgba(255,255,255,.34) inset, 0 30px 74px rgba(16,18,12,.44), 0 8px 20px rgba(16,18,12,.20)',
         }}>
 
@@ -7875,7 +7878,7 @@ function NovedadesModal({ items, onTerminar }) {
           <div aria-hidden="true" style={{
             position: 'absolute', top: -70, right: -50, width: 190, height: 190,
             borderRadius: '50%', pointerEvents: 'none',
-            background: 'radial-gradient(circle, rgba(138,149,88,.52) 0%, rgba(138,149,88,0) 70%)',
+            background: 'radial-gradient(circle, rgba(47,127,69,.52) 0%, rgba(47,127,69,0) 70%)',
           }} />
           <div style={{ position: 'relative' }}>
             {/* DISTINTIVO — la razón para leer. Un rótulo gris que diga
@@ -7887,7 +7890,7 @@ function NovedadesModal({ items, onTerminar }) {
               <span className="nov-chispa" style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
                 padding: '5px 12px 5px 9px', borderRadius: 999,
-                background: 'rgba(138,149,88,.20)',
+                background: 'rgba(47,127,69,.20)',
                 boxShadow: '0 0 0 1px rgba(169,180,120,.34) inset',
               }}>
                 <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" style={{ display: 'block', flex: 'none' }}>
@@ -7926,7 +7929,7 @@ function NovedadesModal({ items, onTerminar }) {
             {(n.puntos || []).map((p, k) => (
               <div key={k} className="flex items-start gap-3" style={{
                 background: 'rgba(255,255,255,.58)',
-                borderRadius: 16, padding: '11px 13px',
+                borderRadius: 20, padding: '11px 13px',
                 boxShadow: '0 1px 0 rgba(255,255,255,.85) inset, 0 2px 6px rgba(20,22,14,.055)',
               }}>
                 <span aria-hidden="true" style={{
@@ -8164,7 +8167,7 @@ const InputBar = memo(function InputBar({
               color: ACCENT_DARK,
               fontWeight: 600,
               border: `1px solid ${ACCENT_PASTEL}`,
-              boxShadow: '0 4px 14px rgba(45,48,32,0.14), 0 1px 3px rgba(45,48,32,0.08)',
+              boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
               whiteSpace: 'nowrap',
             }}>
               → se registrará como {predictedMeal}
@@ -8245,7 +8248,7 @@ const InputBar = memo(function InputBar({
               onClick={send}
               disabled={loading}
               className="rounded-full transition disabled:opacity-30 active:scale-[0.95] shrink-0 flex items-center justify-center fade-up"
-              style={{ width: '50px', height: '50px', background: '#1F1F1F', color: '#fff', boxShadow: '0 2px 8px rgba(0,0,0,0.18)' }}
+              style={{ width: '50px', height: '50px', background: '#1F1F1F', color: '#fff', boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)' }}
               title="Enviar">
               <ArrowUp size={20} strokeWidth={2.5} />
             </button>
@@ -8374,7 +8377,7 @@ function GlassRing({ val, goal, color, label, unit = 'g' }) {
         </g>
         </>)}
         <text x={center} y={center - 1} textAnchor="middle" dominantBaseline="middle" className="num" style={{ fontWeight: 700, fontSize: 20, fill: goal > 0 && val > goal * 1.05 ? DANGER_SOFT : TEXT, letterSpacing: '-0.02em' }}>{Math.round(val)}</text>
-        <text x={center} y={center + 13} textAnchor="middle" dominantBaseline="middle" className="num" style={{ fontWeight: 500, fontSize: 12, fill: TEXT_LIGHT }}>/{goal}{unit}</text>
+        <text x={center} y={center + 13} textAnchor="middle" dominantBaseline="middle" className="num" style={{ fontWeight: 500, fontSize: 12, fill: TEXT_LIGHT }}>/{fmt1(goal)}{unit}</text>
       </svg>
       <div className="text-[12px] mt-2 font-semibold text-center truncate w-full" style={{ color: TEXT_MUTED, letterSpacing: '0.03em' }}>
         {label}
@@ -8486,7 +8489,7 @@ function BloqueoPago({ info, alRevisar, v2 = false }) {
       }}>
       <div style={{
         width: '100%', maxWidth: 380, background: '#fff', borderRadius: 28, padding: '28px 24px 22px',
-        boxShadow: '0 20px 60px rgba(40,40,30,0.22)', textAlign: 'center',
+        boxShadow: '0 16px 44px rgba(31,31,31,0.20)', textAlign: 'center',
       }}>
         <div style={{
           width: 52, height: 52, borderRadius: 99, margin: '0 auto 14px', display: 'grid', placeItems: 'center',
@@ -8507,6 +8510,11 @@ function BloqueoPago({ info, alRevisar, v2 = false }) {
           marginTop: 20, width: '100%', height: 50, borderRadius: 999, border: 'none', cursor: 'pointer',
           background: TEXT, color: '#fff', fontSize: 16, fontWeight: 700, fontFamily: 'inherit', opacity: revisando ? 0.6 : 1,
         }}>{revisando ? 'Revisando…' : 'Ya pagué · revisar de nuevo'}</button>
+        {/* Antes no había salida: con una duda, o si ya pagó y no pasa, quedaba atrapado. */}
+        {WHATSAPP_COACH && <a data-pago-coach href={`https://wa.me/${WHATSAPP_COACH}?text=${encodeURIComponent('Hola Mau! Tengo una duda con mi mensualidad.')}`} target="_blank" rel="noopener noreferrer" style={{
+          marginTop: 10, width: '100%', height: 48, borderRadius: 999, display: 'grid', placeItems: 'center', textDecoration: 'none',
+          background: '#F1EFE9', color: TEXT, fontSize: 16, fontWeight: 700, boxSizing: 'border-box',
+        }}>Escribirle a mi coach</a>}
       </div>
     </div>
   );
@@ -8540,8 +8548,8 @@ function PaymentNotice({ info, style, v2 = false, donde = '' }) {
     const corte = textoCorte(info).replace(/^Tu fecha de corte fue el /, '').replace(/\.$/, '');
     const fila = (
       <div data-aviso-pago className="fade-up" style={{
-        display: 'flex', alignItems: 'center', gap: 11, padding: '10px 14px', borderRadius: 18, background: '#FFFFFF',
-        boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.06)', fontFamily: 'inherit', ...style,
+        display: 'flex', alignItems: 'center', gap: 11, padding: '10px 14px', borderRadius: 20, background: '#FFFFFF',
+        boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', fontFamily: 'inherit', ...style,
       }}>
         <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 99, background: '#F6E6B8', color: '#7A5500', display: 'grid', placeItems: 'center', flex: 'none' }}>
           <CreditCard size={17} strokeWidth={2.1} />
@@ -8614,8 +8622,8 @@ function OpcionV2({ Icono, label, onClick }) {
       className="active:scale-[0.97]"
       style={{
         display: 'flex', alignItems: 'center', gap: 10, padding: '11px 12px', minHeight: 58,
-        borderRadius: 18, border: 'none', background: '#FFFFFF', textAlign: 'left', fontFamily: 'inherit',
-        boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 18px rgba(60,60,40,0.06)',
+        borderRadius: 20, border: 'none', background: '#FFFFFF', textAlign: 'left', fontFamily: 'inherit',
+        boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
         transition: 'transform 0.08s ease-out', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
       }}>
       <span style={{ width: 36, height: 36, borderRadius: 999, flex: 'none', display: 'grid', placeItems: 'center', background: SECCION.comida.tint, color: SECCION.comida.ink }}>
@@ -8656,7 +8664,7 @@ function ActionChipMini({ icon, label, color, pastel, grad, onClick }) {
         // rejilla.
         background: '#FFFFFF',
         border: '1px solid rgba(60,70,50,0.07)',
-        boxShadow: '0 2px 10px rgba(60,70,50,0.07), 0 1px 2px rgba(60,70,50,0.04)',
+        boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
         transition: 'transform 0.08s ease-out',
         touchAction: 'manipulation',
         WebkitTapHighlightColor: 'transparent'
@@ -8758,7 +8766,7 @@ function NotaRecetario({ onAbrir, query = '', v2 = v2Activa() }) {
         {query && <BotonRecetario v2={v2} label="Recetas con esto" onClick={() => onAbrir({ query })} />}
         <button onClick={() => onAbrir({})}
           className="px-3 py-1.5 rounded-full text-[12px] font-semibold active:scale-95 transition"
-          style={{ background: 'rgba(255,255,255,0.85)', color: TEXT, boxShadow: '0 2px 8px rgba(60,70,50,0.10)' }}>
+          style={{ background: 'rgba(255,255,255,0.85)', color: TEXT, boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
           Ver todo el recetario
         </button>
       </div>
@@ -8775,7 +8783,7 @@ const PALETA_CHAT = { ACCENT, ACCENT_DARK, ACCENT_PASTEL, ACCENT_LIGHT, BORDER }
 // blancas con la sombra del Dash, el verde de Alimentación y cada macro en su
 // color (los mismos del Dash).
 const FONDO_V2 = '#F3F1EB';
-const VERDE_V2 = '#46965A';
+const VERDE_V2 = '#2F7F45';
 const SOMBRA_TARJETA_V2 = '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.06)';
 const COLOR_MACRO_V2 = { kcal: '#46965A', p: C_PROTEIN, c: C_CARBS, g: C_FAT };
 const PALETA_CHAT_V2 = { ACCENT: '#46965A', ACCENT_DARK: '#2A6A3A', ACCENT_PASTEL: '#E9E5DB', ACCENT_LIGHT: '#F4F1EB', BORDER: 'rgba(31,31,31,0.12)' };
@@ -8799,10 +8807,7 @@ const CSS_CHAT_V2 = `
 [data-chat-v2] .fade-up > .rounded-\\[22px\\] :is(.mb-3, .mb-4) { margin-bottom: 8px !important; }
 [data-chat-v2] .fade-up > .rounded-\\[22px\\] :is(.mt-3, .mt-4, .pt-3) { margin-top: 8px !important; }
 [data-chat-v2] .fade-up > .rounded-\\[22px\\] .space-y-3 > * + * { margin-top: 8px !important; }
-[data-chat-v2] .fade-up > .rounded-\\[22px\\] [style*="background: rgb(239, 235, 224)"] { background: #F6F4EF !important; border-radius: 14px !important; box-shadow: none !important; }
-[data-chat-v2] [style*="color: rgb(138, 149, 88)"], [data-chat-v2] [style*="color: rgb(74, 82, 56)"], [data-chat-v2] [style*="color: rgb(169, 180, 120)"] { color: #2F7F45 !important; }
-[data-chat-v2] [style*="background: rgb(138, 149, 88)"], [data-chat-v2] [style*="background: rgb(74, 82, 56)"] { background: #2F7F45 !important; color: #fff !important; }
-[data-chat-v2] [style*="background: rgb(212, 218, 184)"], [data-chat-v2] [style*="background: rgba(212, 218, 184"] { background: #E3F0E6 !important; }
+[data-chat-v2] .fade-up > .rounded-\\[22px\\] [style*="background: rgb(241, 239, 233)"] { background: #F6F4EF !important; border-radius: 14px !important; box-shadow: none !important; }
 `;
 
 // Visual nueva: la tarjeta de una comida registrada. Jerarquía clara y sin
@@ -8810,29 +8815,29 @@ const CSS_CHAT_V2 = `
 // total grande con sus macros; los alimentos en filas compactas; y abajo
 // cómo va el día, con su barrita.
 function TarjetaComidaV2({ e, isHistorical, goals, totals, quantityWarning, esFavorita, onFavorite, onEdit, onDelete }) {
-  const r1 = (x) => Math.round((x ?? 0) * 10) / 10;
+  const r1 = (x) => fmt1(x ?? 0);
   const macros = (o, tam = 12.5) => (
     <span className="num" style={{ display: 'inline-flex', gap: 10, fontSize: tam, fontWeight: 700 }}>
-      <span style={{ color: C_PROTEIN }}>P {r1(o.p)}g</span><span style={{ color: C_CARBS_TEXTO }}>C {r1(o.c)}g</span><span style={{ color: C_FAT }}>G {r1(o.g)}g</span>
+      <span style={{ color: C_PROTEIN_TEXTO }}>P {r1(o.p)} g</span><span style={{ color: C_CARBS_TEXTO }}>C {r1(o.c)} g</span><span style={{ color: C_FAT_TEXTO }}>G {r1(o.g)} g</span>
     </span>
   );
   const meta = goals && goals.kcal ? goals.kcal : 0;
   const left = Math.round(meta - totals.kcal);
   const ratio = meta ? totals.kcal / meta : 0;
   const nota = left < 0 ? '' : ratio >= 0.95 ? '¡Meta del día cerrada!' : ratio >= 0.6 ? 'Vas muy bien' : ratio >= 0.3 ? 'Buen ritmo' : 'Quedó registrado';
-  const boton = { border: 0, background: 'transparent', padding: 6, borderRadius: 99, cursor: 'pointer', display: 'grid', placeItems: 'center' };
+  const boton = { border: 0, background: 'transparent', width: 44, height: 44, margin: '-8px 0', padding: 0, borderRadius: 99, cursor: 'pointer', display: 'grid', placeItems: 'center', flex: 'none' };
   return (
     <div className="flex justify-start fade-up">
       <div data-tarjeta-comida style={{ width: '100%', maxWidth: '92%', background: '#FFFFFF', borderRadius: '20px 20px 20px 6px', padding: '12px 14px 12px',
-        boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 6px 18px rgba(60,60,40,0.07)', fontFamily: 'inherit', lineHeight: 1.25 }}>
+        boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', fontFamily: 'inherit', lineHeight: 1.25 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#2F7F45', background: '#E3F0E6', padding: '4px 9px', borderRadius: 99 }}>{e.meal}</span>
           <span style={{ fontSize: 12.5, fontWeight: 600, color: TEXT_LIGHT }}>{e.time}</span>
           <span style={{ flex: 1 }} />
-          {onFavorite && <button onClick={() => onFavorite(e)} style={boton} aria-label={esFavorita ? 'Ya está en favoritos' : 'Guardar en favoritos'}><Star size={15} style={{ color: esFavorita ? C_CARBS : TEXT_LIGHT, fill: esFavorita ? C_CARBS : 'none' }} /></button>}
+          {onFavorite && <button onClick={() => onFavorite(e)} style={boton} aria-label={esFavorita ? 'Ya está en favoritos' : 'Guardar en favoritos'}><Star size={20} style={{ color: esFavorita ? C_CARBS : TEXT_LIGHT, fill: esFavorita ? C_CARBS : 'none' }} /></button>}
           {!isHistorical && <>
-            <button onClick={() => onEdit(e.id)} style={boton} aria-label="Editar"><Pencil size={15} style={{ color: TEXT_LIGHT }} /></button>
-            <button onClick={() => onDelete(e.id)} style={boton} aria-label="Borrar"><Trash2 size={15} style={{ color: TEXT_LIGHT }} /></button>
+            <button onClick={() => onEdit(e.id)} style={boton} aria-label="Editar"><Pencil size={20} style={{ color: TEXT_MUTED }} /></button>
+            <button onClick={() => onDelete(e.id)} style={boton} aria-label="Borrar"><Trash2 size={20} style={{ color: TEXT_MUTED }} /></button>
           </>}
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, rowGap: 2, marginTop: 8 }}>
@@ -8898,7 +8903,7 @@ function TextoChatV2({ texto }) {
     const vineta = l.match(/^\s*(?:[-•*·]|\d+[.)])\s+(.*)$/);
     if (vineta) return (
       <div key={i} style={{ display: 'flex', gap: 9, alignItems: 'baseline', margin: '3px 0' }}>
-        <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 9, background: '#F2C94C', flex: 'none', transform: 'translateY(-2px)' }} />
+        <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 12, background: '#F2C94C', flex: 'none', transform: 'translateY(-2px)' }} />
         <span>{negritas(vineta[1], i)}</span>
       </div>
     );
@@ -8946,7 +8951,7 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
                     <span className="block text-[13.5px] font-bold truncate" style={{ color: TEXT, letterSpacing: '-0.01em' }}>{r.name}</span>
                     <span className="block text-[12px] mt-0.5" style={{ color: TEXT_LIGHT }}>{r.slot} · {r.time}</span>
                     <span className="block text-[12px] mt-1 num" style={{ color: TEXT_MUTED }}>
-                      {r.kcal} kcal · <span style={{ color: C_PROTEIN }}>P{r.p}</span> <span style={{ color: C_CARBS_TEXTO }}>C{r.c}</span> <span style={{ color: C_FAT }}>G{r.g}</span>
+                      {r.kcal} kcal · <span style={{ color: C_PROTEIN_TEXTO }}>P{r.p}</span> <span style={{ color: C_CARBS_TEXTO }}>C{r.c}</span> <span style={{ color: C_FAT_TEXTO }}>G{r.g}</span>
                     </span>
                   </span>
                   {modo === 'comer' ? <span className="text-[12px] font-bold px-2.5 py-1.5 rounded-full flex-shrink-0" style={{ background: '#1F1F1F', color: '#FFF' }}>Registrar</span>
@@ -9015,7 +9020,7 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
                       <span className="block text-[13.5px] font-bold truncate" style={{ color: TEXT, letterSpacing: '-0.01em' }}>{r.name}</span>
                       <span className="block text-[12px] mt-0.5" style={{ color: TEXT_LIGHT }}>{r.slot} · {r.time}</span>
                       <span className="block text-[12px] mt-1 num" style={{ color: TEXT_MUTED }}>
-                        {r.kcal} kcal · <span style={{ color: C_PROTEIN }}>P{r.p}</span> <span style={{ color: C_CARBS_TEXTO }}>C{r.c}</span> <span style={{ color: C_FAT }}>G{r.g}</span>
+                        {r.kcal} kcal · <span style={{ color: C_PROTEIN_TEXTO }}>P{r.p}</span> <span style={{ color: C_CARBS_TEXTO }}>C{r.c}</span> <span style={{ color: C_FAT_TEXTO }}>G{r.g}</span>
                       </span>
                       <span className="block text-[12px] mt-1 truncate" style={{ color: TEXT_LIGHT }}>
                         Lleva: {r.ing.join(', ')}{r.nIng > r.ing.length ? '…' : ''}
@@ -9205,9 +9210,9 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
           </div>
           <div className="flex gap-3 text-xs num mb-2">
             <span style={{ color: ACCENT, fontWeight: 600 }}>{Math.round(d.kcal || 0)} kcal</span>
-            <span style={{ color: C_PROTEIN }}>P {Math.round(d.p || 0)}g</span>
+            <span style={{ color: C_PROTEIN_TEXTO }}>P {Math.round(d.p || 0)}g</span>
             <span style={{ color: C_CARBS_TEXTO }}>C {Math.round(d.c || 0)}g</span>
-            <span style={{ color: C_FAT }}>G {Math.round(d.g || 0)}g</span>
+            <span style={{ color: C_FAT_TEXTO }}>G {Math.round(d.g || 0)}g</span>
           </div>
           <div className="text-[12px]" style={{ color: TEXT_LIGHT, lineHeight: 1.5 }}>
             {d.removedFromDay ? 'La saqué de tu contador del día — tus totales ya no la incluyen. ' : ''}
@@ -9266,9 +9271,9 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
           <div className="text-xs num mb-2" style={{ color: TEXT_LIGHT }}>{d.amount}</div>
           <div className="flex gap-3 text-xs num">
             <span style={{ color: ACCENT, fontWeight: 600 }}>{fmt0(d.kcal)} kcal</span>
-            <span style={{ color: C_PROTEIN }}>P {fmt1(d.p)}g</span>
-            <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(d.c)}g</span>
-            <span style={{ color: C_FAT }}>G {fmt1(d.g)}g</span>
+            <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(d.p)} g</span>
+            <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(d.c)} g</span>
+            <span style={{ color: C_FAT_TEXTO }}>G {fmt1(d.g)} g</span>
           </div>
           <div className="mt-2 text-[12px] italic" style={{ color: TEXT_LIGHT }}>
             Consulta informativa — no se registra.
@@ -9326,9 +9331,9 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
                   </ul>
                   <div className="flex gap-3 text-[12px] num mb-2">
                     <span style={{ color: ACCENT, fontWeight: 600 }}>{fmt0(totalK)} kcal</span>
-                    <span style={{ color: C_PROTEIN }}>P {fmt1(totalP)}</span>
+                    <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(totalP)}</span>
                     <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(totalC)}</span>
-                    <span style={{ color: C_FAT }}>G {fmt1(totalG)}</span>
+                    <span style={{ color: C_FAT_TEXTO }}>G {fmt1(totalG)}</span>
                   </div>
                   {a.change_note && (
                     <div className="text-[12px] italic mb-2" style={{ color: TEXT_MUTED }}>{a.change_note}</div>
@@ -9349,9 +9354,9 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
               <div className="text-[12px] font-semibold mb-1" style={{ color: TEXT_MUTED }}>Quedarías hoy en</div>
               <div className="flex gap-3 text-[12px] num">
                 <span style={{ color: ACCENT, fontWeight: 600 }}>{fmt0(after.kcal)} kcal</span>
-                <span style={{ color: C_PROTEIN }}>P {fmt1(after.p)}</span>
+                <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(after.p)}</span>
                 <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(after.c)}</span>
-                <span style={{ color: C_FAT }}>G {fmt1(after.g)}</span>
+                <span style={{ color: C_FAT_TEXTO }}>G {fmt1(after.g)}</span>
               </div>
             </div>
           )}
@@ -9441,9 +9446,9 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
                   </ul>
                   <div className="flex gap-3 text-[12px] num mb-2">
                     <span style={{ color: ACCENT, fontWeight: 600 }}>{fmt0(totalK)} kcal</span>
-                    <span style={{ color: C_PROTEIN }}>P {fmt1(totalP)}</span>
+                    <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(totalP)}</span>
                     <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(totalC)}</span>
-                    <span style={{ color: C_FAT }}>G {fmt1(totalG)}</span>
+                    <span style={{ color: C_FAT_TEXTO }}>G {fmt1(totalG)}</span>
                   </div>
                   {a.change_note && (
                     <div className="text-[12px] italic mb-2" style={{ color: TEXT_MUTED }}>{a.change_note}</div>
@@ -9464,9 +9469,9 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
               <div className="text-[12px] font-semibold mb-1" style={{ color: TEXT_MUTED }}>Suma ajustada</div>
               <div className="flex gap-3 text-[12px] num">
                 <span style={{ color: ACCENT, fontWeight: 600 }}>{fmt0(after.kcal)} kcal</span>
-                <span style={{ color: C_PROTEIN }}>P {fmt1(after.p)}</span>
+                <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(after.p)}</span>
                 <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(after.c)}</span>
-                <span style={{ color: C_FAT }}>G {fmt1(after.g)}</span>
+                <span style={{ color: C_FAT_TEXTO }}>G {fmt1(after.g)}</span>
               </div>
               {(() => {
                 const tgt = d.target && d.target.kcal ? d.target : goal;
@@ -9526,16 +9531,16 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
             </div>
             <div className="flex gap-1">
               {(() => { const isFav = favoriteSignatures && favSignature && favoriteSignatures.has(favSignature(e)); return (
-              <button onClick={() => onFavorite(e)} className="p-1 rounded-full hover:bg-black/5 transition" title={isFav ? 'Ya está en favoritos' : 'Guardar en favoritos'}>
+              <button onClick={() => onFavorite(e)} className="w-11 h-11 -my-2 grid place-items-center rounded-full hover:bg-black/5 transition" title={isFav ? 'Ya está en favoritos' : 'Guardar en favoritos'}>
                 <Star size={12} style={{ color: isFav ? C_CARBS : TEXT_LIGHT, fill: isFav ? C_CARBS : 'none' }} />
               </button>
               ); })()}
               {!isHistorical && (
                 <>
-                  <button onClick={() => onEdit(e.id)} className="p-1 rounded-full hover:bg-black/5 transition">
+                  <button onClick={() => onEdit(e.id)} className="w-11 h-11 -my-2 grid place-items-center rounded-full hover:bg-black/5 transition">
                     <Pencil size={12} style={{ color: TEXT_LIGHT }} />
                   </button>
-                  <button onClick={() => onDelete(e.id)} className="p-1 rounded-full hover:bg-black/5 transition">
+                  <button onClick={() => onDelete(e.id)} className="w-11 h-11 -my-2 grid place-items-center rounded-full hover:bg-black/5 transition">
                     <Trash2 size={12} style={{ color: TEXT_LIGHT }} />
                   </button>
                 </>
@@ -9569,9 +9574,9 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
                     total no deja ver QUÉ aporta cada cosa — con esto el
                     cliente aprende y sabe qué ajustar. */}
                 <div className="flex gap-2.5 text-[12px] num mt-0.5">
-                  <span style={{ color: C_PROTEIN }}>P {fmt1(it.p ?? 0)}g</span>
-                  <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(it.c ?? 0)}g</span>
-                  <span style={{ color: C_FAT }}>G {fmt1(it.g ?? 0)}g</span>
+                  <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(it.p ?? 0)} g</span>
+                  <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(it.c ?? 0)} g</span>
+                  <span style={{ color: C_FAT_TEXTO }}>G {fmt1(it.g ?? 0)} g</span>
                 </div>
               </div>
             ))}
@@ -9582,9 +9587,9 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
               <span className="num font-medium" style={{ color: ACCENT_DARK }}>{Math.round(e.kcal ?? 0)} kcal</span>
             </div>
             <div className="flex gap-3 text-[12px] mt-1 num">
-              <span style={{ color: C_PROTEIN }}>P {Math.round((e.p ?? 0) * 10) / 10}g</span>
-              <span style={{ color: C_CARBS_TEXTO }}>C {Math.round((e.c ?? 0) * 10) / 10}g</span>
-              <span style={{ color: C_FAT }}>G {Math.round((e.g ?? 0) * 10) / 10}g</span>
+              <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(e.p)} g</span>
+              <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(e.c)} g</span>
+              <span style={{ color: C_FAT_TEXTO }}>G {fmt1(e.g)} g</span>
             </div>
           </div>
           {!isHistorical && (
@@ -9661,9 +9666,9 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
                     {opt.subtotal && (
                       <div className="text-[12px] pt-1.5 mt-1.5 border-t flex gap-3 num" style={{ borderColor: BORDER_SOFT, color: TEXT_MUTED }}>
                         <span>≈ {Math.round(opt.subtotal.kcal || 0)} kcal</span>
-                        <span style={{ color: C_PROTEIN }}>P {Math.round((opt.subtotal.p || 0) * 10) / 10}g</span>
-                        <span style={{ color: C_CARBS_TEXTO }}>C {Math.round((opt.subtotal.c || 0) * 10) / 10}g</span>
-                        <span style={{ color: C_FAT }}>G {Math.round((opt.subtotal.g || 0) * 10) / 10}g</span>
+                        <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(opt.subtotal.p)} g</span>
+                        <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(opt.subtotal.c)} g</span>
+                        <span style={{ color: C_FAT_TEXTO }}>G {fmt1(opt.subtotal.g)} g</span>
                       </div>
                     )}
                   </div>
@@ -9729,9 +9734,9 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
                     {opt.subtotal && (
                       <div className="text-[12px] pt-1.5 mt-1.5 border-t flex gap-3 num" style={{ borderColor: BORDER_SOFT, color: TEXT_MUTED }}>
                         <span>≈ {Math.round(opt.subtotal.kcal || 0)} kcal</span>
-                        <span style={{ color: C_PROTEIN }}>P {Math.round((opt.subtotal.p || 0) * 10) / 10}g</span>
-                        <span style={{ color: C_CARBS_TEXTO }}>C {Math.round((opt.subtotal.c || 0) * 10) / 10}g</span>
-                        <span style={{ color: C_FAT }}>G {Math.round((opt.subtotal.g || 0) * 10) / 10}g</span>
+                        <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(opt.subtotal.p)} g</span>
+                        <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(opt.subtotal.c)} g</span>
+                        <span style={{ color: C_FAT_TEXTO }}>G {fmt1(opt.subtotal.g)} g</span>
                       </div>
                     )}
                   </div>
@@ -9769,14 +9774,14 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
             </div>
             <div className="flex gap-1">
               {(() => { const isFav = favoriteSignatures && favSignature && favoriteSignatures.has(favSignature(e)); return (
-              <button onClick={() => onFavorite(e)} className="p-1 rounded-full hover:bg-black/5 transition" title={isFav ? 'Ya está en favoritos' : 'Guardar en favoritos'}>
+              <button onClick={() => onFavorite(e)} className="w-11 h-11 -my-2 grid place-items-center rounded-full hover:bg-black/5 transition" title={isFav ? 'Ya está en favoritos' : 'Guardar en favoritos'}>
                 <Star size={12} style={{ color: isFav ? C_CARBS : TEXT_LIGHT, fill: isFav ? C_CARBS : 'none' }} />
               </button>
               ); })()}
-              <button onClick={() => onEdit(e.id)} className="p-1 rounded-full hover:bg-black/5 transition">
+              <button onClick={() => onEdit(e.id)} className="w-11 h-11 -my-2 grid place-items-center rounded-full hover:bg-black/5 transition">
                 <Pencil size={12} style={{ color: TEXT_LIGHT }} />
               </button>
-              <button onClick={() => onDelete(e.id)} className="p-1 rounded-full hover:bg-black/5 transition">
+              <button onClick={() => onDelete(e.id)} className="w-11 h-11 -my-2 grid place-items-center rounded-full hover:bg-black/5 transition">
                 <Trash2 size={12} style={{ color: TEXT_LIGHT }} />
               </button>
             </div>
@@ -9834,9 +9839,9 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
               <span className="num font-medium" style={{ color: ACCENT_DARK }}>{Math.round(e.kcal ?? 0)} kcal</span>
             </div>
             <div className="flex gap-3 text-[12px] mt-1 num">
-              <span style={{ color: C_PROTEIN }}>P {Math.round((e.p ?? 0) * 10) / 10}g</span>
-              <span style={{ color: C_CARBS_TEXTO }}>C {Math.round((e.c ?? 0) * 10) / 10}g</span>
-              <span style={{ color: C_FAT }}>G {Math.round((e.g ?? 0) * 10) / 10}g</span>
+              <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(e.p)} g</span>
+              <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(e.c)} g</span>
+              <span style={{ color: C_FAT_TEXTO }}>G {fmt1(e.g)} g</span>
             </div>
           </div>
 
@@ -9930,9 +9935,9 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
                   </div>
                   <div className="flex gap-3 text-[12px] num">
                     <span style={{ color: ACCENT_DARK, fontWeight: 600 }}>{Math.round(e.kcal ?? 0)} kcal</span>
-                    <span style={{ color: C_PROTEIN }}>P {Math.round((e.p ?? 0) * 10) / 10}g</span>
-                    <span style={{ color: C_CARBS_TEXTO }}>C {Math.round((e.c ?? 0) * 10) / 10}g</span>
-                    <span style={{ color: C_FAT }}>G {Math.round((e.g ?? 0) * 10) / 10}g</span>
+                    <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(e.p)} g</span>
+                    <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(e.c)} g</span>
+                    <span style={{ color: C_FAT_TEXTO }}>G {fmt1(e.g)} g</span>
                   </div>
                 </div>
               ))}
@@ -9987,7 +9992,7 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
     <div className="flex justify-start fade-up" data-rol="assistant">
       <div data-texto-chat className="max-w-[86%] px-4 py-3 rounded-[22px] rounded-bl-lg" style={{
         background: '#FFFFFF', color: TEXT, fontSize: 15, lineHeight: 1.5,
-        boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 8px 22px -12px rgba(0,0,0,0.16)',
+        boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
       }}>
         <TextoChatV2 texto={message.content} />
       </div>
@@ -10104,7 +10109,7 @@ function ModalShell({ children, onClose, maxWidth = 'max-w-md', fondo = null }) 
       }} onClick={handleClose}>
         <div className={`w-full ${maxWidth} overflow-y-auto p-6 rounded-3xl fade-up`} style={{
           background: fondo || SURFACE, border: v2 ? 'none' : `1px solid ${BORDER}`, fontFamily: FONT_UI,
-          ...(v2 ? { borderRadius: 28, boxShadow: '0 16px 44px rgba(0,0,0,0.18)' } : {}),
+          ...(v2 ? { borderRadius: 28, boxShadow: '0 16px 44px rgba(31,31,31,0.20)' } : {}),
           maxHeight: kbLift ? `calc(100vh - ${kbLift + 24}px)` : '85vh',
         }} onClick={e => e.stopPropagation()}>
           {children}
@@ -10179,16 +10184,16 @@ function WeeklyModal({ history, goals, onClose }) {
             return (
               <div key={date}>
                 <div className="flex justify-between text-xs mb-1.5">
-                  <span className="capitalize font-medium" style={{ color: TEXT }}>{formatDateShort(date)}</span>
+                  <span className="font-medium" style={{ color: TEXT }}>{capFirst(formatDateShort(date))}</span>
                   <span className="num" style={{ color: TEXT_MUTED }}>{t.kcal} kcal</span>
                 </div>
                 <div className="h-1.5 rounded-full overflow-hidden" style={{ background: BORDER_SOFT }}>
                   <div className="h-full rounded-full" style={{ width: `${pct}%`, background: ACCENT }} />
                 </div>
                 <div className="flex gap-3 mt-1 text-[12px] num">
-                  <span style={{ color: C_PROTEIN }}>P {t.p}g</span>
+                  <span style={{ color: C_PROTEIN_TEXTO }}>P {t.p}g</span>
                   <span style={{ color: C_CARBS_TEXTO }}>C {t.c}g</span>
-                  <span style={{ color: C_FAT }}>G {t.g}g</span>
+                  <span style={{ color: C_FAT_TEXTO }}>G {t.g}g</span>
                 </div>
               </div>
             );
@@ -10253,8 +10258,8 @@ function RemindersModal({ onClose, onActivate, coachReminders = [], onToggleRemi
       {/* La última semana del ciclo: la ventana sale una vez; después queda
           aquí, como aviso de contexto (no es algo que marcar). */}
       {ciclo && (
-        <div data-recordatorio-ciclo className="mb-4" style={{ display: 'flex', alignItems: 'center', gap: 12, background: crema, borderRadius: 18, padding: '13px 14px' }}>
-          <span style={{ width: 38, height: 38, borderRadius: 11, background: TEXT, color: '#F2C94C', display: 'grid', placeItems: 'center', flex: 'none', fontSize: 13.5, fontWeight: 800 }}>S{ciclo.num}</span>
+        <div data-recordatorio-ciclo className="mb-4" style={{ display: 'flex', alignItems: 'center', gap: 12, background: crema, borderRadius: 20, padding: '13px 14px' }}>
+          <span style={{ width: 38, height: 38, borderRadius: 12, background: TEXT, color: '#F2C94C', display: 'grid', placeItems: 'center', flex: 'none', fontSize: 13.5, fontWeight: 800 }}>S{ciclo.num}</span>
           <span style={{ minWidth: 0 }}>
             <span style={{ display: 'block', fontSize: 15, fontWeight: 750, color: TEXT }}>Última semana del ciclo</span>
             <span style={{ display: 'block', fontSize: 13, color: TEXT_MUTED, lineHeight: 1.4, marginTop: 1 }}>
@@ -10273,7 +10278,7 @@ function RemindersModal({ onClose, onActivate, coachReminders = [], onToggleRemi
       </div>
       {coachReminders.length === 0 ? (
         v2 ? (
-          <div data-sin-recordatorios className="mb-4" style={{ display: 'flex', alignItems: 'center', gap: 12, background: crema, borderRadius: 18, padding: '14px 16px' }}>
+          <div data-sin-recordatorios className="mb-4" style={{ display: 'flex', alignItems: 'center', gap: 12, background: crema, borderRadius: 20, padding: '14px 16px' }}>
             <span style={{ width: 38, height: 38, borderRadius: 99, background: SECCION.dash.tint, display: 'grid', placeItems: 'center', flex: 'none' }}>
               <BellV2 size={19} color={SECCION.dash.ink} />
             </span>
@@ -10289,7 +10294,7 @@ function RemindersModal({ onClose, onActivate, coachReminders = [], onToggleRemi
           {coachReminders.slice().sort((a, b) => (a.done_at ? 1 : 0) - (b.done_at ? 1 : 0)).map(r => (
             <button key={r.id} onClick={() => onToggleReminder && onToggleReminder(r.id)}
               className="w-full flex items-start gap-2.5 p-3 rounded-xl text-left active:scale-[0.98] transition"
-              style={{ background: r.done_at ? crema : pendienteBg, ...(v2 ? { borderRadius: 16, padding: '13px 14px' } : {}) }}>
+              style={{ background: r.done_at ? crema : pendienteBg, ...(v2 ? { borderRadius: 20, padding: '13px 14px' } : {}) }}>
               <span className="flex-shrink-0 w-[18px] h-[18px] rounded-md flex items-center justify-center mt-0.5"
                 style={{ background: r.done_at ? hecho : '#FFF', border: r.done_at ? 'none' : `1.5px solid ${v2 ? SECCION.dash.base : '#D9C58A'}` }}>
                 {r.done_at ? <Check size={12} strokeWidth={3} style={{ color: '#FFF' }} /> : null}
@@ -11088,7 +11093,7 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
       );
     }
     return (
-      <div className="mb-4" style={{ background: SURFACE, border: `1px solid ${BORDER_SOFT}`, borderRadius: '14px', padding: '12px 12px 10px', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+      <div className="mb-4" style={{ background: SURFACE, border: `1px solid ${BORDER_SOFT}`, borderRadius: '14px', padding: '12px 12px 10px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
         <div className="flex justify-between items-end mb-2">
           <div>
             {/* El título va en tinta. Ponerlo del color de la barra hacía que
@@ -11134,7 +11139,7 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
     if (!items || items.length === 0) return null;
     const max = Math.max(1, ...items.map(valor));
     return (
-      <div className="mb-3" style={{ background: SURFACE, border: `1px solid ${BORDER_SOFT}`, borderRadius: '14px', padding: '12px', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+      <div className="mb-3" style={{ background: SURFACE, border: `1px solid ${BORDER_SOFT}`, borderRadius: '14px', padding: '12px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
         <div className="text-[12.5px] font-bold" style={{ color: TEXT }}>{titulo}</div>
         <div className="text-[12px] mb-2 mt-0.5" style={{ color: TEXT_LIGHT }}>{nota}</div>
         {items.map((f, i) => (
@@ -11186,7 +11191,7 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
     const promKcal = registrados ? Math.round(conDatos.reduce((a, c) => a + (c.data.kcal || 0), 0) / registrados) : 0;
     const enMeta = conDatos.filter(c => estadoDelDia(c)?.clave === 'meta').length;
     const flecha = { width: 38, height: 38, borderRadius: 999, border: 'none', background: '#FFFFFF', color: TEXT, cursor: 'pointer',
-      display: 'grid', placeItems: 'center', boxShadow: '0 1px 2px rgba(40,40,30,0.06), 0 4px 12px rgba(40,40,30,0.06)' };
+      display: 'grid', placeItems: 'center', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' };
     const chip = (clave) => clave === 'meta'
       ? { background: '#E3F0E6', color: SECCION.comida.ink, border: '1.5px solid #E3F0E6' }
       : clave === 'encima'
@@ -11216,9 +11221,9 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginBottom: 12 }}>
           {[[`${registrados}`, `/${g.dias}`, 'días registrados'], [promKcal ? promKcal.toLocaleString('es-CO') : '—', '', 'kcal promedio'], [`${enMeta}`, '', 'días en meta']].map(([n, extra, t]) => (
-            <div key={t} style={{ background: '#FFFFFF', borderRadius: 14, padding: '9px 8px', textAlign: 'center', boxShadow: SOMBRA_TARJETA_V2 }}>
+            <div key={t} style={{ background: '#FFFFFF', borderRadius: 12, padding: '9px 8px', textAlign: 'center', boxShadow: SOMBRA_TARJETA_V2 }}>
               <div style={{ fontSize: 19, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', lineHeight: 1.1 }}>{n}<span style={{ fontSize: 12, color: TEXT_LIGHT, fontWeight: 600 }}>{extra}</span></div>
-              <div style={{ fontSize: 12, color: TEXT_MUTED, marginTop: 2 }}>{t}</div>
+              <div data-letra-fija style={{ fontSize: 13, color: TEXT_MUTED, marginTop: 2, letterSpacing: '-0.01em' }}>{t}</div>
             </div>
           ))}
         </div>
@@ -11239,15 +11244,15 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
               <button key={i} data-dia-comida={clave || (c.data ? 'sin_meta' : 'sin_registro')} disabled={futuro} onClick={() => irAlDia(c.date)}
                 title={`${c.date}${clave ? ` · ${Math.round(c.data.kcal || 0)} kcal (${est.pct}% de tu meta) · ${ESTADOS[clave].label}` : ' · sin registro'}`}
                 style={{
-                  minHeight: 58, borderRadius: 11, padding: '4px 3px', cursor: futuro ? 'default' : 'pointer', fontFamily: 'inherit',
+                  minHeight: 58, borderRadius: 12, padding: '4px 3px', cursor: futuro ? 'default' : 'pointer', fontFamily: 'inherit',
                   display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 4, minWidth: 0,
                   background: esHoy ? '#F2F8F3' : '#FFFFFF', opacity: futuro ? 0.45 : 1,
                   border: esHoy ? `1.5px solid ${VERDE_V2}` : '1px solid rgba(31,31,31,0.07)',
                 }}>
                 <span style={{ fontSize: 13, fontWeight: 800, color: esHoy ? SECCION.comida.ink : TEXT_MUTED, textAlign: 'left', padding: '0 2px' }}>{c.dia}</span>
                 {c.data && (
-                  <span style={{ ...chip(clave), borderRadius: 6, fontSize: 12, fontWeight: 750, padding: '2px 0', textAlign: 'center', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>
-                    {Math.round((c.data.kcal || 0) / 100) / 10}k{clave ? flechita[clave] : ''}
+                  <span data-letra-fija style={{ ...chip(clave), position: 'relative', borderRadius: 7, fontSize: 13, fontWeight: 750, padding: '2px 0', textAlign: 'center', letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                    {fmt1((c.data.kcal || 0) / 1000)}k{clave && flechita[clave] ? <span aria-hidden="true" style={{ position: 'absolute', top: -13, right: 1, fontSize: 13, fontWeight: 800, lineHeight: 1 }}>{flechita[clave]}</span> : null}
                   </span>
                 )}
               </button>
@@ -11276,7 +11281,7 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
     const promKcal = registrados ? Math.round(conDatos.reduce((a, c) => a + (c.data.kcal || 0), 0) / registrados) : 0;
     const enMeta = conDatos.filter(c => estadoDelDia(c)?.clave === 'meta').length;
     return (
-      <div className="mb-4" style={{ background: SURFACE, border: `1px solid ${BORDER_SOFT}`, borderRadius: '14px', padding: '12px', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+      <div className="mb-4" style={{ background: SURFACE, border: `1px solid ${BORDER_SOFT}`, borderRadius: '14px', padding: '12px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
         {/* Se cambia de mes con las flechas, no apilando calendarios. Antes se
             pintaban DOS meses uno debajo del otro para que los primeros días
             de un mes nuevo no dejaran la pantalla vacía; el precio era el
@@ -11599,7 +11604,7 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
                   veas, porque es la palanca más concreta que puedes mover tú
                   solo. NO cuenta el azúcar de la fruta entera ni del lácteo. */}
               {alimentosSemana.azucarDia != null && (
-                <div className="mb-3" style={{ background: SURFACE, border: `1px solid ${BORDER_SOFT}`, borderRadius: '14px', padding: '12px', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                <div className="mb-3" style={{ background: SURFACE, border: `1px solid ${BORDER_SOFT}`, borderRadius: '14px', padding: '12px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
                   <div className="flex justify-between items-end">
                     <div>
                       <div className="text-[12.5px] font-bold" style={{ color: TEXT }}>Azúcar añadida</div>
@@ -11727,7 +11732,7 @@ function VistaDia({ fecha, setFecha, hoy, historia, detalle, goals, onBorrarComi
   if (v2) {
     const sombra = '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.06)';
     const flecha = { width: 38, height: 38, borderRadius: 99, border: 0, background: '#FFFFFF', boxShadow: sombra, display: 'grid', placeItems: 'center', cursor: 'pointer' };
-    const r1 = (x) => Math.round((x ?? 0) * 10) / 10;
+    const r1 = (x) => fmt1(x ?? 0);
     const MACRO = [
       { k: 'kcal', t: 'Calorías', u: '', color: '#46965A' },
       { k: 'p', t: 'Proteína', u: 'g', color: C_PROTEIN },
@@ -11745,7 +11750,7 @@ function VistaDia({ fecha, setFecha, hoy, historia, detalle, goals, onBorrarComi
           <button onClick={() => mover(1)} disabled={esHoy} aria-label="Día siguiente" style={{ ...flecha, opacity: esHoy ? 0.35 : 1 }}><ChevronRight size={18} style={{ color: TEXT }} /></button>
         </div>
         {!datos ? (
-          <div style={{ background: '#FFFFFF', borderRadius: 22, boxShadow: sombra, padding: '26px 18px', textAlign: 'center' }}>
+          <div style={{ background: '#FFFFFF', borderRadius: 20, boxShadow: sombra, padding: '26px 18px', textAlign: 'center' }}>
             <div style={{ fontSize: 17, fontWeight: 800, color: TEXT }}>Sin registro este día</div>
             <div style={{ fontSize: 14, color: TEXT_MUTED, marginTop: 4 }}>Si comiste algo, puedes agregarlo ahora.</div>
             {typeof onAgregar === 'function' && (
@@ -11758,7 +11763,7 @@ function VistaDia({ fecha, setFecha, hoy, historia, detalle, goals, onBorrarComi
               {MACRO.map(m => {
                 const v = Math.round(datos[m.k] || 0), g = Math.round(goals?.[m.k] || 0);
                 return (
-                  <div key={m.k} data-dato-dia style={{ background: '#FFFFFF', borderRadius: 16, boxShadow: sombra, padding: '10px 10px 9px' }}>
+                  <div key={m.k} data-dato-dia style={{ background: '#FFFFFF', borderRadius: 20, boxShadow: sombra, padding: '10px 10px 9px' }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color: TEXT_MUTED }}>{m.t}</div>
                     <div className="num" style={{ fontSize: 18, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', marginTop: 2 }}>{v.toLocaleString('es-CO')}<span style={{ fontSize: 12, fontWeight: 700, color: TEXT_LIGHT }}>{m.u}</span></div>
                     {g > 0 && <div className="num" style={{ fontSize: 12, color: TEXT_LIGHT }}>de {g.toLocaleString('es-CO')}{m.u}</div>}
@@ -11778,20 +11783,20 @@ function VistaDia({ fecha, setFecha, hoy, historia, detalle, goals, onBorrarComi
             {comidas.length > 0 ? (
               <div style={{ display: 'grid', gap: 8 }}>
                 {comidas.map((e, i) => (
-                  <div key={e.id ?? i} data-comida-dia style={{ background: '#FFFFFF', borderRadius: 18, boxShadow: sombra, padding: '11px 13px 10px', lineHeight: 1.25 }}>
+                  <div key={e.id ?? i} data-comida-dia style={{ background: '#FFFFFF', borderRadius: 20, boxShadow: sombra, padding: '11px 13px 10px', lineHeight: 1.25 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#2F7F45', background: '#E3F0E6', padding: '4px 9px', borderRadius: 99 }}>{e.meal}</span>
                       {e.time && <span style={{ fontSize: 12.5, fontWeight: 600, color: TEXT_LIGHT }}>{e.time}</span>}
                       <span style={{ flex: 1 }} />
                       <span className="num" style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>{Math.round(e.kcal ?? 0)} <span style={{ fontSize: 12, color: TEXT_MUTED }}>kcal</span></span>
                       {typeof onEditar === 'function' && e.id != null && (
-                        <button onClick={() => onEditar(fecha, e.id)} aria-label={`Editar ${e.meal}`} style={{ border: 0, background: 'none', padding: 5, cursor: 'pointer', display: 'grid' }}><Pencil size={15} style={{ color: TEXT_LIGHT }} /></button>
+                        <button onClick={() => onEditar(fecha, e.id)} aria-label={`Editar ${e.meal}`} style={{ border: 0, background: 'none', width: 44, height: 44, margin: '-10px -6px -10px 0', padding: 0, placeItems: 'center', cursor: 'pointer', display: 'grid' }}><Pencil size={20} style={{ color: TEXT_LIGHT }} /></button>
                       )}
                       {typeof onBorrarComida === 'function' && e.id != null && (
                         armado === e.id ? (
                           <button onClick={() => { setArmado(null); onBorrarComida(fecha, e.id); }} style={{ border: 0, background: DANGER, color: '#fff', borderRadius: 99, padding: '4px 10px', fontFamily: 'inherit', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>¿Borrar?</button>
                         ) : (
-                          <button onClick={() => armar(e.id)} aria-label={`Borrar ${e.meal}`} style={{ border: 0, background: 'none', padding: 5, cursor: 'pointer', display: 'grid' }}><Trash2 size={15} style={{ color: TEXT_LIGHT }} /></button>
+                          <button onClick={() => armar(e.id)} aria-label={`Borrar ${e.meal}`} style={{ border: 0, background: 'none', width: 44, height: 44, margin: '-10px -6px -10px 0', padding: 0, placeItems: 'center', cursor: 'pointer', display: 'grid' }}><Trash2 size={20} style={{ color: TEXT_LIGHT }} /></button>
                         )
                       )}
                     </div>
@@ -11804,25 +11809,26 @@ function VistaDia({ fecha, setFecha, hoy, historia, detalle, goals, onBorrarComi
                       ))}
                     </div>
                     <div className="num" style={{ display: 'flex', gap: 10, fontSize: 12, fontWeight: 700, marginTop: 6 }}>
-                      <span style={{ color: C_PROTEIN }}>P {r1(e.p)}g</span><span style={{ color: C_CARBS_TEXTO }}>C {r1(e.c)}g</span><span style={{ color: C_FAT }}>G {r1(e.g)}g</span>
+                      <span style={{ color: C_PROTEIN_TEXTO }}>P {r1(e.p)} g</span><span style={{ color: C_CARBS_TEXTO }}>C {r1(e.c)} g</span><span style={{ color: C_FAT_TEXTO }}>G {r1(e.g)} g</span>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div style={{ background: '#FFFFFF', borderRadius: 18, boxShadow: sombra, padding: '13px 14px', fontSize: 14, color: TEXT_MUTED }}>
+              <div style={{ background: '#FFFFFF', borderRadius: 20, boxShadow: sombra, padding: '13px 14px', fontSize: 14, color: TEXT_MUTED }}>
                 Ese día quedaron los totales, pero no el detalle de cada comida.
               </div>
             )}
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 16 }}>
+            <div style={{ marginTop: 16 }}>
               {typeof onAgregar === 'function' && (
-                <button onClick={() => onAgregar(fecha)} style={{ height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: '#FFFFFF', boxShadow: sombra, color: TEXT, fontFamily: 'inherit', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>+ Agregar comida</button>
+                <button onClick={() => onAgregar(fecha)} style={{ width: '100%', height: 48, borderRadius: 999, border: 0, background: '#1F1F1F', color: '#FFFFFF', fontFamily: 'inherit', fontSize: 16, fontWeight: 700, cursor: 'pointer' }}>+ Agregar comida</button>
               )}
+              {/* Lejos y sin peso: antes estaba pegado a «Agregar comida». */}
               {typeof onBorrarDia === 'function' && (
                 armado === 'dia' ? (
-                  <button onClick={() => { setArmado(null); onBorrarDia(fecha); }} style={{ height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: DANGER, color: '#fff', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700, cursor: 'pointer' }}>¿Seguro? Toca otra vez para borrar el día</button>
+                  <button onClick={() => { setArmado(null); onBorrarDia(fecha); }} style={{ display: 'block', margin: '36px auto 0', height: 44, padding: '0 18px', borderRadius: 999, border: 0, background: DANGER, color: '#fff', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700, cursor: 'pointer' }}>¿Seguro? Toca otra vez para borrar el día</button>
                 ) : (
-                  <button onClick={() => armar('dia')} style={{ height: 40, padding: '0 16px', borderRadius: 999, border: 0, background: `${DANGER}14`, color: DANGER, fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}><Trash2 size={14} /> Borrar todo el día</button>
+                  <button onClick={() => armar('dia')} style={{ margin: '36px auto 0', height: 44, padding: '0 18px', borderRadius: 999, border: 0, background: 'none', color: '#A33A2B', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><Trash2 size={16} /> Borrar todo el día</button>
                 )
               )}
             </div>
@@ -11921,9 +11927,9 @@ function VistaDia({ fecha, setFecha, hoy, historia, detalle, goals, onBorrarComi
                   </div>
                   <div className="text-[12px] num mt-1.5 pt-1.5 border-t flex gap-3" style={{ borderColor: BORDER_SOFT }}>
                     <span style={{ color: ACCENT_DARK, fontWeight: 600 }}>{Math.round(e.kcal ?? 0)} kcal</span>
-                    <span style={{ color: C_PROTEIN }}>P{Math.round((e.p ?? 0) * 10) / 10}</span>
-                    <span style={{ color: C_CARBS_TEXTO }}>C{Math.round((e.c ?? 0) * 10) / 10}</span>
-                    <span style={{ color: C_FAT }}>G{Math.round((e.g ?? 0) * 10) / 10}</span>
+                    <span style={{ color: C_PROTEIN_TEXTO }}>P{fmt1(e.p)} g</span>
+                    <span style={{ color: C_CARBS_TEXTO }}>C{fmt1(e.c)} g</span>
+                    <span style={{ color: C_FAT_TEXTO }}>G{fmt1(e.g)} g</span>
                   </div>
                 </div>
               ))}
@@ -12131,7 +12137,7 @@ function IngredientsModal({ ingredients, onSave, onClose }) {
 
       <button onClick={() => onSave(list)}
         className="w-full py-3.5 rounded-2xl text-[15px] font-semibold transition active:scale-[0.98] flex items-center justify-center gap-2"
-        style={{ background: '#1F1F1F', color: '#fff', boxShadow: '0 4px 14px rgba(0,0,0,0.18)' }}>
+        style={{ background: '#1F1F1F', color: '#fff', boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)' }}>
         <CheckCircle2 size={15} /> Guardar lista
       </button>
     </ModalShell>
@@ -12217,9 +12223,9 @@ function PlannerModal({ loading, proposal, ingredients, onRegenerate, onRegister
               {m.subtotal && (
                 <div className="text-[12px] pt-2 border-t flex gap-3 num" style={{ borderColor: BORDER_SOFT, color: TEXT_MUTED }}>
                   <span>{m.subtotal.kcal} kcal</span>
-                  <span style={{ color: C_PROTEIN }}>P {m.subtotal.p}g</span>
+                  <span style={{ color: C_PROTEIN_TEXTO }}>P {m.subtotal.p}g</span>
                   <span style={{ color: C_CARBS_TEXTO }}>C {m.subtotal.c}g</span>
-                  <span style={{ color: C_FAT }}>G {m.subtotal.g}g</span>
+                  <span style={{ color: C_FAT_TEXTO }}>G {m.subtotal.g}g</span>
                 </div>
               )}
             </div>
@@ -12319,7 +12325,7 @@ function WellbeingModal({ name, existing, onSave, onClose }) {
 
       <button onClick={() => onSave(energy, hunger, mood)}
         className="w-full py-3.5 rounded-2xl text-[15px] font-semibold transition active:scale-[0.98] flex items-center justify-center gap-2"
-        style={{ background: '#1F1F1F', color: '#fff', boxShadow: '0 4px 14px rgba(0,0,0,0.18)' }}>
+        style={{ background: '#1F1F1F', color: '#fff', boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)' }}>
         <CheckCircle2 size={15} /> Guardar check-in
       </button>
     </ModalShell>
@@ -12468,101 +12474,50 @@ Validación: 1g P=4 kcal, 1g C=4 kcal, 1g G=9 kcal. Suma macros entre 85-115% de
     onSave(updated);
   };
 
+  // Mismo diseño de las demás ventanas: texto en grafito, campos hundidos de
+  // 48 px, la comida elegida en grafito y un solo botón principal.
+  const campo = { width: '100%', boxSizing: 'border-box', height: 48, borderRadius: RADIO.campo, border: 0, background: '#F1EFE9', padding: '0 14px', fontFamily: 'inherit', fontSize: 17, fontWeight: 600, color: TEXT, outline: 'none' };
+  const macro = (k, v, color) => <span key={k} style={{ color }}>{k} {fmt1(v)} g</span>;
   return (
     <ModalShell onClose={onClose}>
-      <ModalHeader accent={ACCENT} label="Editar" title="Ajustar comida" onClose={onClose} />
+      <div data-ajustar-comida>
+      <ModalHeader accent={TEXT_MUTED} label={capFirst(entry.meal || 'Comida')} title="Ajustar comida" onClose={onClose} />
 
-      <div className="mb-4 p-3 rounded-xl text-xs flex items-start gap-2" style={{ background: ACCENT_LIGHT, color: ACCENT_DARK }}>
-        <Info size={13} style={{ flexShrink: 0, marginTop: 1 }} />
-        <span>
-          {entry.hasMissingQuantity
-            ? <><strong>Ajusta la cantidad de cada alimento.</strong> Las calorías y macros se recalculan automáticamente.</>
-            : <>Cambia la cantidad si necesitas. Los valores se recalculan automáticamente.</>}
-        </span>
-      </div>
-
-      <div className="mb-4">
-        <div className="text-xs font-medium mb-2" style={{ color: TEXT_MUTED }}>Tipo de comida</div>
-        <div className="flex gap-1">
-          {['desayuno', 'almuerzo', 'cena', 'snack'].map(m => (
-            <button key={m} onClick={() => setMeal(m)}
-              className="flex-1 py-2 rounded-full text-[12px] font-medium transition"
-              style={meal === m ? { background: ACCENT, color: '#fff' } : { background: SURFACE_2, color: TEXT_MUTED }}>
-              {m}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="space-y-3 mb-4">
-        {items.map((it, idx) => (
-          <div key={idx} className="p-3 rounded-2xl" style={{
-            background: SURFACE_2,
-            border: it.needs_quantity ? `1.5px solid ${WARN}40` : `1px solid ${BORDER_SOFT}`
-          }}>
-            <div className="flex justify-between items-start mb-2 gap-2">
-              <input value={it.name} onChange={e => updateName(idx, e.target.value)}
-                className="bg-transparent text-sm font-medium outline-none flex-1" style={{ color: TEXT, fontSize: '16px' }} />
-              <button onClick={() => removeItem(idx)} className="p-1 rounded-full hover:bg-black/5">
-                <Trash2 size={12} style={{ color: TEXT_LIGHT }} />
-              </button>
-            </div>
-
-            <div className="mb-3">
-              <label className="text-[12px] font-semibold block mb-1.5" style={{ color: it.needs_quantity ? WARN : TEXT_MUTED }}>
-                {it.needs_quantity ? '⚠ Cantidad — escríbela aquí' : 'Cantidad'}
-              </label>
-              <div className="flex gap-2 items-center">
-                <input
-                  value={it.amount || ''}
-                  onChange={e => updateAmount(idx, e.target.value)}
-                  onBlur={e => {
-                    if (e.target.value !== entry.items[idx]?.amount && e.target.value.trim()) {
-                      recalculateFromAmount(idx, e.target.value);
-                    }
-                  }}
-                  placeholder="Ej: 150g, 2 unidades, 1 taza"
-                  className="bg-white rounded-lg px-3 py-2 text-sm outline-none flex-1"
-                  style={{ color: TEXT, border: `1.5px solid ${it.needs_quantity ? WARN : BORDER_SOFT}`, fontSize: '16px' }}
-                />
-                {recalculating === idx && <Loader2 size={14} className="animate-spin" style={{ color: ACCENT }} />}
-              </div>
-              <div className="text-[12px] mt-1" style={{ color: TEXT_LIGHT }}>
-                Al cambiar la cantidad, las calorías y macros se ajustan automáticamente.
-              </div>
-            </div>
-
-            <div className="grid grid-cols-4 gap-2 pt-2 border-t" style={{ borderColor: BORDER_SOFT }}>
-              <ReadOnlyStat label="kcal" val={it.kcal} color={ACCENT} />
-              <ReadOnlyStat label="P" val={`${it.p}g`} color={C_PROTEIN} />
-              <ReadOnlyStat label="C" val={`${it.c}g`} color={C_CARBS} />
-              <ReadOnlyStat label="G" val={`${it.g}g`} color={C_FAT} />
-            </div>
-          </div>
+      <div role="group" aria-label="Tipo de comida" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 4, background: '#F1EFE9', borderRadius: RADIO.boton, padding: 4, marginBottom: 8 }}>
+        {['desayuno', 'almuerzo', 'cena', 'snack'].map(m => (
+          <button key={m} type="button" data-letra-fija onClick={() => setMeal(m)} aria-pressed={meal === m} style={{ height: 40, borderRadius: RADIO.boton, border: 0, padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 700,
+            background: meal === m ? TEXT : 'transparent', color: meal === m ? '#FFFFFF' : TEXT_MUTED }}>{capFirst(m)}</button>
         ))}
       </div>
 
-      <div className="flex gap-2">
-        <button onClick={onDelete} className="px-4 py-3 rounded-full text-sm font-medium transition flex items-center gap-2"
-          style={{ background: SURFACE_2, color: WARN }}>
-          <Trash2 size={13} /> Eliminar
-        </button>
-        <button onClick={save} disabled={recalculating !== null}
-          className="flex-1 py-3 rounded-full text-sm font-medium transition disabled:opacity-50"
-          style={{ background: ACCENT, color: '#fff' }}>
-          {recalculating !== null ? 'Recalculando…' : 'Guardar cambios'}
-        </button>
+      {items.map((it, idx) => (
+        <div key={idx} data-ajustar-item style={{ padding: '14px 0 12px', borderTop: idx ? '1px solid rgba(31,31,31,0.08)' : 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <input value={it.name} onChange={e => updateName(idx, e.target.value)} aria-label={`Alimento ${idx + 1}`}
+              style={{ flex: 1, minWidth: 0, height: 44, border: 0, background: 'none', padding: 0, outline: 'none', fontFamily: 'inherit', fontSize: 17, fontWeight: 750, color: TEXT }} />
+            <span className="num" style={{ fontSize: 15, fontWeight: 700, color: TEXT_MUTED, whiteSpace: 'nowrap' }}>{Math.round(it.kcal || 0).toLocaleString('es-CO')} kcal</span>
+            <button type="button" onClick={() => removeItem(idx)} aria-label={`Quitar ${it.name}`} style={{ width: 44, height: 44, marginRight: -12, flex: 'none', border: 0, background: 'none', padding: 0, display: 'grid', placeItems: 'center', cursor: 'pointer' }}><Trash2 size={20} style={{ color: TEXT_MUTED }} /></button>
+          </div>
+          <div style={{ position: 'relative' }}>
+            <input value={it.amount || ''} onChange={e => updateAmount(idx, e.target.value)} aria-label={`Cantidad de ${it.name}`}
+              onBlur={e => { if (e.target.value !== entry.items[idx]?.amount && e.target.value.trim()) recalculateFromAmount(idx, e.target.value); }}
+              placeholder="Cantidad: 150 g, 2 unidades, 1 taza" className="ajustar-campo"
+              style={{ ...campo, boxShadow: it.needs_quantity ? `inset 0 0 0 2px ${WARN}` : 'none' }} />
+            {recalculating === idx && <Loader2 size={18} className="animate-spin" style={{ color: TEXT_MUTED, position: 'absolute', right: 14, top: 15 }} />}
+          </div>
+          {it.needs_quantity && <div style={{ fontSize: 15, fontWeight: 600, color: WARN, marginTop: 6 }}>Escribe cuánto comiste para calcularlo bien.</div>}
+          <div className="num" style={{ display: 'flex', gap: 14, fontSize: 15, fontWeight: 700, marginTop: 8 }}>
+            {macro('P', it.p ?? 0, C_PROTEIN_TEXTO)}{macro('C', it.c ?? 0, C_CARBS_TEXTO)}{macro('G', it.g ?? 0, C_FAT_TEXTO)}
+          </div>
+        </div>
+      ))}
+      <style>{'.ajustar-campo::placeholder{color:#5F5F64;opacity:1;font-weight:500}.ajustar-campo:focus{box-shadow:inset 0 0 0 2px #1F1F1F!important;background:#fff!important}'}</style>
+      <p style={{ fontSize: 15, color: TEXT_MUTED, margin: '2px 0 16px' }}>Al cambiar la cantidad, las calorías y los macros se ajustan solos.</p>
+
+      <BotonVentana onClick={save} cargando={recalculating !== null}>Guardar cambios</BotonVentana>
+      <button type="button" onClick={onDelete} style={{ display: 'block', margin: '10px auto 0', height: 44, padding: '0 18px', border: 0, background: 'none', color: '#A33A2B', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Eliminar comida</button>
       </div>
     </ModalShell>
-  );
-}
-
-function ReadOnlyStat({ label, val, color }) {
-  return (
-    <div className="text-center p-2 rounded-lg" style={{ background: '#fff' }}>
-      <div className="text-[12px] font-semibold" style={{ color: TEXT_LIGHT }}>{label}</div>
-      <div className="text-xs font-semibold num mt-0.5" style={{ color }}>{val}</div>
-    </div>
   );
 }
 
@@ -12745,12 +12700,12 @@ function TutorialModal({ onClose }) {
         )}
         {step < steps.length - 1 ? (
           <button onClick={() => setStep(s => s + 1)} className="flex-1 py-3 rounded-2xl text-[14px] font-semibold transition active:scale-[0.98] flex items-center justify-center gap-2"
-            style={{ background: '#1F1F1F', color: '#fff', boxShadow: '0 4px 14px rgba(0,0,0,0.18)' }}>
+            style={{ background: '#1F1F1F', color: '#fff', boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)' }}>
             Siguiente <ArrowUp size={14} strokeWidth={2.5} style={{ transform: 'rotate(90deg)' }} />
           </button>
         ) : (
           <button onClick={onClose} className="flex-1 py-3 rounded-2xl text-[14px] font-semibold transition active:scale-[0.98]"
-            style={{ background: '#1F1F1F', color: '#fff', boxShadow: '0 4px 14px rgba(0,0,0,0.18)' }}>
+            style={{ background: '#1F1F1F', color: '#fff', boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)' }}>
             Entendido
           </button>
         )}
@@ -12764,7 +12719,7 @@ function ExampleCard({ num, emoji, title, example, className, onClick }) {
     <button onClick={onClick} className={`w-full p-4 rounded-2xl flex items-start gap-3 text-left transition hover:scale-[1.01] active:scale-[0.99] ${className}`} style={{
       background: SURFACE,
       border: `1px solid ${BORDER}`,
-      boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
+      boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)'
     }}>
       <div className="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center text-xl" style={{
         background: SURFACE_2

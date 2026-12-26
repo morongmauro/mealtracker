@@ -26,7 +26,7 @@ export const REACCIONES = [
 ];
 const SOMBRA = '0 1px 2px rgba(0,0,0,0.04), 0 8px 24px -12px rgba(0,0,0,0.12)';
 // Grises de sistema (estilo Apple): secundario, relleno y separador.
-const GRIS = '#737373';
+const GRIS = '#68686D';
 const RELLENO = 'rgba(118,118,128,0.12)';
 const BURBUJA = '#F2F2F7';
 const SEPARADOR = 'rgba(60,60,67,0.12)';
@@ -125,7 +125,7 @@ function Comentarios({ post, alComentar, alBorrar }) {
         <div key={c.id} data-comentario={c.mio ? 'mio' : c.coach ? 'coach' : 'otro'} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: 8, opacity: c._enviando ? 0.6 : 1 }}>
           <Avatar iniciales={c.iniciales} nombre={c.autor} coach={c.coach} tam={28} />
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ background: BURBUJA, borderRadius: 18, padding: '7px 12px 8px', display: 'inline-block', maxWidth: '100%' }}>
+            <div style={{ background: BURBUJA, borderRadius: 20, padding: '7px 12px 8px', display: 'inline-block', maxWidth: '100%' }}>
               <div style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>{c.mio ? 'Tú' : c.autor}</div>
               <div style={{ fontSize: 15, lineHeight: 1.38, color: TEXT, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{c.texto}</div>
             </div>
@@ -234,7 +234,7 @@ export default function Comunidad({ name, arriba = 0 }) {
                 {p.fijado && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, color: GRIS }}><PushPin size={13} weight="fill" color="#F2C94C" /> Fijado</span>}
               </div>
               <p style={{ margin: '12px 0 0', fontSize: 16, lineHeight: 1.45, color: TEXT, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', letterSpacing: '-0.005em' }}>{p.texto}</p>
-              {p.imagen_url && <img src={p.imagen_url} alt="" loading="lazy" style={{ display: 'block', width: '100%', borderRadius: 14, marginTop: 12, background: '#F1EFE9' }} />}
+              {p.imagen_url && <img src={p.imagen_url} alt="" loading="lazy" style={{ display: 'block', width: '100%', borderRadius: 12, marginTop: 12, background: '#F1EFE9' }} />}
               {p.enlace_url && (
                 <a href={p.enlace_url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 10, fontSize: 14, fontWeight: 600, color: '#2F6CC4', textDecoration: 'none', background: RELLENO, padding: '8px 12px', borderRadius: 12 }}>
                   <ArrowSquareOut size={16} /> Abrir enlace
@@ -274,4 +274,4 @@ export default function Comunidad({ name, arriba = 0 }) {
   );
 }
 
-const tarjeta = { background: '#FFFFFF', borderRadius: 22, padding: '16px 16px 14px', boxShadow: SOMBRA };
+const tarjeta = { background: '#FFFFFF', borderRadius: 20, padding: '16px 16px 14px', boxShadow: SOMBRA };

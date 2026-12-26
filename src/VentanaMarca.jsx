@@ -72,7 +72,7 @@ export function IconoApp({ tam = 96 }) {
 // El círculo blanco con el símbolo de la ventana (candado, escudo…).
 export function SimboloVentana({ children }) {
   return (
-    <div style={{ width: 60, height: 60, borderRadius: 99, background: 'rgba(255,255,255,0.88)', boxShadow: '0 8px 20px rgba(0,0,0,0.06)', display: 'grid', placeItems: 'center', margin: '0 auto 12px' }}>
+    <div style={{ width: 60, height: 60, borderRadius: 99, background: 'rgba(255,255,255,0.88)', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', display: 'grid', placeItems: 'center', margin: '0 auto 12px' }}>
       {children}
     </div>
   );
@@ -83,8 +83,8 @@ export function SimboloVentana({ children }) {
 export function IconoEsquina() {
   return (
     <img src="/icon-512.png?v=4" alt="" aria-hidden="true" data-icono-esquina width="96" height="96" style={{
-      position: 'absolute', right: 14, top: -40, width: 96, height: 96, borderRadius: 23, transform: 'rotate(-8deg)',
-      boxShadow: '0 14px 26px rgba(60,60,40,0.16), 0 2px 5px rgba(30,30,40,0.06)', pointerEvents: 'none',
+      position: 'absolute', right: 14, top: -40, width: 96, height: 96, borderRadius: 28, transform: 'rotate(-8deg)',
+      boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', pointerEvents: 'none',
     }} />
   );
 }
@@ -120,7 +120,7 @@ export default function VentanaMarca({ paso = null, pasos = 0, simbolo = null, t
         {!sinIcono && !esquina && <div style={{ display: 'flex', justifyContent: 'center', paddingBottom: 20 }}><IconoApp tam={78} /></div>}
         <div className="vm-tarjeta" style={{ position: 'relative', marginTop: esquina ? 44 : 0,
           background: 'rgba(255,255,255,0.72)', WebkitBackdropFilter: 'blur(30px) saturate(1.4)', backdropFilter: 'blur(30px) saturate(1.4)',
-          borderRadius: 32, boxShadow: '0 30px 60px rgba(40,40,50,0.12), inset 0 0 0 1px rgba(255,255,255,0.7)', padding: esquina ? '24px 22px 18px' : '26px 22px 18px',
+          borderRadius: 28, boxShadow: '0 30px 60px rgba(40,40,50,0.12), inset 0 0 0 1px rgba(255,255,255,0.7)', padding: esquina ? '24px 22px 18px' : '26px 22px 18px',
         }}>
           {esquina && <IconoEsquina />}
           {esquina && etapa && <EtapaEntrada n={etapa[0]} de={etapa[1]} />}
@@ -146,7 +146,7 @@ export default function VentanaMarca({ paso = null, pasos = 0, simbolo = null, t
 export function BotonVentana({ children, onClick, secundario, cargando, ...resto }) {
   return (
     <button onClick={onClick} disabled={cargando} {...resto} style={{
-      width: '100%', height: 54, borderRadius: 27, border: 0, cursor: 'pointer', marginTop: secundario ? 4 : 14,
+      width: '100%', height: 54, borderRadius: 28, border: 0, cursor: 'pointer', marginTop: secundario ? 4 : 14,
       background: secundario ? 'transparent' : GRAFITO, color: secundario ? GRAFITO : '#FFFFFF',
       fontSize: 17, fontWeight: 650, fontFamily: 'inherit', opacity: cargando ? 0.6 : 1,
     }}>{cargando ? 'Un momento…' : children}</button>

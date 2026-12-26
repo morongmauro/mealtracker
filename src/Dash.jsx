@@ -56,7 +56,7 @@ import { enVerComo } from './verComo.js';
 import { usoSeccion } from './usoApp.js';
 import { reportarRecordatorios, reportarToque } from './recordatoriosReporte.js';
 import { useAncho, Tarjeta as TarjetaBase, Leyenda, Globo, Columnas, niceTope, REJILLA, AnilloMarca, rielDe } from './GraficasV2.jsx';
-import {
+import { RADIO, SOMBRA, C_FAT_TEXTO, C_PROTEIN_TEXTO,
   TEXT, TEXT_MUTED, TEXT_LIGHT,
   FONT_DISPLAY, C_PROTEIN, C_CARBS, C_FAT, SECCION, DASH_AZUL,
 } from './theme.js';
@@ -64,7 +64,8 @@ import {
 const AZUL = SECCION.entreno.base;       // el entrenamiento, en todo el Dash
 // Los títulos de las tarjetas del Dash, en el azul del Dash: resaltan
 // «Entrenamiento», «Alimentación»… y ordenan la lectura.
-const Tarjeta = (props) => <TarjetaBase colorTitulo={DASH_AZUL.base} {...props} />;
+// Los títulos en grafito: el azul queda solo para lo que se toca.
+const Tarjeta = (props) => <TarjetaBase {...props} />;
 const VERDE = SECCION.comida.base;       // la alimentación
 const AMBAR = '#EE8434';                  // el cuerpo (peso): naranja de marca, como en las gráficas
 const GRASA = C_FAT;                      // el % de grasa: el mismo tono de las grasas
@@ -229,9 +230,9 @@ function Dato({ etiqueta, valor, unidad, pie, color, segundo = false }) {
 function VerMas({ onClick, children = 'Ver más', que }) {
   return (
     <button type="button" data-ver-mas={que} onClick={onClick} style={{
-      border: 'none', background: 'rgba(118,118,128,0.13)', borderRadius: 999, padding: '5px 11px', display: 'inline-flex', alignItems: 'center', gap: 4,
+      border: 'none', background: 'rgba(118,118,128,0.13)', borderRadius: 999, padding: '7px 13px', display: 'inline-flex', alignItems: 'center', gap: 4, position: 'relative',
       fontFamily: 'inherit', fontSize: 13, fontWeight: 700, color: '#2F6CC4', cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none', alignSelf: 'center',
-    }}>{children}<span aria-hidden="true" style={{ fontWeight: 800 }}>›</span></button>
+    }}>{children}<span aria-hidden="true" style={{ fontWeight: 800 }}>›</span><span aria-hidden="true" style={{ position: 'absolute', inset: '-7px -4px' }} /></button>
   );
 }
 
@@ -242,7 +243,7 @@ function Profundiza({ children, onClick, color }) {
     <button onClick={onClick} style={{
       marginTop: 14, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       // Un tono más oscuro que la crema de los bloques: se lee como botón.
-      background: '#EBE6DC', border: 'none', borderRadius: 16, padding: '13px 14px 13px 16px', cursor: 'pointer',
+      background: '#EBE6DC', border: 'none', borderRadius: 20, padding: '13px 14px 13px 16px', cursor: 'pointer',
       fontFamily: 'inherit', fontSize: 15, fontWeight: 650, color: TEXT, textAlign: 'left',
     }}>
       <span>{children}</span>
@@ -633,7 +634,7 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
         {acciones.recordatorios && <BotonCristal tono={TONO_ATAJOS.dash} icono={Bell} color="#C95F17" ancho={54} badge={pendientes + sinLeerAvisos} rotulo="Avisos" data-campanita onClick={acciones.recordatorios}>Recordatorios</BotonCristal>}
         <BotonCristal tono={TONO_ATAJOS.dash} icono={GearSix} color="#636366" ancho={54} data-abrir-config rotulo="Ajustes" onClick={() => setVista('config')}>Configuración</BotonCristal>
         {/* Solo el coach: el CRM dentro de la app (vistaCoach.js). */}
-        {esCoach(name) && <BotonCristal tono={TONO_ATAJOS.dash} icono={Briefcase} color="#1F1F1F" ancho={54} data-vista-coach-btn rotulo="Coach" aria-label="Vista coach (CRM)" onClick={() => abrirVistaCoach(name)}>Vista coach</BotonCristal>}
+        {esCoach(name) && <BotonCristal tono={TONO_ATAJOS.dash} icono={Briefcase} color="#1F1F1F" ancho={54} data-vista-coach-btn rotulo="CRM" aria-label="Vista coach (CRM)" onClick={() => abrirVistaCoach(name)}>Vista coach</BotonCristal>}
       </FilaCristal>
 
       {/* El coach respondió una nota suya (Bandeja del CRM): arriba, hasta «Entendido». */}
@@ -769,7 +770,7 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
             {kcal14.length >= 2 && (
               <div style={GRUPO}>
                 <div style={ROTULO_GRAFICA}>Tus calorías <span style={{ fontWeight: 500, color: TEXT_MUTED }}>· últimos 14 días</span></div>
-                <Linea puntos={kcal14} color={VERDE} alto={54} valor={(p) => `${(p.v / 1000).toFixed(1)}k`}
+                <Linea puntos={kcal14} color={VERDE} alto={54} valor={(p) => `${(p.v / 1000).toFixed(1).replace('.', ',')}k`}
                   textoValor={(p) => `${fechaCorta(p.fecha)}: ${fmt(p.v)} kcal`} extremos={(p) => `${fmt(p.v)} kcal · ${fechaCorta(p.fecha)}`} />
               </div>
             )}
@@ -777,20 +778,24 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
         )}
       </Tarjeta>
 
-      {/* Cuerpo */}
-      <Seccion accion={verComposicion(name) ? <VerMas que="composicion" onClick={() => setVista('composicion')} /> : null}>Composición corporal</Seccion>
-      <Cuerpo medidas={ent?.medidas || []} cargando={entrenoOn && !ent && !falloEnt} alMedir={() => setMidiendo(true)} />
+      {/* Lo de abajo, en una fila cada uno con su dato clave; se abre al tocarlo
+          (antes el Dash medía 3,4 pantallas y casi nadie llegaba al final). */}
+      <Plegable id="composicion" titulo="Composición corporal" dato={datoCuerpo(ent?.medidas || [], entrenoOn && !ent && !falloEnt)}
+        accion={verComposicion(name) ? <VerMas que="composicion" onClick={() => setVista('composicion')} /> : null}>
+        <Cuerpo medidas={ent?.medidas || []} cargando={entrenoOn && !ent && !falloEnt} alMedir={() => setMidiendo(true)} />
+      </Plegable>
       <HojaMedida abierta={midiendo} nombre={name} alCerrar={() => setMidiendo(false)}
         alGuardar={() => { setMidiendo(false); cargar(); }} />
 
-      {/* Aprendizaje: solo el resumen (lo próximo y cuánto ha visto). Sin
-          «Ver más»: la otra pantalla confundía; para leer se va a la pieza
-          (o a la sección Aprendizaje de la barra). */}
-      <Seccion>Aprendizaje</Seccion>
-      <TarjetaAprende aprende={aprende} alAbrir={enPrueba() ? acciones.abrirAprendizaje : null} />
+      {/* Aprendizaje: solo el resumen (lo próximo y cuánto ha visto). */}
+      <Plegable id="aprendizaje" titulo="Aprendizaje" dato={datoAprende(aprende, enPrueba() ? acciones.abrirAprendizaje : null)}>
+        <TarjetaAprende aprende={aprende} alAbrir={enPrueba() ? acciones.abrirAprendizaje : null} />
+      </Plegable>
 
-      {cierre && <><Seccion accion={<VerMas que="cierre" onClick={() => setVerResumen('cierre')}>Ver cierre</VerMas>}>Tu último ciclo</Seccion><TarjetaCierre cierre={cierre} /></>}
-      {balance && <><Seccion accion={<VerMas que="balance" onClick={() => setVerResumen('balance')}>Ver balance</VerMas>}>Tu balance</Seccion><TarjetaBalance balance={balance} /></>}
+      {cierre && <Plegable id="cierre" titulo="Tu último ciclo" dato={cierre.titulo.join(' ')}
+        accion={<VerMas que="cierre" onClick={() => setVerResumen('cierre')}>Ver cierre</VerMas>}><TarjetaCierre cierre={cierre} /></Plegable>}
+      {balance && <Plegable id="balance" titulo="Tu balance" dato={balance.titulo.join(' ')}
+        accion={<VerMas que="balance" onClick={() => setVerResumen('balance')}>Ver balance</VerMas>}><TarjetaBalance balance={balance} /></Plegable>}
       {verResumen === 'cierre' && cierre && <PantallaCierre cierre={cierre} alCerrar={() => setVerResumen(null)} />}
       {verResumen === 'balance' && balance && <PantallaBalance name={name} balance={balance} alCerrar={() => setVerResumen(null)} />}
     </Marco>
@@ -805,7 +810,7 @@ function LoProximo({ aprende, alAbrir, arriba = false }) {
   if (!r) return null;
   return (
     <button type="button" data-lo-proximo onClick={() => alAbrir(r.destino)} style={{ width: '100%', marginTop: arriba ? 0 : 14, marginBottom: arriba ? 6 : 0, display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px',
-      border: 'none', borderRadius: 18, background: 'rgba(238,132,52,0.10)', fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
+      border: 'none', borderRadius: 20, background: 'rgba(238,132,52,0.10)', fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
       <span style={{ flex: 'none', width: 40, height: 40, borderRadius: 12, background: '#fff', display: 'grid', placeItems: 'center' }}>
         {r.bloque === 'podcast' ? <VideoCamera size={20} color={NARANJA} /> : <BookOpenText size={20} color={NARANJA} />}
       </span>
@@ -817,6 +822,45 @@ function LoProximo({ aprende, alAbrir, arriba = false }) {
       <CaretRight size={18} weight="bold" color={NARANJA} style={{ flex: 'none' }} />
     </button>
   );
+}
+
+// ── Una sección en una fila: título, su dato clave y la flecha. Al tocarla se
+// abre ahí mismo. Lo que dejó abierto se recuerda mientras use la app. ──
+const abiertosDash = new Set();
+function Plegable({ id, titulo, dato, accion = null, children }) {
+  const [abierto, setAbierto] = useState(() => abiertosDash.has(id));
+  const cambiar = () => { if (abierto) abiertosDash.delete(id); else abiertosDash.add(id); setAbierto(!abierto); };
+  return (
+    <div data-plegable={id} data-abierto={abierto ? '1' : '0'}>
+      <div data-seccion style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, minHeight: 64, padding: abierto ? '0 4px 0 2px' : '10px 14px 10px 18px',
+        ...(abierto ? {} : { background: '#FFFFFF', borderRadius: RADIO.tarjeta, boxShadow: SOMBRA.tarjeta }) }}>
+        <button type="button" onClick={cambiar} aria-expanded={abierto} style={{ flex: 1, minWidth: 0, minHeight: 44, display: 'flex', alignItems: 'center', gap: 10, border: 0, background: 'none', padding: 0,
+          fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span role="heading" aria-level={2} style={{ display: 'block', fontSize: abierto ? 22 : 17, fontWeight: 750, color: TEXT, letterSpacing: '-0.015em' }}>{titulo}</span>
+            {!abierto && dato && <span data-plegable-dato style={{ display: 'block', fontSize: 15, color: TEXT_MUTED, marginTop: 1, lineHeight: 1.3 }}>{dato}</span>}
+          </span>
+          {!(abierto && accion) && <CaretDown size={18} weight="bold" color={TEXT_MUTED} style={{ flex: 'none', transform: abierto ? 'rotate(180deg)' : 'none' }} />}
+        </button>
+        {abierto && accion}
+        {abierto && accion && <button type="button" onClick={cambiar} aria-label={`Cerrar ${titulo}`} style={{ width: 44, height: 44, flex: 'none', border: 0, background: 'none', padding: 0, display: 'grid', placeItems: 'center', cursor: 'pointer' }}><CaretDown size={18} weight="bold" color={TEXT_MUTED} style={{ transform: 'rotate(180deg)' }} /></button>}
+      </div>
+      {abierto && children}
+    </div>
+  );
+}
+function datoCuerpo(medidas, cargando) {
+  if (cargando) return 'Cargando…';
+  const ult = (k) => [...medidas].reverse().find(m => m[k] != null);
+  const p = ult('peso'), g = ult('grasa_pct');
+  if (!p && !g) return 'Registra tu peso y mira cómo cambia';
+  return [p && `${fmt(p.peso, 1)} kg`, g && `${fmt(g.grasa_pct, 1)} % de grasa`].filter(Boolean).join(' · ');
+}
+function datoAprende(aprende, alAbrir) {
+  if (aprende === undefined) return 'Cargando…';
+  if (!aprende) return 'Tus lecturas y videos';
+  const r = alAbrir ? recomendarAprendizaje(aprende, 1)[0] : null;
+  return r ? `Sigue: ${r.title}` : 'Tus lecturas y videos';
 }
 
 // Un título (el de la sección, afuera, con su «Ver más ›»). Primero lo que
@@ -915,7 +959,7 @@ function TarjetaReloj({ reloj }) {
     d.recuperacion != null && ['Recuperación', `${d.recuperacion} %`],
   ].filter(Boolean);
   return (
-    <div data-tarjeta-reloj style={{ marginTop: 10, background: '#FFFFFF', borderRadius: 20, padding: '14px 16px', boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.06)' }}>
+    <div data-tarjeta-reloj style={{ marginTop: 10, background: '#FFFFFF', borderRadius: 20, padding: '14px 16px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
         <span style={{ fontSize: 15.5, fontWeight: 750, color: TEXT }}>Tu reloj · {marcas[d.proveedor] || d.proveedor}</span>
         <span style={{ fontSize: 12.5, color: TEXT_LIGHT }}>{fechaCorta(d.fecha)}</span>
@@ -989,7 +1033,7 @@ function ProgresoPesos({ pesos }) {
         {ver.map(e => {
           const ult = e.puntos[e.puntos.length - 1];
           return (
-            <div key={e.id} data-peso-ej={e.alias || e.nombre} style={{ background: CREMA, borderRadius: 18, padding: '12px 13px 8px', minWidth: 0 }}>
+            <div key={e.id} data-peso-ej={e.alias || e.nombre} style={{ background: CREMA, borderRadius: 20, padding: '12px 13px 8px', minWidth: 0 }}>
               <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nombresEj(e).grande}</div>
               {nombresEj(e).chico && (
                 <div style={{ fontSize: 12, color: TEXT_LIGHT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nombresEj(e).chico}</div>
@@ -1055,7 +1099,7 @@ function DetalleEntreno({ ent, falloEnt, cargar }) {
         <Tarjeta titulo="Intensidad" detalle="Qué tan duro se sintió cada entreno, del 1 al 10 (lo marcas al terminar). Promedio y acumulado.">
           <div data-intensidad style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginTop: 14 }}>
             {[['Esta semana', ent.intensidad.semana], ['Este mes', ent.intensidad.mes]].map(([t, r]) => (
-              <div key={t} style={{ background: CREMA, borderRadius: 18, padding: '12px 13px' }}>
+              <div key={t} style={{ background: CREMA, borderRadius: 20, padding: '12px 13px' }}>
                 <div style={{ fontSize: 13, color: TEXT_MUTED }}>{t}</div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginTop: 2 }}>
                   <span style={{ fontSize: 24, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em' }}>{r.prom != null ? fmt(r.prom, 1) : '—'}</span>
@@ -1099,7 +1143,7 @@ function DetalleEntreno({ ent, falloEnt, cargar }) {
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10, marginTop: 14 }}>
             {ent.ejercicios.map(e => (
-              <div key={e.id} style={{ background: CREMA, borderRadius: 18, padding: '12px 13px 8px', minWidth: 0 }}>
+              <div key={e.id} style={{ background: CREMA, borderRadius: 20, padding: '12px 13px 8px', minWidth: 0 }}>
                 <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nombresEj(e).grande}</div>
                 {nombresEj(e).chico && (
                   <div style={{ fontSize: 12, color: TEXT_LIGHT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nombresEj(e).chico}</div>
@@ -1366,11 +1410,11 @@ function Cuerpo({ medidas, cargando, alMedir }) {
         </>
       )}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
-        <button type="button" data-registrar-medida onClick={alMedir} style={{ border: 'none', background: 'rgba(118,118,128,0.13)', borderRadius: 999, padding: '7px 13px',
-          fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700, color: AMBAR, cursor: 'pointer' }}>+ Registrar</button>
+        <button type="button" data-registrar-medida onClick={alMedir} style={{ border: 'none', background: 'rgba(118,118,128,0.13)', borderRadius: 999, height: 44, padding: '0 16px',
+          fontFamily: 'inherit', fontSize: 15, fontWeight: 700, color: '#A8460B', cursor: 'pointer' }}>+ Registrar</button>
         {/* Sus fotos de progreso (antes y ahora): la entrada fija vive aquí, junto a su composición. */}
-        <button type="button" data-ver-fotos onClick={() => { try { window.dispatchEvent(new CustomEvent('mt:irFotos')); } catch (e) {} }} style={{ border: 'none', background: 'rgba(118,118,128,0.13)', borderRadius: 999, padding: '7px 13px',
-          fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700, color: AMBAR, cursor: 'pointer' }}>Mis fotos</button>
+        <button type="button" data-ver-fotos onClick={() => { try { window.dispatchEvent(new CustomEvent('mt:irFotos')); } catch (e) {} }} style={{ border: 'none', background: 'rgba(118,118,128,0.13)', borderRadius: 999, height: 44, padding: '0 16px',
+          fontFamily: 'inherit', fontSize: 15, fontWeight: 700, color: '#A8460B', cursor: 'pointer' }}>Mis fotos</button>
       </div>
     </Tarjeta>
   );
@@ -1671,7 +1715,7 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
   }, [firmaReporte, hoy]);
   if (enPrueba() && hoyItems.length) {
     const cab = (
-      <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#3C7BD6' }}>Hoy <span style={{ color: TEXT_MUTED, fontWeight: 600, letterSpacing: 0 }}>· {hoyHechos} de {hoyItems.length} {hoyHechos === 1 ? 'hecho' : 'hechos'}</span></span>
+      <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#2F6CC4' }}>Hoy <span style={{ color: TEXT_MUTED, fontWeight: 600, letterSpacing: 0 }}>· {hoyHechos} de {hoyItems.length} {hoyHechos === 1 ? 'hecho' : 'hechos'}</span></span>
     );
     const plegar = (texto, arriba) => (
       <button data-hoy-mas onClick={() => setAbierta(a => !a)} style={{ width: '100%', minHeight: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, border: 0, borderTop: '1px solid #F0EDE6', background: 'none', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700, color: TEXT_MUTED, cursor: 'pointer' }}>
@@ -1682,7 +1726,7 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
     // Todo hecho: la tarjeta se encoge a una línea (al tocarla, lo que hizo).
     if (!pendHoy.length) {
       return (
-        <section data-recordatorios-dash data-prota-dash data-hoy-listo data-hoy-hechos={`${hoyHechos}/${hoyItems.length}`} style={{ marginTop: 12, background: '#FFFFFF', borderRadius: 24, padding: abierta ? '6px 16px 0' : '6px 16px', boxShadow: sombra }}>
+        <section data-recordatorios-dash data-prota-dash data-hoy-listo data-hoy-hechos={`${hoyHechos}/${hoyItems.length}`} style={{ marginTop: 12, background: '#FFFFFF', borderRadius: 28, padding: abierta ? '6px 16px 0' : '6px 16px', boxShadow: sombra }}>
           <button data-hoy-mas onClick={() => setAbierta(a => !a)} style={{ width: '100%', minHeight: 44, display: 'flex', alignItems: 'center', gap: 10, border: 0, background: 'none', padding: 0, fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
             <CheckCircle size={22} weight="fill" color="#46965A" style={{ flex: 'none' }} />
             <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 750, color: TEXT }}>Hoy: todo listo <span style={{ fontWeight: 500, color: TEXT_MUTED }}>· {hoyHechos} de {hoyItems.length}</span></span>
@@ -1699,12 +1743,12 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
     return (
       // Lo siguiente, con el único botón; debajo, hasta dos renglones de texto
       // completo. Lo demás queda plegado en «y N más»: nunca un chorrero.
-      <section data-recordatorios-dash data-prota-dash data-hoy-hechos={`${hoyHechos}/${hoyItems.length}`} style={{ marginTop: 12, background: '#FFFFFF', borderRadius: 24, padding: `12px 16px ${aLaVista.length || ocultos > 0 ? 0 : 12}px`, boxShadow: sombra }}>
+      <section data-recordatorios-dash data-prota-dash data-hoy-hechos={`${hoyHechos}/${hoyItems.length}`} style={{ marginTop: 12, background: '#FFFFFF', borderRadius: 28, padding: `12px 16px ${aLaVista.length || ocultos > 0 ? 0 : 12}px`, boxShadow: sombra }}>
         {cab}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 6 }}>
           <div data-prota-texto style={{ flex: 1, minWidth: 0, fontSize: 19, fontWeight: 800, letterSpacing: '-0.02em', color: TEXT, lineHeight: 1.18 }}>{p0.texto}</div>
           {(p0.ir || p0.marcar) && (
-            <button data-prota-ir onClick={p0.ir || p0.marcar} style={{ flex: 'none', height: 40, padding: '0 16px', border: 'none', borderRadius: 999, background: TEXT, color: '#fff', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Ir ahora</button>
+            <button data-prota-ir onClick={p0.ir || p0.marcar} style={{ flex: 'none', height: 46, padding: '0 18px', border: 'none', borderRadius: 999, background: TEXT, color: '#fff', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Ir ahora</button>
           )}
         </div>
         {(aLaVista.length > 0 || ocultos > 0) && (
@@ -1718,7 +1762,7 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
     );
   }
   return (
-    <section data-recordatorios-dash data-hoy-hechos={`${hoyHechos}/${hoyItems.length}`} style={{ marginTop: 10, background: '#FFFFFF', borderRadius: 18, boxShadow: '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.06)', padding: '7px 6px 3px 14px' }}>
+    <section data-recordatorios-dash data-hoy-hechos={`${hoyHechos}/${hoyItems.length}`} style={{ marginTop: 10, background: '#FFFFFF', borderRadius: 20, boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', padding: '7px 6px 3px 14px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 8px 0 0', minHeight: 20 }}>
         <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.06em', color: TEXT_MUTED }}>
           HOY{hoyItems.length ? <span style={{ color: todoHecho ? '#2F7F45' : TEXT }}> · {todoHecho ? 'todo listo ✓' : `${hoyHechos} de ${hoyItems.length}`}</span> : null}

@@ -28,7 +28,7 @@ import { recorridoHecho } from './recorridoEstado.js';
 import { appInstalada } from './InstalarApp.jsx';
 import { SECCION, DASH_AZUL } from './theme.js';
 
-const GRIS = '#737373', CAMPO = 'rgba(255,255,255,0.85)';
+const GRIS = '#68686D', CAMPO = 'rgba(255,255,255,0.85)';
 import { CLAVE_SESION, leerSesion, guardarSesion } from './sesionV2.js';
 export { CLAVE_SESION, leerSesion, guardarSesion };
 
@@ -56,12 +56,15 @@ const ERRORES = {
 };
 const pareceCorreo = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || '').trim());
 
+// El ejemplo (placeholder) se lee: antes, gris claro a 2,5 de contraste.
+const CSS_CAMPO = '.cuenta-campo::placeholder{color:#5F5F64;opacity:1;-webkit-text-fill-color:#5F5F64;font-weight:500}';
 function Campo({ etiqueta, fin = null, ...props }) {
   return (
-    <label style={{ display: 'block', position: 'relative', marginTop: 10, background: CAMPO, borderRadius: 14, padding: '8px 14px 6px', paddingRight: fin ? 40 : 14 }}>
-      <span style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: GRIS }}>{etiqueta}</span>
+    <label style={{ display: 'block', position: 'relative', marginTop: 10, background: CAMPO, borderRadius: 12, padding: '8px 14px 6px', paddingRight: fin ? 40 : 14 }}>
+      <style>{CSS_CAMPO}</style>
+      <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: GRIS }}>{etiqueta}</span>
       {fin && <span style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', display: 'flex' }}>{fin}</span>}
-      <input {...props} style={{
+      <input {...props} className="cuenta-campo" style={{
         width: '100%', boxSizing: 'border-box', height: 28, border: 0, background: 'transparent', borderRadius: 6,
         color: GRAFITO, fontSize: 17, fontWeight: 550, padding: 0, ...(props.style || {}),
       }} />
@@ -71,7 +74,7 @@ function Campo({ etiqueta, fin = null, ...props }) {
 
 function Dato({ etiqueta, valor }) {
   return (
-    <div style={{ padding: '8px 14px', borderRadius: 14, background: CAMPO, marginTop: 10, display: 'flex', alignItems: 'center', gap: 10 }}>
+    <div style={{ padding: '8px 14px', borderRadius: 12, background: CAMPO, marginTop: 10, display: 'flex', alignItems: 'center', gap: 10 }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 12, fontWeight: 600, color: GRIS }}>{etiqueta}</div>
         <div style={{ fontSize: 17, fontWeight: 550, color: GRAFITO, marginTop: 1, overflowWrap: 'anywhere' }}>{valor}</div>
@@ -243,7 +246,7 @@ export default function CuentaV2({ nombre = null, datosAceptados = false, pendie
         onKeyDown={e => { if (e.key === 'Enter') entrar(); }} />
       {error && <div role="alert" style={alerta}>{error}</div>}
       <Boton onClick={entrar} cargando={cargando} data-entrar>Entrar</Boton>
-      {wa && <Enlace href={wa}>¿Olvidaste tu contraseña? Escríbele a tu coach</Enlace>}
+      {wa && <Boton secundario onClick={() => window.open(wa, '_blank', 'noopener')} data-olvide>Olvidé mi contraseña</Boton>}
       <Enlace onClick={() => { setError(''); setPaso('primera'); }}>¿Primera vez? <b style={{ color: GRAFITO, fontWeight: 650 }}>Valida tu cuenta</b></Enlace>
     </>) };
   } else if (paso === 'activar') {
@@ -274,7 +277,7 @@ export default function CuentaV2({ nombre = null, datosAceptados = false, pendie
         onKeyDown={e => { if (e.key === 'Enter') entrar(); }} />
       {error && <div role="alert" style={alerta}>{error}</div>}
       <Boton onClick={entrar} cargando={cargando} data-entrar>Entrar</Boton>
-      {wa && <Enlace href={wa}>¿Olvidaste tu contraseña? Escríbele a tu coach</Enlace>}
+      {wa && <Boton secundario onClick={() => window.open(wa, '_blank', 'noopener')} data-olvide>Olvidé mi contraseña</Boton>}
       {caido && alSaltar && <Enlace onClick={alSaltar}>Seguir por ahora</Enlace>}
     </>) };
   } else if (paso === 'datos') {
@@ -284,7 +287,7 @@ export default function CuentaV2({ nombre = null, datosAceptados = false, pendie
         ['Guardados en la nube', 'Si cambias de teléfono, todo vuelve al entrar con tu correo y tu contraseña.'],
         ['Nunca se comparten', 'No se venden ni se usan para publicidad.'],
       ].map(([t, d]) => (
-        <div key={t} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', background: CAMPO, borderRadius: 14, padding: '11px 14px', marginTop: 8 }}>
+        <div key={t} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', background: CAMPO, borderRadius: 12, padding: '11px 14px', marginTop: 8 }}>
           <Check size={17} weight="bold" color="#46965A" style={{ marginTop: 2, flex: 'none' }} />
           <div><div style={{ fontSize: 15.5, fontWeight: 650, color: GRAFITO }}>{t}</div><div style={{ fontSize: 13.5, color: GRIS_TXT, marginTop: 1, lineHeight: 1.4 }}>{d}</div></div>
         </div>
@@ -295,8 +298,8 @@ export default function CuentaV2({ nombre = null, datosAceptados = false, pendie
     </>) };
   } else if (paso === 'avisos') {
     v = { simbolo: I(Bell, '#C95F17'), titulo: <>Activa tus<br /><Color c="naranja">avisos.</Color></>, texto: <>Te aviso cuando <Negrita>tu coach te escriba</Negrita>, te ajuste el plan o te toque entrenar. <Negrita c="naranja">Nada de spam.</Negrita></>, cuerpo: (<>
-      <div style={{ background: 'rgba(255,255,255,0.92)', borderRadius: 18, padding: '11px 13px', display: 'flex', gap: 10, alignItems: 'center', boxShadow: '0 6px 16px rgba(0,0,0,0.06)' }}>
-        <img src="/icon-192.png?v=4" alt="" width="36" height="36" style={{ borderRadius: 9, flex: 'none' }} />
+      <div style={{ background: 'rgba(255,255,255,0.92)', borderRadius: 20, padding: '11px 13px', display: 'flex', gap: 10, alignItems: 'center', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
+        <img src="/icon-192.png?v=4" alt="" width="36" height="36" style={{ borderRadius: 12, flex: 'none' }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 700 }}>Tu coach<span style={{ fontWeight: 500, color: GRIS }}>ahora</span></div>
           <div style={{ fontSize: 13.5, color: '#3A3A3C', marginTop: 1 }}>Hoy te toca entrenar.</div>
@@ -309,7 +312,7 @@ export default function CuentaV2({ nombre = null, datosAceptados = false, pendie
     v = { simbolo: I(MapPin, DASH_AZUL.ink || '#2F6CC4'), titulo: <>Te muestro<br /><Color c="azul">tu app.</Color></>, texto: <>Un recorrido de <Negrita>un minuto</Negrita> por las cuatro secciones. Así sabes dónde está todo.</>, cuerpo: (<>
       <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
         {[['Dash', DASH_AZUL.base], ['Entreno', SECCION.entreno.base], ['Comida', SECCION.comida.base], ['Aprende', SECCION.aprende.base]].map(([t, c]) => (
-          <div key={t} style={{ width: 70, height: 58, borderRadius: 18, background: CAMPO, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          <div key={t} style={{ width: 70, height: 58, borderRadius: 20, background: CAMPO, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
             <i style={{ width: 12, height: 12, borderRadius: 99, background: c }} /><span style={{ fontSize: 12, fontWeight: 700 }}>{t}</span>
           </div>
         ))}

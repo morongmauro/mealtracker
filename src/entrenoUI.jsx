@@ -47,7 +47,7 @@ export function Card({ children, style, onClick, apagada = false, ...resto }) {
       style={{
         background: apagada ? 'transparent' : SURFACE,
         border: `1px solid ${apagada ? BORDER_SOFT : BORDER}`,
-        borderRadius: 18,
+        borderRadius: 20,
         padding: 16,
         boxShadow: apagada ? 'none' : SHADOW_CARD,
         cursor: onClick ? 'pointer' : undefined,
@@ -451,7 +451,7 @@ export function CabezaMarcaCompacta({ etiqueta, nombre, chico, foto, Icono, alCe
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         {(foto || Icono) && (
           <span aria-hidden="true" style={{
-            width: foto ? 40 : 30, height: 30, borderRadius: 9, overflow: 'hidden', flex: 'none',
+            width: foto ? 40 : 30, height: 30, borderRadius: 12, overflow: 'hidden', flex: 'none',
             background: foto ? '#9AA08F' : 'rgba(255,255,255,0.75)', display: 'grid', placeItems: 'center',
           }}>
             {foto ? <img src={foto} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
@@ -552,7 +552,7 @@ export function SinRed() {
     <div data-sin-red role="status" style={{
       position: 'fixed', left: '50%', top: 'calc(10px + env(safe-area-inset-top, 0px))', transform: 'translateX(-50%)', zIndex: 70,
       background: 'rgba(31,31,31,0.86)', color: '#fff', borderRadius: 999, padding: '7px 13px', fontSize: 12.5, fontWeight: 650,
-      boxShadow: '0 8px 24px rgba(0,0,0,0.18)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', whiteSpace: 'nowrap', pointerEvents: 'none',
+      boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', whiteSpace: 'nowrap', pointerEvents: 'none',
     }}>Sin conexión · mostrando lo último guardado</div>
   );
 }

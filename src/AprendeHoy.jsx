@@ -68,7 +68,7 @@ export default function AprendeHoy({ nombre, alAbrir, arriba }) {
           <button data-proximo onClick={() => alAbrir(recs[0].destino)} style={{
             width: '100%', textAlign: 'left', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
             background: N.base, color: '#fff', borderRadius: 20, padding: '16px 18px',
-            boxShadow: '0 8px 22px rgba(238,132,52,0.28)',
+            boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)',
           }}>
             <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.9 }}>{recs[0].bloqueTitulo} · {recs[0].motivo}</div>
             <div style={{ fontSize: 21, fontWeight: 800, letterSpacing: '-0.02em', marginTop: 3, lineHeight: 1.2 }}>{recs[0].title}</div>
@@ -169,7 +169,7 @@ function Anillo({ pct, tam = 104, grosor = 10 }) {
 
 // Mientras llega el avance: la forma de lo que viene, sin «cargando».
 function Esqueleto() {
-  const caja = (h, extra = {}) => <div style={{ height: h, borderRadius: 18, background: '#E9E5DD', ...extra }} />;
+  const caja = (h, extra = {}) => <div style={{ height: h, borderRadius: 20, background: '#E9E5DD', ...extra }} />;
   return (
     <div data-esqueleto style={{ display: 'flex', flexDirection: 'column', gap: 8, opacity: 0.7 }}>
       {caja(110, { borderRadius: 20 })}
@@ -182,7 +182,7 @@ function Esqueleto() {
 const Separador = () => <div style={{ height: 1, background: 'rgba(31,31,31,0.09)', margin: '26px 2px 16px' }} />;
 const titulo = { fontSize: 22, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em', margin: '4px 2px 12px' };
 const tarjeta = { background: '#FFFFFF', borderRadius: 20, padding: '16px 16px', boxShadow: SOMBRA };
-const fila = { width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', border: 'none', cursor: 'pointer', fontFamily: 'inherit', background: '#FFFFFF', borderRadius: 18, padding: '12px 14px', boxShadow: SOMBRA };
+const fila = { width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', border: 'none', cursor: 'pointer', fontFamily: 'inherit', background: '#FFFFFF', borderRadius: 20, padding: '12px 14px', boxShadow: SOMBRA };
 const circulo = { width: 40, height: 40, borderRadius: 99, background: N.tint, display: 'grid', placeItems: 'center', flex: 'none' };
-const botonCuadro = { display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', border: 'none', cursor: 'pointer', fontFamily: 'inherit', background: '#FFFFFF', borderRadius: 18, padding: '12px 12px', boxShadow: SOMBRA, minWidth: 0 };
+const botonCuadro = { display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', border: 'none', cursor: 'pointer', fontFamily: 'inherit', background: '#FFFFFF', borderRadius: 20, padding: '12px 12px', boxShadow: SOMBRA, minWidth: 0 };
 const botonLinea = { display: 'inline-flex', alignItems: 'center', gap: 6, border: `1.5px solid ${N.base}`, background: '#fff', color: N.ink, borderRadius: 12, padding: '9px 14px', fontFamily: 'inherit', fontSize: 14.5, fontWeight: 700, cursor: 'pointer' };

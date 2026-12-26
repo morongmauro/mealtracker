@@ -69,7 +69,7 @@ export default function AvisoInstalar({ enHoja = false }) {
   const pasos = pasosInstalar();
   return (
     <div data-instalar-app style={{
-      marginTop: enHoja ? 14 : 14, padding: '14px 16px', borderRadius: 22, background: '#FFFFFF',
+      marginTop: enHoja ? 14 : 14, padding: '14px 16px', borderRadius: 20, background: '#FFFFFF',
       boxShadow: enHoja ? 'none' : '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.06)',
       border: enHoja ? '1px solid #EFEBE3' : 'none',
     }}>
@@ -86,7 +86,7 @@ export default function AvisoInstalar({ enHoja = false }) {
           fontSize: 15, fontWeight: 700, cursor: 'pointer', background: TEXT, color: '#fff',
         }}>Instalar</button>
       ) : (
-        <ol data-pasos style={{ margin: '12px 0 0', padding: '12px 14px 12px 30px', borderRadius: 16, background: '#F4F1EB', fontSize: 14, color: TEXT, lineHeight: 1.5 }}>
+        <ol data-pasos style={{ margin: '12px 0 0', padding: '12px 14px 12px 30px', borderRadius: 20, background: '#F4F1EB', fontSize: 14, color: TEXT, lineHeight: 1.5 }}>
           {pasos.map((p, i) => <li key={i}>{p}</li>)}
         </ol>
       )}

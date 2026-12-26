@@ -78,7 +78,7 @@ export default function VistaHecha({ name, rutinaId, fecha, onVolver, onEntrenar
         ) : null}
 
         {ses && ses.notas && (
-          <div data-hecha-nota style={{ marginTop: 12, padding: '12px 14px', borderRadius: 18, background: CREMA, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+          <div data-hecha-nota style={{ marginTop: 12, padding: '12px 14px', borderRadius: 20, background: CREMA, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
             <ChatText size={18} weight="bold" color={TEXT_MUTED} style={{ flex: 'none', marginTop: 1 }} />
             <div style={{ fontSize: 14.5, color: TEXT, lineHeight: 1.35 }}><b style={{ fontWeight: 700 }}>Tu nota: </b>«{ses.notas}»</div>
           </div>

@@ -102,7 +102,9 @@ export function Confeti({ colores = COLORES_MARCA, piezas = 30, x = '50%', y = '
 // El aviso que sale al registrar comida: «+420 kcal», cuánto lleva del día y
 // una barra que avanza desde donde estaba. Si con esto llega a la meta, lo dice.
 export function AvisoSuma({ evento, alCerrar }) {
-  const { suma, antes = 0, ahora = 0, meta = 0, enMeta } = evento;
+  // `falta`: lo que le queda por comer, dicho en claro («Te faltan 40 g de
+  // proteína»). Antes decía «vas en 6 %», que no ayuda a decidir qué comer.
+  const { suma, antes = 0, ahora = 0, meta = 0, enMeta, falta = '' } = evento;
   const pctAntes = meta ? Math.min(100, (antes / meta) * 100) : 0;
   const pctAhora = meta ? Math.min(100, (ahora / meta) * 100) : 0;
   const [pct, setPct] = useState(pctAntes);
@@ -121,7 +123,7 @@ export function AvisoSuma({ evento, alCerrar }) {
       {enMeta && <Confeti y="18%" />}
       <div role="status" data-aviso-suma onClick={alCerrar} style={{
         position: 'fixed', left: '50%', top: 'calc(70px + env(safe-area-inset-top, 0px))', zIndex: 75, width: 'min(88vw, 360px)',
-        background: '#FFFFFF', borderRadius: 20, padding: '14px 16px', boxShadow: '0 14px 40px rgba(30,40,30,0.18)',
+        background: '#FFFFFF', borderRadius: 20, padding: '14px 16px', boxShadow: '0 16px 44px rgba(31,31,31,0.20)',
         animation: `${saliendo ? 'mt-sale-arriba .3s ease-in both' : 'mt-entra-arriba .42s cubic-bezier(.2,.9,.3,1.2) both'}`,
       }}>
         {/* Una sola línea: la tarjeta de la comida ya trae la barra y lo que
@@ -130,10 +132,15 @@ export function AvisoSuma({ evento, alCerrar }) {
           <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', color: verde, animation: 'mt-sube .5s ease-out both' }}>
             +<Conteo valor={suma} ms={600} /> kcal
           </span>
-          <span style={{ fontSize: 14, fontWeight: 700, color: '#6B6B6B' }}>
-            {enMeta ? '¡Día en tu meta!' : meta > 0 ? `registrado · vas en ${Math.round((ahora / meta) * 100)} % de tu día` : 'registrado'}
+          <span style={{ fontSize: 14, fontWeight: 700, color: '#3A3A3C' }}>
+            {enMeta ? '¡Día en tu meta!' : falta || 'registrado'}
           </span>
         </div>
+        {meta > 0 && !enMeta && (
+          <div aria-hidden="true" style={{ height: 6, borderRadius: 99, background: '#ECEAE4', marginTop: 10, overflow: 'hidden' }}>
+            <div style={{ height: '100%', width: `${pct}%`, borderRadius: 99, background: '#2F7F45', transition: 'width .6s cubic-bezier(.2,.8,.2,1)' }} />
+          </div>
+        )}
       </div>
     </>
   );

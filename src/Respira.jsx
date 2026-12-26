@@ -153,6 +153,6 @@ export default function Respira({ alCerrar, inicial = 1, titulo = 'Respira', ori
 }
 
 const boton = {
-  width: '100%', maxWidth: 340, height: 54, borderRadius: 27, border: 0, cursor: 'pointer', marginTop: 22,
+  width: '100%', maxWidth: 340, height: 54, borderRadius: 28, border: 0, cursor: 'pointer', marginTop: 22,
   background: GRAFITO, color: '#FFFFFF', fontSize: 17, fontWeight: 700, fontFamily: 'inherit',
 };
