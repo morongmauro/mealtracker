@@ -7699,8 +7699,9 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
 
       {/* Cloud sync consent — solo una vez, cuando el cliente entró por primera vez al main */}
       {/* Cuenta con contraseña (visual nueva): activarla la primera vez, o
-          entrar de nuevo tras cerrar sesión. Encima de todo. */}
-      {view === 'main' && v2 && name && !cuentaSaltada && (!sesionV2 || cuentaAbierta) && (
+          entrar de nuevo tras cerrar sesión. Encima de todo. En «Ver como»
+          (el coach mirando desde el CRM) nunca: no es su cuenta. */}
+      {view === 'main' && v2 && name && !enVerComoEncuesta() && !cuentaSaltada && (!sesionV2 || cuentaAbierta) && (
         <Suspense fallback={null}><CuentaV2 nombre={name} datosAceptados={cloudConsent === 'accepted'}
           alSesion={(s) => { guardarSesion(s); setSesionV2(s); setCuentaAbierta(true); }}
           alAceptarDatos={acceptCloudConsent} alActivarAvisos={activarPush} alRecorrido={() => setRecorrido(true)}
