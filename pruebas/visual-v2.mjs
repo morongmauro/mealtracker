@@ -1839,6 +1839,8 @@ try {
     const q = vp.p;
     await q.locator('[data-view="dash"]').getByText('Tu semana', { exact: true }).waitFor({ timeout: 25000 });
     await q.evaluate(() => document.body.classList.add('app-ready'));
+    // Composición viene plegada en el Dash: primero se abre.
+    const pl = q.locator('[data-plegable="composicion"][data-abierto="0"] button').first(); if (await pl.count()) { await pl.click(); await q.waitForTimeout(400); }
     const btn = q.locator('[data-ver-mas="composicion"]');
     await btn.waitFor({ timeout: 15000 });
     await btn.evaluate(el => el.scrollIntoView({ block: 'center' })); await espera(500);
