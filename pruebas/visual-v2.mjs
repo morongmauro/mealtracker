@@ -4627,7 +4627,7 @@ try {
   await ob.ctx.close();
   // ── Lote 29 · Calendario: íconos por actividad, todo lo hecho se ve, mover siempre ──
   {
-    const DIR = process.env.PDIR || 'pruebas/capturas-v2';
+    const DIR = process.env.PDIR || 'pruebas/capturas';
     const VP = JSON.stringify({ modo: 'prueba', desde: '2026-01-01T00:00:00.000Z', por: 'cliente' });
     const d = (n) => sumarDiasISO(lunes, n);
     const l = await abrir('Mauro Morón', { caliente: true, extra: { 'mt:vistaApp': VP }, ajustar: (db) => {
