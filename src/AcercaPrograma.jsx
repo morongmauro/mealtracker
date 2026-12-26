@@ -315,14 +315,14 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, arriba }) {
       <section data-parte="recorrido" style={{ ...bloque, scrollMarginTop: 80 }}>
         <button data-abrir-recorrido onClick={alRecorrido} style={{
           width: '100%', textAlign: 'left', border: 0, cursor: 'pointer', fontFamily: 'inherit',
-          background: N.base, color: '#fff', borderRadius: 20, padding: '18px 18px', display: 'flex', alignItems: 'center', gap: 14,
+          background: '#A24F0E', color: '#fff', borderRadius: 20, padding: '18px 18px', display: 'flex', alignItems: 'center', gap: 14,
           boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)',
         }}>
           <span style={{ width: 46, height: 46, borderRadius: 99, background: 'rgba(255,255,255,0.2)', display: 'grid', placeItems: 'center', flex: 'none' }}>
             <Compass size={26} weight="bold" />
           </span>
           <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: 'block', fontSize: 13, fontWeight: 700, opacity: 0.9 }}>2 minutos</span>
+            <span style={{ display: 'block', fontSize: 13, fontWeight: 700 }}>2 minutos</span>
             <span style={{ display: 'block', fontSize: 19, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.2 }}>Recorrido de la app</span>
             <span style={{ display: 'block', fontSize: 14, opacity: 0.92, marginTop: 2 }}>Qué hay en cada sección y cómo se usa.</span>
           </span>

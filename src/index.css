@@ -53,3 +53,8 @@ html.em-video-completo iframe[data-centro]{position:fixed !important;inset:0 !im
 :where([data-escala-intensidad], [data-calendario-comidas], [data-vista="mes"], nav) button::after { content: none; }
 /* El texto de ejemplo de los campos se lee (mínimo 4,5 a 1). */
 :where(input, textarea)::placeholder { color: #5F5F64; opacity: 1; }
+
+/* Zona de toque de 44 px aunque el dibujo sea más chico (se usa de pie y con
+   una mano): el botón se ve igual, pero se acierta. */
+.toque-44 { position: relative; }
+.toque-44::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); border-radius: inherit; }

@@ -237,7 +237,7 @@ export default function Ejercicio({ item, abierto, alCerrar }) {
               <div style={{ fontSize: 15, fontWeight: 800, color: TEXT, marginBottom: 6 }}>Cómo hacerlo bien</div>
               {claves.map((c, i) => (
                 <div key={i} style={{ display: 'flex', gap: 9, alignItems: 'flex-start', fontSize: 14.5, lineHeight: 1.35, padding: '4px 0', color: TEXT }}>
-                  <span aria-hidden="true" style={{ flex: 'none', width: 18, height: 18, borderRadius: 99, background: 'rgba(70,150,90,.14)', color: '#2F7F45', display: 'grid', placeItems: 'center', fontSize: 11, fontWeight: 800, marginTop: 1 }}>✓</span>{c}
+                  <span aria-hidden="true" style={{ flex: 'none', width: 18, height: 18, borderRadius: 99, background: 'rgba(70,150,90,.14)', color: '#2A6A3A', display: 'grid', placeItems: 'center', fontSize: 11, fontWeight: 800, marginTop: 1 }}>✓</span>{c}
                 </div>
               ))}
             </div>

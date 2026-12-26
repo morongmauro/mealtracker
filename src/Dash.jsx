@@ -624,17 +624,17 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
           palabra debajo), en una sola línea, para no quitarle el
           protagonismo a las gráficas. */}
       {/* Cuatro botones juntos (con «space-between» quedaban regados por todo el ancho). */}
-      <FilaCristal data-atajos style={{ marginTop: 6, justifyContent: 'flex-start', gap: 10 }}>
+      <FilaCristal data-atajos style={{ marginTop: 6, justifyContent: 'flex-start', gap: 6 }}>
         {/* Respira vive donde hace falta (el día de descanso, el cierre de la
             rutina y Ajustes); el Reto vuelve aquí cuando haya un reto. */}
-        {wa && <BotonCristal tono={TONO_ATAJOS.dash} icono={enPrueba() ? WhatsappLogo : ChatCircle} color="#25A35A" ancho={54} href={wa}>Coach</BotonCristal>}
-        <BotonCristal tono={TONO_ATAJOS.dash} icono={UsersThree} color="#2F6CC4" ancho={54} badge={nuevosComunidad} data-abrir-comunidad rotulo="Comunidad"
+        {wa && <BotonCristal tono={TONO_ATAJOS.dash} icono={enPrueba() ? WhatsappLogo : ChatCircle} color="#25A35A" ancho={66} href={wa}>Coach</BotonCristal>}
+        <BotonCristal tono={TONO_ATAJOS.dash} icono={UsersThree} color="#2F6CC4" ancho={66} badge={nuevosComunidad} data-abrir-comunidad rotulo="Comunidad"
           aria-label={`Comunidad${nuevosComunidad ? ` · ${nuevosComunidad} ${nuevosComunidad === 1 ? 'nueva' : 'nuevas'}` : ''}`}
           onClick={() => setVista('comunidad')}>Comunidad</BotonCristal>
-        {acciones.recordatorios && <BotonCristal tono={TONO_ATAJOS.dash} icono={Bell} color="#C95F17" ancho={54} badge={pendientes + sinLeerAvisos} rotulo="Avisos" data-campanita onClick={acciones.recordatorios}>Recordatorios</BotonCristal>}
-        <BotonCristal tono={TONO_ATAJOS.dash} icono={GearSix} color="#636366" ancho={54} data-abrir-config rotulo="Ajustes" onClick={() => setVista('config')}>Configuración</BotonCristal>
+        {acciones.recordatorios && <BotonCristal tono={TONO_ATAJOS.dash} icono={Bell} color="#C95F17" ancho={66} badge={pendientes + sinLeerAvisos} rotulo="Avisos" data-campanita onClick={acciones.recordatorios}>Recordatorios</BotonCristal>}
+        <BotonCristal tono={TONO_ATAJOS.dash} icono={GearSix} color="#636366" ancho={66} data-abrir-config rotulo="Ajustes" onClick={() => setVista('config')}>Configuración</BotonCristal>
         {/* Solo el coach: el CRM dentro de la app (vistaCoach.js). */}
-        {esCoach(name) && <BotonCristal tono={TONO_ATAJOS.dash} icono={Briefcase} color="#1F1F1F" ancho={54} data-vista-coach-btn rotulo="CRM" aria-label="Vista coach (CRM)" onClick={() => abrirVistaCoach(name)}>Vista coach</BotonCristal>}
+        {esCoach(name) && <BotonCristal tono={TONO_ATAJOS.dash} icono={Briefcase} color="#1F1F1F" ancho={66} data-vista-coach-btn rotulo="CRM" aria-label="Vista coach (CRM)" onClick={() => abrirVistaCoach(name)}>Vista coach</BotonCristal>}
       </FilaCristal>
 
       {/* El coach respondió una nota suya (Bandeja del CRM): arriba, hasta «Entendido». */}
@@ -828,7 +828,7 @@ function LoProximo({ aprende, alAbrir, arriba = false }) {
 // abre ahí mismo. Lo que dejó abierto se recuerda mientras use la app. ──
 const abiertosDash = new Set();
 function Plegable({ id, titulo, dato, accion = null, children }) {
-  const [abierto, setAbierto] = useState(() => abiertosDash.has(id));
+  const [abierto, setAbierto] = useState(() => abiertosDash.has(id) || (typeof window !== 'undefined' && window.__mtDashAbierto === true));   // __mtDashAbierto: solo las pruebas
   const cambiar = () => { if (abierto) abiertosDash.delete(id); else abiertosDash.add(id); setAbierto(!abierto); };
   return (
     <div data-plegable={id} data-abierto={abierto ? '1' : '0'}>
@@ -898,7 +898,7 @@ function TarjetaAprende({ aprende, alAbrir = null }) {
 // ── Tu último ciclo y Tu balance: lo esencial, sin caja (son datos). La
 // pantalla completa se abre desde «Ver cierre» / «Ver balance». ──
 function TarjetaCierre({ cierre }) {
-  const color = { logro: '#2F7F45', medio: '#24579F', aliento: '#B5561A' }[cierre.tono];
+  const color = { logro: '#2A6A3A', medio: '#24579F', aliento: '#B5561A' }[cierre.tono];
   return (
     <Tarjeta>
       <div data-tarjeta-cierre>
@@ -1203,7 +1203,7 @@ function DetalleComida({ comida, destacados, alCalendario }) {
               const pr = comida.promedio[m.k];
               return (
                 <div key={m.k} style={{ padding: '10px 0', borderTop: `1px solid ${CREMA}` }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 }}>
                     <span style={{ fontSize: 14.5, fontWeight: 700, color: TEXT }}>{m.nombre}</span>
                     <span style={{ fontSize: 13.5, color: TEXT_MUTED, fontVariantNumeric: 'tabular-nums' }}>
                       <b style={{ color: TEXT }}>{fmt(pr.valor)}</b> / {fmt(comida.meta[m.k])} {m.u} · <b style={{ color: m.color }}>{pr.pct} %</b>
@@ -1299,7 +1299,7 @@ function TusAlimentos({ d }) {
     { id: 'carbos', titulo: 'El que más carbohidratos te dio', color: C_CARBS, lista: d.carbos, valor: (x) => g(x.c) },
     { id: 'grasa', titulo: 'El que más grasa te dio', color: C_FAT, lista: d.grasa, valor: (x) => g(x.g) },
     { id: 'omega3', titulo: 'Grasa buena (omega-3)', color: '#178A8F', lista: d.omega3, valor: (x) => `${fmt(Math.round(x.omega3 * 10) / 10)} g` },
-    { id: 'fibra', titulo: 'El que más fibra te dio', color: '#2F7F45', lista: d.fibra, valor: (x) => g(x.fiber) },
+    { id: 'fibra', titulo: 'El que más fibra te dio', color: '#2A6A3A', lista: d.fibra, valor: (x) => g(x.fiber) },
     { id: 'azucar', titulo: 'El de más azúcar añadida', color: '#C2413B', lista: d.azucar, valor: (x) => g(x.sugar) },
   ].filter(f => f.lista.length);
   return (
@@ -1765,7 +1765,7 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
     <section data-recordatorios-dash data-hoy-hechos={`${hoyHechos}/${hoyItems.length}`} style={{ marginTop: 10, background: '#FFFFFF', borderRadius: 20, boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', padding: '7px 6px 3px 14px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 8px 0 0', minHeight: 20 }}>
         <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.06em', color: TEXT_MUTED }}>
-          HOY{hoyItems.length ? <span style={{ color: todoHecho ? '#2F7F45' : TEXT }}> · {todoHecho ? 'todo listo ✓' : `${hoyHechos} de ${hoyItems.length}`}</span> : null}
+          HOY{hoyItems.length ? <span style={{ color: todoHecho ? '#2A6A3A' : TEXT }}> · {todoHecho ? 'todo listo ✓' : `${hoyHechos} de ${hoyItems.length}`}</span> : null}
         </span>
         {items.length > 0 && (
           <button data-ver-recordatorios onClick={() => setTodos(t => !t)} style={{ border: 0, background: 'none', padding: '12px 8px', margin: '-12px -4px', fontFamily: 'inherit', fontSize: 12.5, fontWeight: 700, color: TEXT, cursor: 'pointer' }}>

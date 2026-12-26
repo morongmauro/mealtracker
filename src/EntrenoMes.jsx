@@ -846,7 +846,7 @@ function Rot({ children }) {
 }
 
 const flecha = {
-  width: 36, height: 36, borderRadius: 999, border: `1px solid ${BORDER}`,
+  width: 44, height: 44, borderRadius: 999, border: `1px solid ${BORDER}`,
   background: 'transparent', color: TEXT_MUTED, fontSize: 17, cursor: 'pointer',
   fontFamily: 'inherit', lineHeight: 1,
 };
@@ -1023,7 +1023,7 @@ function ChipRutina({ nombre, hecha, movida, P, lineas, grande, arrastre, alToca
       // Movida o añadida por el cliente: borde de puntitos (no rayas).
       border: `${movida && !hecha ? 2 : 1.5}px ${movida && !hecha ? 'dotted' : 'solid'} ${hecha ? GRAFITO_CAL : P.base}`,
       borderRadius: grande ? 12 : 6, padding: grande ? '8px 11px' : '3px 2px',
-      fontSize: grande ? 15 : 12, fontWeight: 750, lineHeight: 1.18, textAlign: 'left',
+      fontSize: grande ? 15 : 13, fontWeight: 750, lineHeight: 1.18, textAlign: 'left',
       WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none', cursor: 'grab',
     }}>
       {grande && hecha && <Check size={16} weight="bold" color={AMARILLO_CAL} style={{ flex: 'none' }} />}
@@ -2468,7 +2468,7 @@ function LeyendaCal({ ciclo = false }) {
   );
   const boton = (
     <button type="button" data-leyenda-abrir aria-expanded={abierta} onClick={() => setAbierta(a => !a)} style={{
-      display: 'flex', alignItems: 'center', gap: 6, border: 0, background: 'transparent', padding: '12px 4px 0', cursor: 'pointer',
+      display: 'flex', alignItems: 'center', gap: 6, border: 0, background: 'transparent', padding: '4px 4px 0', minHeight: 44, cursor: 'pointer',
       fontFamily: 'inherit', fontSize: 13, fontWeight: 700, color: TEXT_MUTED,
     }}>
       <Info size={15} weight="bold" />¿Qué significa cada ícono?

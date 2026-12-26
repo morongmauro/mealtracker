@@ -423,7 +423,7 @@ export function TarjetaCardioCoach({ ev, fecha, nombre, sesionId = null, alCambi
         margin: enRutina ? '10px 0 12px' : 0,
       }}>
         <span style={{ width: 36, height: 36, borderRadius: 12, flexShrink: 0, display: 'grid', placeItems: 'center',
-          background: hecho ? '#E3F1E6' : (v2 ? A.tint : ACCENT_LIGHT), color: hecho ? '#2F7F45' : (v2 ? A.ink : ACCENT_DARK) }}>
+          background: hecho ? '#E3F1E6' : (v2 ? A.tint : ACCENT_LIGHT), color: hecho ? '#2A6A3A' : (v2 ? A.ink : ACCENT_DARK) }}>
           <IconoActividad slug={ev.slug} size={19} />
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -436,7 +436,7 @@ export function TarjetaCardioCoach({ ev, fecha, nombre, sesionId = null, alCambi
           {ev.detalle && <div style={{ fontSize: 13, color: TEXT_MUTED, marginTop: 2, lineHeight: 1.4 }}>{ev.detalle}</div>}
         </div>
         {hecho ? (
-          <span data-cardio-hecho style={{ flexShrink: 0, fontSize: 13, fontWeight: 750, color: '#2F7F45' }}>✓ Hecho</span>
+          <span data-cardio-hecho style={{ flexShrink: 0, fontSize: 13, fontWeight: 750, color: '#2A6A3A' }}>✓ Hecho</span>
         ) : !futuro && !cerrada && (
           <button data-ya-lo-hice onClick={() => setAbierta(true)} style={{
             flexShrink: 0, border: 0, borderRadius: 999, padding: '9px 13px', cursor: 'pointer', fontFamily: 'inherit',
@@ -502,7 +502,7 @@ function TarjetaCardioOpciones({ ev, op, fecha, nombre, sesionId, alCambio, enRu
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
           <span style={{ width: 36, height: 36, borderRadius: 12, flexShrink: 0, display: 'grid', placeItems: 'center',
-            background: hecho ? '#E3F1E6' : (v2 ? A.tint : ACCENT_LIGHT), color: hecho ? '#2F7F45' : (v2 ? A.ink : ACCENT_DARK) }}>
+            background: hecho ? '#E3F1E6' : (v2 ? A.tint : ACCENT_LIGHT), color: hecho ? '#2A6A3A' : (v2 ? A.ink : ACCENT_DARK) }}>
             <IconoActividad slug={op.lista[0].slug || ev.slug} size={19} />
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -513,7 +513,7 @@ function TarjetaCardioOpciones({ ev, op, fecha, nombre, sesionId, alCambio, enRu
               {ev.hora ? `${String(ev.hora).slice(0, 5)} · ` : ''}{ev.titulo}
             </div>
           </div>
-          {hecho && <span data-cardio-hecho style={{ flexShrink: 0, fontSize: 13, fontWeight: 750, color: '#2F7F45' }}>✓ Hecho</span>}
+          {hecho && <span data-cardio-hecho style={{ flexShrink: 0, fontSize: 13, fontWeight: 750, color: '#2A6A3A' }}>✓ Hecho</span>}
         </div>
         <div data-cardio-lista style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 10 }}>
           {op.lista.map((o, i) => (

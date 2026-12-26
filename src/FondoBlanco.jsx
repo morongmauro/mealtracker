@@ -8,7 +8,6 @@
 // Se hace con una hoja de estilos encima de lo de siempre: quitarla deja la
 // app exactamente como estaba.
 // ─────────────────────────────────────────────────────────────────────────
-import { CSS_ESCALA } from './escalaLetra.js';
 import React from 'react';
 import { COLORES_MODULO, INTENSIDAD_FONDO as I, cabecerasPrueba } from './vistaApp.js';
 
@@ -162,5 +161,5 @@ export default function EstiloFondoBlanco({ activo, prueba = false, l25 = false 
     if (prueba && l25) h.setAttribute('data-lote25', ''); else h.removeAttribute('data-lote25');
     return () => { h.removeAttribute('data-fondo-blanco'); h.removeAttribute('data-vista-prueba'); h.removeAttribute('data-lote25'); };
   }, [activo, prueba, l25]);
-  return activo ? <style data-estilo-fondo-blanco>{CSS}{prueba ? '\n' + CSS_PRUEBA + CSS_CAMBIO + (l25 ? CSS_L25 + '\n' + CSS_ESCALA : '') : ''}{cabecerasPrueba() ? '\n' + CSS_CABECERAS : ''}</style> : null;
+  return activo ? <style data-estilo-fondo-blanco>{CSS}{prueba ? '\n' + CSS_PRUEBA + CSS_CAMBIO + (l25 ? CSS_L25 : '') : ''}{cabecerasPrueba() ? '\n' + CSS_CABECERAS : ''}</style> : null;
 }

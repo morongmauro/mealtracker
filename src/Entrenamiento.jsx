@@ -2495,45 +2495,45 @@ function HojaCierre({ hechas, total, onCerrar, onSaltar, onCancelar, guardando, 
         <div style={{ fontSize: 17, fontWeight: 750, color: TEXT, letterSpacing: '-0.01em', margin: '22px 0 2px' }}>¿Qué tan intensa fue tu sesión?</div>
         <div style={{ fontSize: 13, color: TEXT_LIGHT, marginBottom: 12 }}>Del 1 al 10. Lo usa tu coach para ajustar tu plan.</div>
 
-        {/* Del 1 al 10, en una fila, cada número con su tono: azul suave → amarillo →
-            rojo. Grandes y separados: se toca con el pulgar, de pie. */}
-        <div data-escala-intensidad style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-          <Snowflake size={19} weight="bold" color="#5B97E3" style={{ flex: 'none' }} aria-hidden="true" />
-          <div style={{ flex: 1, minWidth: 0, display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 4 }}>
+        {/* Del 1 al 10, cada número con su tono: azul suave → amarillo → rojo.
+            Grandes y separados: se toca con el pulgar, de pie. */}
+        {/* Dos filas de cinco (dic 2026): en una sola fila cada número medía 27 px
+            de ancho y con la mano cansada se marcaba el de al lado. La segunda
+            fila empieza en el 6, justo donde empieza la zona de progreso. */}
+        <div data-escala-intensidad>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
             {Array.from({ length: 10 }, (_, i) => i + 1).map(n => {
               const activo = rpe === n;
               return (
                 <button key={n} onClick={() => setRpe(activo ? null : n)}
                   aria-label={`Percepción ${n}`} aria-pressed={activo}
                   style={{
-                    minWidth: 0, height: 44, borderRadius: 12, cursor: 'pointer', border: 0, padding: 0,
+                    minWidth: 0, height: 48, borderRadius: 12, cursor: 'pointer', border: 0, padding: 0,
                     background: tonoIntensidad(n, activo ? 1 : 0.17),
-                    color: activo ? '#fff' : tintaIntensidad(n),
-                    fontSize: 15, fontWeight: 750, fontFamily: 'inherit',
-                    transform: activo ? 'scale(1.12)' : 'none', transition: 'transform .15s ease, background .15s ease',
+                    color: activo ? (n === 10 ? '#fff' : TEXT) : tintaIntensidad(n),
+                    fontSize: 18, fontWeight: 750, fontFamily: 'inherit',
+                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5,
+                    transform: activo ? 'scale(1.06)' : 'none', transition: 'transform .15s ease, background .15s ease',
                     boxShadow: activo ? `0 6px 14px ${tonoIntensidad(n, 0.45)}` : 'none',
-                  }}>{n}</button>
+                  }}>
+                  {n === 1 && <Snowflake size={16} weight="bold" aria-hidden="true" />}{n}{n === 10 && <Fire size={16} weight="fill" aria-hidden="true" />}
+                </button>
               );
             })}
           </div>
-          <Fire size={19} weight="fill" color="#D64541" style={{ flex: 'none' }} aria-hidden="true" />
-        </div>
-        {/* Del 6 al 9: la zona donde se progresa. */}
-        <div style={{ display: 'flex', gap: 5, marginTop: 7 }}>
-          <span style={{ width: 19, flex: 'none' }} />
-          <div style={{ flex: 1, minWidth: 0, display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 4 }}>
-            <div data-zona-progreso style={{ gridColumn: '6 / 10', textAlign: 'center' }}>
+          {/* Del 6 al 9: la zona donde se progresa. */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, marginTop: 7 }}>
+            <div data-zona-progreso style={{ gridColumn: '1 / 5', textAlign: 'center' }}>
               <div style={{ height: 7, border: '2px solid #46965A', borderTop: 0, borderRadius: '0 0 8px 8px' }} />
-              <div style={{ fontSize: 12, fontWeight: 800, color: '#2F7F45', marginTop: 4, whiteSpace: 'nowrap' }}>Zona de progreso</div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: '#2A6A3A', marginTop: 4, whiteSpace: 'nowrap' }}>Zona de progreso</div>
             </div>
           </div>
-          <span style={{ width: 19, flex: 'none' }} />
         </div>
         {rpe && (() => {
           const nombre = SIGNIFICADO_INTENSIDAD(rpe);
           return (
             <div data-significado-intensidad style={{ marginTop: 12, padding: '11px 14px', borderRadius: 12, background: SURFACE_2, display: 'flex', alignItems: 'center', gap: 12 }}>
-              <b style={{ fontSize: 23, fontWeight: 850, color: tonoIntensidad(rpe), letterSpacing: '-0.02em', minWidth: 24, textAlign: 'center' }}>{rpe}</b>
+              <b style={{ fontSize: 22, fontWeight: 850, color: tintaIntensidad(rpe), letterSpacing: '-0.02em', minWidth: 24, textAlign: 'center' }}>{rpe}</b>
               <span style={{ minWidth: 0, fontSize: 14.5, fontWeight: 700, color: TEXT }}>{nombre}</span>
             </div>
           );

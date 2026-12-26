@@ -129,10 +129,10 @@ export function AvisoSuma({ evento, alCerrar }) {
         {/* Una sola línea: la tarjeta de la comida ya trae la barra y lo que
             llevas del día; repetirlo aquí era confirmar lo mismo dos veces. */}
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', color: verde, animation: 'mt-sube .5s ease-out both' }}>
+          <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.03em', color: verde, animation: 'mt-sube .5s ease-out both' }}>
             +<Conteo valor={suma} ms={600} /> kcal
           </span>
-          <span style={{ fontSize: 14, fontWeight: 700, color: '#3A3A3C' }}>
+          <span style={{ fontSize: 15, fontWeight: 700, color: '#3A3A3C' }}>
             {enMeta ? '¡Día en tu meta!' : falta || 'registrado'}
           </span>
         </div>

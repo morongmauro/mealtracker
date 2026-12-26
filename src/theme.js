@@ -9,7 +9,8 @@
 // continuar). VERDE (ACCENT) = confirmación/éxito y lo de la comida.
 //
 // EL SISTEMA (auditoría de dic 2026). Lo nuevo sale de aquí:
-//   Letra     13 etiqueta · 15 texto · 17 tarjeta · 19 series · 22 sección · 30 título
+//   Letra     13 etiqueta · 15 texto · 16 texto principal · 18 nombre · 22 título · 28 portada · 36 cifra
+//             (letraLegible.js la aplica sola, aquí y en Aprendizaje)
 //   Botones   52 el principal · 44 los demás (nunca se toca menos de 44 × 44)
 //   Redondeo  12 campo · 20 tarjeta · 28 ventana · 999 botón   (RADIO)
 //   Sombra    tarjeta · flotante · ventana                     (SOMBRA)

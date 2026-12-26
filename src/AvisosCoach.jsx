@@ -79,7 +79,7 @@ export default function AvisosCoach({ onClose, onActivate, coachReminders = [], 
   };
   const pastilla = {
     checking: { txt: 'Verificando…', bg: '#F2F1EC', fg: TEXT_MUTED },
-    active: { txt: 'Activadas', bg: '#E3F1E6', fg: '#2F7F45' },
+    active: { txt: 'Activadas', bg: '#E3F1E6', fg: '#2A6A3A' },
     inactive: { txt: 'Sin activar', bg: '#FBEFCF', fg: '#8A6D16' },
     denied: { txt: 'Bloqueadas', bg: '#FBE9E5', fg: '#B4533F' },
     unsupported: { txt: 'No disponible aquí', bg: '#F2F1EC', fg: TEXT_MUTED },

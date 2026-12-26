@@ -1763,7 +1763,9 @@ function menuADia(menu, g) {
 }
 
 const COST_LABELS = { 1: 'Económica', 2: 'Moderada', 3: 'Premium' };
-const CHIP_MACRO = { fontStyle: 'normal', fontSize: 12, fontWeight: 750, padding: '2px 7px', borderRadius: 99, lineHeight: 1.3 };
+// Las cifras de cada receta: solo letra, con el color de cada macro. Eran
+// cuatro pastillas de color por tarjeta (dic 2026: 16 en la primera pantalla).
+const CHIP_MACRO = { fontStyle: 'normal', fontSize: 13, fontWeight: 750, lineHeight: 1.3 };
 const SORT_NOTES = {
   reco: 'Las más equilibradas en tiempo, costo y eficiencia nutricional. Nuestra selección para empezar.',
   rapidos: 'Ordenadas de menor a mayor tiempo de preparación.',
@@ -2050,10 +2052,10 @@ function MenuComida({ c, onAbrir, onCambiar, onRegistrar, onQuitar, registrada }
 function ChipsMacros({ t, sinCG = false }) {
   return (
     <span className="num" style={{ display: 'flex', gap: 5, alignItems: 'center', flexWrap: 'wrap' }}>
-      <i style={{ ...CHIP_MACRO, background: '#1F1F1F', color: '#FFFFFF' }}>{r0(t.kcal)} kcal</i>
-      <i style={{ ...CHIP_MACRO, background: 'rgba(238,132,52,0.16)', color: '#A8460B' }}>P {r0(t.p)}</i>
-      {!sinCG && <i style={{ ...CHIP_MACRO, background: 'rgba(242,201,76,0.26)', color: '#8A6A0C' }}>C {r0(t.c)}</i>}
-      {!sinCG && <i style={{ ...CHIP_MACRO, background: 'rgba(60,123,214,0.14)', color: '#2F6CC4' }}>G {r0(t.g)}</i>}
+      <i style={{ ...CHIP_MACRO, color: TEXT }}>{r0(t.kcal)} kcal</i>
+      <i style={{ ...CHIP_MACRO, color: '#A8460B' }}>P {r0(t.p)}</i>
+      {!sinCG && <i style={{ ...CHIP_MACRO, color: '#8A6A0C' }}>C {r0(t.c)}</i>}
+      {!sinCG && <i style={{ ...CHIP_MACRO, color: '#2F6CC4' }}>G {r0(t.g)}</i>}
     </span>
   );
 }
@@ -2062,7 +2064,7 @@ function NivelDia({ dia }) {
   const d = dia.desvio, col = NIVEL_COLOR[d.nivel];
   return <span style={{ fontSize: 12.5, fontWeight: 700, color: col }}>{NIVEL_TEXTO[d.nivel]} · {d.kcal > 0 ? '+' : ''}{d.kcal}%</span>;
 }
-const ETIQUETA_V2 = { fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#2F7F45' };
+const ETIQUETA_V2 = { fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#2A6A3A' };
 const botonMenuV2 = (oscuro) => ({ width: '100%', height: 48, borderRadius: 999, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 15, fontWeight: 700,
   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: oscuro ? '#1F1F1F' : '#F1F0EB', color: oscuro ? '#FFFFFF' : TEXT });
 const redondoV2 = (on) => ({ width: 38, height: 38, borderRadius: 999, border: 'none', display: 'grid', placeItems: 'center', cursor: 'pointer', flex: 'none',
@@ -3613,15 +3615,15 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
                 <div className="flex-1 min-w-0" data-receta-tarjeta-v2 style={conFoto ? { padding: '12px 14px 12px 0', alignSelf: 'center' } : undefined}>
                   <div className="truncate" style={{ fontSize: 15.5, fontWeight: 750, color: TEXT, letterSpacing: '-0.01em' }}>{favs.includes(recipe.id) && <EstrellaV2 data-tarjeta-favorita size={15} weight="fill" color={AMARILLO} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 5 }} />}{recipe.name}</div>
                   <div className="truncate" style={{ fontSize: 12.5, color: TEXT_MUTED, marginTop: 2 }}>
-                    {lote25() ? null : <>{displaySlot(recipe.slot)} · </>}{recipe.time} · {COST_LABELS[META[recipe.id].cost]}{isHighProtein(recipe) && <> · <span style={{ color: '#2F7F45', fontWeight: 650 }}>Alta proteína</span></>}
+                    {lote25() ? null : <>{displaySlot(recipe.slot)} · </>}{recipe.time} · {COST_LABELS[META[recipe.id].cost]}{isHighProtein(recipe) && <> · <span style={{ color: '#2A6A3A', fontWeight: 650 }}>Alta proteína</span></>}
                   </div>
                   {lote25() ? (
                     // Lote 28 (opción C, solo Mauro): kcal y macros en chips de los colores de la marca.
-                    <div className="num" data-receta-chips style={{ display: 'flex', gap: 5, marginTop: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                      <i style={{ ...CHIP_MACRO, background: '#1F1F1F', color: '#FFFFFF' }}>{r0(sc.totals.kcal)} kcal</i>
-                      <i style={{ ...CHIP_MACRO, background: 'rgba(238,132,52,0.16)', color: '#A8460B' }}>P {r0(sc.totals.p)}</i>
-                      <i style={{ ...CHIP_MACRO, background: 'rgba(242,201,76,0.26)', color: '#8A6A0C' }}>C {r0(sc.totals.c)}</i>
-                      <i style={{ ...CHIP_MACRO, background: 'rgba(60,123,214,0.14)', color: '#2F6CC4' }}>G {r0(sc.totals.g)}</i>
+                    <div className="num" data-receta-chips style={{ display: 'flex', gap: 10, marginTop: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                      <i style={{ ...CHIP_MACRO, color: TEXT }}>{r0(sc.totals.kcal)} kcal</i>
+                      <i style={{ ...CHIP_MACRO, color: '#A8460B' }}>P {r0(sc.totals.p)}</i>
+                      <i style={{ ...CHIP_MACRO, color: '#8A6A0C' }}>C {r0(sc.totals.c)}</i>
+                      <i style={{ ...CHIP_MACRO, color: '#2F6CC4' }}>G {r0(sc.totals.g)}</i>
                     </div>
                   ) : (
                   <div className="num" style={{ fontSize: 12.5, color: TEXT_MUTED, marginTop: 4 }}>

@@ -41,11 +41,11 @@ const anchoTexto = (t, px, peso, familia) => {
     return lienzo.measureText(String(t)).width;
   } catch (e) { return String(t).length * px * 0.62; }
 };
-// Los nombres de las secciones cerradas (12 px, la letra mínima de la app).
-const NOMBRE_PX = 12;
+// Los nombres de las secciones cerradas (13 px, la letra mínima de la app).
+const NOMBRE_PX = 13;
 const ANCHO_CERRADA = 30;
-// Con nombres, las opciones van a 12,5 px (por clase: la escala de letra no las sube a 13).
-const OPCION_PX = 12.5;
+// Las opciones, a 13: la misma etiqueta de toda la app.
+const OPCION_PX = 13;
 
 // secciones: [{ id, subs: [{ id, label, icono? }] }] en el orden de la barra.
 // punto: { [seccionId]: true } para el aviso de novedad.
@@ -110,6 +110,9 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
   // Cuatro opciones con texto (Aprendizaje): todavía más compacta y sin el
   // ícono de la sección, para que quepan enteras en un teléfono de 375 px.
   const muyApretada = subsAbiertas.filter(x => x.label).length >= 4;
+  // Con cuatro nombres (Aprendizaje) el ícono de la sección cabe desde 385 px;
+  // en teléfonos más angostos, «Programa» se salía del borde: van solo los nombres.
+  const conIconoSeccion = !muyApretada || (typeof window !== 'undefined' && window.innerWidth >= 385);
   // Vista en prueba: la barra flota más separada de los bordes del teléfono
   // y es un poco más alta; detrás, lo que pasa se desvanece hacia blanco
   // para que el texto de abajo nunca se mezcle con el de la barra.
@@ -135,7 +138,7 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
     if (typeof document === 'undefined') return null;
     let familia = 'sans-serif';
     try { familia = getComputedStyle(document.body).fontFamily || familia; } catch (e) { /* nada */ }
-    const disponible = Math.min(460, anchoVentana - 2 * (P ? 12 : 10)) - 2 * (P ? 6 : 5);
+    const disponible = Math.min(460, anchoVentana - 2 * 10) - 2 * (P ? 6 : 5);
     const anchos = {};
     secciones.forEach(x => { anchos[x.id] = Math.max(ANCHO_CERRADA, Math.ceil(anchoTexto(CORTO_SECCION[x.id] || NOMBRE_SECCION[x.id], NOMBRE_PX, 650, familia)) + 2); });
     // El relleno de las opciones, por sección: el más holgado que quepa
@@ -172,7 +175,7 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
       zIndex: 45, pointerEvents: 'none',
       // 12 px a los lados (antes 18): esos 12 px de más son los que dejan
       // caber los nombres de las secciones en un teléfono de 390.
-      padding: P ? '0 12px calc(14px + env(safe-area-inset-bottom, 0px))' : '0 10px calc(10px + env(safe-area-inset-bottom, 0px))',
+      padding: P ? '0 10px calc(14px + env(safe-area-inset-bottom, 0px))' : '0 10px calc(10px + env(safe-area-inset-bottom, 0px))',
       display: oculta ? 'none' : 'block',
     }}>
       {P && <div aria-hidden="true" data-velo-barra style={{
@@ -203,7 +206,8 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
         }
         .bv2-grupo { scrollbar-width: none; }
         .bv2-grupo::-webkit-scrollbar { display: none; }
-        .bv2-btn { -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .12s ease, background-color .2s ease, color .2s ease; }
+        .bv2-btn { position: relative; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .12s ease, background-color .2s ease, color .2s ease; }
+        .bv2-btn::after { content: ''; position: absolute; inset: -6px -2px; }
         .bv2-btn:active { transform: scale(.94); }
         @keyframes bv2Aparece { from { opacity: 0; } to { opacity: 1; } }
         .bv2-grupo { animation: bv2Aparece .3s ease-out; }
@@ -232,7 +236,7 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
                     ? { flex: `1 1 ${nombres.anchos[s.id]}px`, minWidth: nombres.anchos[s.id] }
                     : nombres && !nombres.conNombres && nombres.cerrada[seccion]
                     ? { flex: `1 1 ${nombres.cerrada[seccion]}px`, minWidth: nombres.cerrada[seccion] }
-                    : { flex: muyApretada ? '1 1 34px' : apretada ? '1 1 38px' : '1 1 42px', minWidth: muyApretada ? 34 : apretada ? 36 : 40 }),
+                    : { flex: muyApretada ? '1 1 34px' : apretada ? '1 1 38px' : '1 1 42px', minWidth: muyApretada ? (conIconoSeccion ? 30 : 34) : apretada ? 36 : 40 }),
                   height: P ? 54 : 48, borderRadius: 999, border: 'none',
                   background: 'transparent', color: '#6A6860', position: 'relative',
                   display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
@@ -245,7 +249,7 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
                 {/* Con el Dash abierto sobra ancho: cada ícono lleva su nombre
                     corto debajo. Con las opciones de otra sección abiertas los
                     botones miden ~36 px y el nombre no cabe. */}
-                {conNombres && <span data-nombre-seccion style={{ fontSize: 12, fontWeight: 650, lineHeight: 1, letterSpacing: '-0.01em', marginTop: 2 }}>{CORTO_SECCION[s.id] || NOMBRE_SECCION[s.id]}</span>}
+                {conNombres && <span data-nombre-seccion style={{ fontSize: 13, fontWeight: 650, lineHeight: 1, letterSpacing: '-0.01em', marginTop: 2 }}>{CORTO_SECCION[s.id] || NOMBRE_SECCION[s.id]}</span>}
                 {/* Con otra sección abierta: el nombre también, si cabe en este
                     teléfono (se midió arriba). Así nunca hay que adivinar el ícono. */}
                 {!conNombres && nombres && nombres.conNombres && <span data-nombre-seccion="corto" className="bv2-nombre">{CORTO_SECCION[s.id] || NOMBRE_SECCION[s.id]}</span>}
@@ -281,7 +285,7 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
               }}>
               {/* El ícono de la sección se queda a la vista con sus opciones
                   abiertas: se sabe en qué parte de la app se está. */}
-              {(!sinSubs || comoLasDemas) && (
+              {(!sinSubs || comoLasDemas) && conIconoSeccion && (
                 <span aria-hidden="true" data-icono-seccion={s.id} style={{
                   flex: 'none', display: 'grid', placeItems: 'center', width: muyApretada ? 18 : 22, height: P ? 44 : 38, marginLeft: muyApretada ? 1 : 3, color: c.ink,
                 }}><Icono size={muyApretada ? 18 : 20} weight="fill" /></span>
@@ -297,12 +301,12 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
                     style={{
                       flex: 'none', height: P ? 44 : 38, borderRadius: 999, border: 'none', cursor: 'pointer',
                       padding: nombres && nombres.relleno[s.id] && !sinSubs ? `0 ${nombres.relleno[s.id]}px`
-                        : SubIcono && !o.label ? '0 9px' : SubIcono ? '0 12px 0 10px' : muyApretada ? '0 5px' : apretada ? '0 7px' : '0 9px',
+                        : SubIcono && !o.label ? '0 9px' : SubIcono ? '0 12px 0 10px' : muyApretada ? (conIconoSeccion ? '0 3.5px' : '0 5px') : apretada ? '0 7px' : '0 9px',
                       // La activa es una pastilla de cristal blanco con la letra
                       // en el color de la sección: se distingue sin gritar.
                       background: activo ? 'rgba(255,255,255,0.92)' : 'transparent',
                       color: c.ink, opacity: activo ? 1 : 0.8,
-                      fontFamily: 'inherit', ...(nombres && nombres.relleno[s.id] && !sinSubs ? {} : { fontSize: muyApretada ? 12 : apretada ? 12.5 : 13 }), fontWeight: activo ? 700 : 600,
+                      fontFamily: 'inherit', ...(nombres && nombres.relleno[s.id] && !sinSubs ? {} : { fontSize: 13 }), fontWeight: activo ? 700 : 600,
                       letterSpacing: '-0.01em', whiteSpace: 'nowrap',
                       display: 'flex', alignItems: 'center', gap: 5,
                       boxShadow: activo ? '0 1px 2px rgba(40,40,30,0.06), 0 4px 12px rgba(40,40,30,0.08)' : 'none',

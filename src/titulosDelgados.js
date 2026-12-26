@@ -38,7 +38,8 @@ function ajustar(raiz) {
   raiz.querySelectorAll('*').forEach(ajustarUno);
 }
 
-export function titulosDelgados() {
+// `clases`: en Aprendizaje las pantallas se muestran cambiando su clase.
+export function titulosDelgados({ clases = false } = {}) {
   if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
   const pendientes = new Set(), sueltos = new Set();
   let programado = false;
@@ -57,8 +58,9 @@ export function titulosDelgados() {
   new MutationObserver((ms) => {
     for (const m of ms) {
       if (m.type === 'childList') m.addedNodes.forEach(n => { if (n.nodeType === 1) pedir(n); });
+      else if (m.attributeName === 'class') pedir(m.target);
       else if (m.target.nodeType === 1) pedirUno(m.target);
     }
-  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: clases ? ['style', 'class'] : ['style'] });
   pedir(document.body);
 }

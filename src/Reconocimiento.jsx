@@ -142,7 +142,7 @@ export default function Reconocimiento({
               {chips.map(([b, s], i) => (
                 <div key={i} data-rc-chip style={{ minWidth: 0 }}>
                   <b style={{ display: 'block', fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', color: TEXT, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{b}</b>
-                  <span data-letra-fija style={{ fontSize: 14, color: TEXT_MUTED, lineHeight: 1.25, display: 'block', whiteSpace: 'nowrap' }}>{s}</span>
+                  <span data-letra-fija style={{ fontSize: 13, color: TEXT_MUTED, lineHeight: 1.25, display: 'block', whiteSpace: 'nowrap' }}>{s}</span>
                 </div>
               ))}
             </div>

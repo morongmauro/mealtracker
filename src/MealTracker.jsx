@@ -8758,17 +8758,17 @@ function NotaRecetario({ onAbrir, query = '', v2 = v2Activa() }) {
     }}>
       <div className="text-[12px]" style={{ color: TEXT, lineHeight: 1.55 }}>
         {larga ? <>
-          Esto son <strong>proporciones con tus ingredientes registrados</strong> — lo que ya comes, en las cantidades que cuadran tu meta.
-          Aparte, está el <strong>Recetario</strong>: platos completos con su paso a paso, algunos con estos mismos ingredientes y otros con ingredientes distintos.
+          Esto va <strong>con lo que ya comes</strong>. En el <strong>Recetario</strong> hay platos completos, paso a paso.
         </> : null}
       </div>
       <div className="mt-2.5 flex items-center gap-2 flex-wrap">
         {query && <BotonRecetario v2={v2} label="Recetas con esto" onClick={() => onAbrir({ query })} />}
-        <button onClick={() => onAbrir({})}
+        {/* Un solo botón: el que busca con lo suyo; si no hay nada que buscar, el recetario entero. */}
+        {!query && <button onClick={() => onAbrir({})}
           className="px-3 py-1.5 rounded-full text-[12px] font-semibold active:scale-95 transition"
           style={{ background: 'rgba(255,255,255,0.85)', color: TEXT, boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
           Ver todo el recetario
-        </button>
+        </button>}
       </div>
     </div>
   );
@@ -8831,7 +8831,7 @@ function TarjetaComidaV2({ e, isHistorical, goals, totals, quantityWarning, esFa
       <div data-tarjeta-comida style={{ width: '100%', maxWidth: '92%', background: '#FFFFFF', borderRadius: '20px 20px 20px 6px', padding: '12px 14px 12px',
         boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', fontFamily: 'inherit', lineHeight: 1.25 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#2F7F45', background: '#E3F0E6', padding: '4px 9px', borderRadius: 99 }}>{e.meal}</span>
+          <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#2A6A3A', background: '#E3F0E6', padding: '4px 9px', borderRadius: 99 }}>{e.meal}</span>
           <span style={{ fontSize: 12.5, fontWeight: 600, color: TEXT_LIGHT }}>{e.time}</span>
           <span style={{ flex: 1 }} />
           {onFavorite && <button onClick={() => onFavorite(e)} style={boton} aria-label={esFavorita ? 'Ya está en favoritos' : 'Guardar en favoritos'}><Star size={20} style={{ color: esFavorita ? C_CARBS : TEXT_LIGHT, fill: esFavorita ? C_CARBS : 'none' }} /></button>}
@@ -8871,7 +8871,7 @@ function TarjetaComidaV2({ e, isHistorical, goals, totals, quantityWarning, esFa
             </div>
             <div className="num" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 6, fontSize: 12.5 }}>
               <span style={{ color: TEXT_MUTED }}>Llevas <b style={{ color: TEXT }}>{Math.round(totals.kcal).toLocaleString('es-CO')}</b> de {Math.round(meta).toLocaleString('es-CO')} kcal</span>
-              {nota && <span style={{ color: '#2F7F45', fontWeight: 800, textAlign: 'right' }}>{nota}</span>}
+              {nota && <span style={{ color: '#2A6A3A', fontWeight: 800, textAlign: 'right' }}>{nota}</span>}
             </div>
           </div>
         )}
@@ -11190,7 +11190,7 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
     const registrados = conDatos.length;
     const promKcal = registrados ? Math.round(conDatos.reduce((a, c) => a + (c.data.kcal || 0), 0) / registrados) : 0;
     const enMeta = conDatos.filter(c => estadoDelDia(c)?.clave === 'meta').length;
-    const flecha = { width: 38, height: 38, borderRadius: 999, border: 'none', background: '#FFFFFF', color: TEXT, cursor: 'pointer',
+    const flecha = { width: 44, height: 44, borderRadius: 999, border: 'none', background: '#FFFFFF', color: TEXT, cursor: 'pointer',
       display: 'grid', placeItems: 'center', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' };
     const chip = (clave) => clave === 'meta'
       ? { background: '#E3F0E6', color: SECCION.comida.ink, border: '1.5px solid #E3F0E6' }
@@ -11217,7 +11217,7 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
             <ChevronRight size={18} strokeWidth={2.4} />
           </button>
         </div>
-        <div style={{ fontSize: 13, color: TEXT_MUTED, textAlign: 'center', marginBottom: 10 }}>Toca un día para ver lo que comiste</div>
+        <div style={{ height: 8 }} />
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginBottom: 12 }}>
           {[[`${registrados}`, `/${g.dias}`, 'días registrados'], [promKcal ? promKcal.toLocaleString('es-CO') : '—', '', 'kcal promedio'], [`${enMeta}`, '', 'días en meta']].map(([n, extra, t]) => (
@@ -11229,8 +11229,8 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 3, marginBottom: 6 }}>
-          {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(d => (
-            <div key={d} style={{ fontSize: 12, fontWeight: 800, color: VERDE_V2, textAlign: 'center', letterSpacing: '.02em' }}>{d}</div>
+          {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => (
+            <div key={d} style={{ fontSize: 13, fontWeight: 800, color: SECCION.comida.ink, textAlign: 'center', letterSpacing: '.02em' }}>{d}</div>
           ))}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 3 }}>
@@ -11246,11 +11246,14 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
                 style={{
                   minHeight: 58, borderRadius: 12, padding: '4px 3px', cursor: futuro ? 'default' : 'pointer', fontFamily: 'inherit',
                   display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 4, minWidth: 0,
-                  background: esHoy ? '#F2F8F3' : '#FFFFFF', opacity: futuro ? 0.45 : 1,
+                  background: clave === 'meta' ? '#DDEFE1' : esHoy ? '#F2F8F3' : '#FFFFFF', opacity: futuro ? 0.45 : 1,
                   border: esHoy ? `1.5px solid ${VERDE_V2}` : '1px solid rgba(31,31,31,0.07)',
                 }}>
                 <span style={{ fontSize: 13, fontWeight: 800, color: esHoy ? SECCION.comida.ink : TEXT_MUTED, textAlign: 'left', padding: '0 2px' }}>{c.dia}</span>
-                {c.data && (
+                {/* Verde = en tu meta, sin número (dic 2026): repetir las kcal en los
+                    30 días llenaba la pantalla y escondía los que se salieron. La
+                    cifra sale solo en esos; la de cualquier día, al tocarlo. */}
+                {c.data && clave !== 'meta' && (
                   <span data-letra-fija style={{ ...chip(clave), position: 'relative', borderRadius: 7, fontSize: 13, fontWeight: 750, padding: '2px 0', textAlign: 'center', letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                     {fmt1((c.data.kcal || 0) / 1000)}k{clave && flechita[clave] ? <span aria-hidden="true" style={{ position: 'absolute', top: -13, right: 1, fontSize: 13, fontWeight: 800, lineHeight: 1 }}>{flechita[clave]}</span> : null}
                   </span>
@@ -11731,7 +11734,7 @@ function VistaDia({ fecha, setFecha, hoy, historia, detalle, goals, onBorrarComi
   // la marca (verde de la sección y los de cada macro). Sin oliva.
   if (v2) {
     const sombra = '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.06)';
-    const flecha = { width: 38, height: 38, borderRadius: 99, border: 0, background: '#FFFFFF', boxShadow: sombra, display: 'grid', placeItems: 'center', cursor: 'pointer' };
+    const flecha = { width: 44, height: 44, borderRadius: 99, border: 0, background: '#FFFFFF', boxShadow: sombra, display: 'grid', placeItems: 'center', cursor: 'pointer' };
     const r1 = (x) => fmt1(x ?? 0);
     const MACRO = [
       { k: 'kcal', t: 'Calorías', u: '', color: '#46965A' },
@@ -11776,7 +11779,7 @@ function VistaDia({ fecha, setFecha, hoy, historia, detalle, goals, onBorrarComi
             </div>
             {pct != null && (
               <div style={{ fontSize: 13.5, color: TEXT_MUTED, margin: '10px 2px 0' }}>
-                <b style={{ color: '#2F7F45' }}>{pct} %</b> de tu meta de calorías{datos.water ? ` · ${datos.water} ml de agua` : ''}
+                <b style={{ color: '#2A6A3A' }}>{pct} %</b> de tu meta de calorías{datos.water ? ` · ${datos.water} ml de agua` : ''}
               </div>
             )}
             <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: TEXT_MUTED, margin: '18px 2px 8px' }}>Lo que comiste</div>
@@ -11785,7 +11788,7 @@ function VistaDia({ fecha, setFecha, hoy, historia, detalle, goals, onBorrarComi
                 {comidas.map((e, i) => (
                   <div key={e.id ?? i} data-comida-dia style={{ background: '#FFFFFF', borderRadius: 20, boxShadow: sombra, padding: '11px 13px 10px', lineHeight: 1.25 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#2F7F45', background: '#E3F0E6', padding: '4px 9px', borderRadius: 99 }}>{e.meal}</span>
+                      <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#2A6A3A', background: '#E3F0E6', padding: '4px 9px', borderRadius: 99 }}>{e.meal}</span>
                       {e.time && <span style={{ fontSize: 12.5, fontWeight: 600, color: TEXT_LIGHT }}>{e.time}</span>}
                       <span style={{ flex: 1 }} />
                       <span className="num" style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>{Math.round(e.kcal ?? 0)} <span style={{ fontSize: 12, color: TEXT_MUTED }}>kcal</span></span>
@@ -12485,7 +12488,7 @@ Validación: 1g P=4 kcal, 1g C=4 kcal, 1g G=9 kcal. Suma macros entre 85-115% de
 
       <div role="group" aria-label="Tipo de comida" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 4, background: '#F1EFE9', borderRadius: RADIO.boton, padding: 4, marginBottom: 8 }}>
         {['desayuno', 'almuerzo', 'cena', 'snack'].map(m => (
-          <button key={m} type="button" data-letra-fija onClick={() => setMeal(m)} aria-pressed={meal === m} style={{ height: 40, borderRadius: RADIO.boton, border: 0, padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 700,
+          <button key={m} type="button" data-letra-fija onClick={() => setMeal(m)} aria-pressed={meal === m} style={{ height: 40, borderRadius: RADIO.boton, border: 0, padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: 700,
             background: meal === m ? TEXT : 'transparent', color: meal === m ? '#FFFFFF' : TEXT_MUTED }}>{capFirst(m)}</button>
         ))}
       </div>
@@ -12599,7 +12602,7 @@ function Welcome({ onContinue, onTutorial, tutorialOpen, onCloseTutorial }) {
           {/* Línea Maestra — gesto visual único */}
           <div className="h-[2px] w-14 mt-5 rounded-full" style={{ background: ACCENT }} />
           <div className="text-[19px] font-bold mt-4" style={{ color: ACCENT_DARK, letterSpacing: '0.005em' }}>
-            Entrenamiento y alimentación
+            Entrenamiento<br />y alimentación
           </div>
         </div>
 

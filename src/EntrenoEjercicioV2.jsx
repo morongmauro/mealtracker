@@ -135,7 +135,7 @@ export function fasesDeTramos(tramos) {
 const MOMENTO = {
   calentamiento: { titulo: 'Calentamiento y movilidad', bajada: 'Cardio suave, movilidad y activación', Icono: Fire, color: '#C95F17', tinte: '#FBEADB' },
   fuerza:        { titulo: 'Fuerza', bajada: 'El trabajo principal', Icono: Barbell, color: AZUL, tinte: SECCION.entreno.tint },
-  enfriamiento:  { titulo: 'Enfriamiento', bajada: 'Cardio de cierre y estiramientos', Icono: Wind, color: '#2F7F45', tinte: '#E3F1E6' },
+  enfriamiento:  { titulo: 'Enfriamiento', bajada: 'Cardio de cierre y estiramientos', Icono: Wind, color: '#2A6A3A', tinte: '#E3F1E6' },
 };
 
 export function SeparadorMomento({ fase, hechos, total }) {
@@ -250,7 +250,7 @@ function Nombres({ e, tam = 17, alTocar }) {
   const tocable = alTocar ? {
     role: 'button', tabIndex: 0, 'data-nombre-video': '1', 'aria-label': `Ver video de ${n.grande}`, onClick: alTocar,
     onKeyDown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alTocar(); } },
-    style: { cursor: 'pointer', WebkitTapHighlightColor: 'transparent' },
+    style: { cursor: 'pointer', WebkitTapHighlightColor: 'transparent', minHeight: 44 },
   } : {};
   return (
     <div {...tocable}>
@@ -275,15 +275,17 @@ const textoDescansoCorto = (seg) => {
 // lo gris se llena, lo blanco con sombra se toca.
 // `corto`: el texto que va cuando el espacio es angosto (los circuitos).
 function Botones({ items, chico = false, soloIconos = false, chicos = false }) {
-  // Vista compacta: solo el ícono, en círculos chicos al lado del nombre.
+  // Vista compacta: solo el ícono, en círculos chicos al lado del nombre. Sin
+  // «Ficha»: la foto y el nombre ya la abren, y era un botón de más en cada
+  // ejercicio (dic 2026, saturación: 23 cosas para tocar en una pantalla).
   if (soloIconos) return (
-    <div data-botones data-botones-iconos style={{ display: 'flex', gap: chicos ? 2 : 6, flex: 'none' }}>
-      {items.map(({ Icono, texto, onClick, punto, fijo, video }) => (
-        <button key={texto} onClick={onClick} aria-label={video ? `${texto} (tu coach te pidió un video)` : punto ? `${texto} (${punto} sin leer de tu coach)` : fijo ? `${texto} (recordatorio fijo de tu coach)` : texto} title={texto} data-pildora-ejercicio data-pildora-video={video ? '1' : undefined} style={{
+    <div data-botones data-botones-iconos style={{ display: 'flex', gap: 10, flex: 'none' }}>
+      {items.filter(x => x.texto !== 'Ficha').map(({ Icono, texto, onClick, punto, fijo, video }) => (
+        <button key={texto} onClick={onClick} aria-label={video ? `${texto} (tu coach te pidió un video)` : punto ? `${texto} (${punto} sin leer de tu coach)` : fijo ? `${texto} (recordatorio fijo de tu coach)` : texto} title={texto} className="toque-44" data-pildora-ejercicio data-pildora-video={video ? '1' : undefined} style={{
           position: 'relative',
-          width: chicos ? 32 : 34, height: chicos ? 32 : 34, borderRadius: 999, border: 'none', background: '#FFFFFF', color: TEXT, cursor: 'pointer', padding: 0,
+          width: 36, height: 36, borderRadius: 999, border: 'none', background: '#FFFFFF', color: TEXT, cursor: 'pointer', padding: 0,
           boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', display: 'grid', placeItems: 'center', flex: 'none',
-        }}><Icono size={16} color={GRAFITO} />{video ? <AlertaVideo /> : punto ? <PuntoCoach n={punto} /> : fijo ? <PinCoach /> : null}</button>
+        }}><Icono size={18} color={GRAFITO} />{video ? <AlertaVideo /> : punto ? <PuntoCoach n={punto} /> : fijo ? <PinCoach /> : null}</button>
       ))}
     </div>
   );
@@ -559,7 +561,7 @@ export function HojaUltimaV2({ re, abierto, alCerrar, unidad = 'kg' }) {
             {subio != null && (
               <div data-subiste style={{ ...tarjetaHoja, flex: 1, minWidth: 0 }}>
                 <div style={rotuloHoja}>Desde el {fechaCorta(pri.fecha)}</div>
-                <div style={{ fontSize: 24, fontWeight: 800, color: subio > 0 ? '#2F7F45' : TEXT, letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+                <div style={{ fontSize: 24, fontWeight: 800, color: subio > 0 ? '#2A6A3A' : TEXT, letterSpacing: '-0.02em', lineHeight: 1.2 }}>
                   {subio > 0 ? '+' : ''}{coma(subio)} {unidad}
                 </div>
                 <div style={{ fontSize: 12, color: TEXT_LIGHT }}>{puntos.length} sesiones</div>
@@ -1042,7 +1044,7 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
   // y parecía que la app no había guardado.
   const cambio = (() => {
     if (!hecha) return null;
-    const VERDE = { color: '#2F7F45', fondo: 'rgba(70,150,90,0.14)' };
+    const VERDE = { color: '#2A6A3A', fondo: 'rgba(70,150,90,0.14)' };
     const NARANJA = { color: '#B5552B', fondo: 'rgba(238,132,52,0.14)' };
     const IGUAL = { texto: '= igual', color: '#6E6E73', fondo: '#F0F0F2', leido: 'igual que la última vez', tipo: 'igual' };
     if (asumido != null && marcada?.peso != null && (marcada.unidad || unidad) === unidad) {

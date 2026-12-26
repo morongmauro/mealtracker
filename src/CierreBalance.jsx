@@ -52,7 +52,7 @@ export function PantallaCierre({ cierre, alCerrar }) {
           {cierre.records.map((x, i) => (
             <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, padding: '7px 0', borderTop: i ? '1px solid #F1EEE8' : 0 }}>
               <span style={{ fontSize: 14.5, fontWeight: 650, color: '#3A3A3C', minWidth: 0 }}>{x.nombre}{x.kg ? <span style={{ display: 'block', fontSize: 12.5, fontWeight: 500, color: MUTED }}>{num(x.kg)} kg{x.reps ? ` × ${x.reps}` : ''}</span> : null}</span>
-              <b style={{ flex: 'none', fontSize: 17, fontWeight: 800, color: '#2F7F45' }}>+{num(x.sube)} kg <span style={{ fontSize: 11, fontWeight: 700, color: MUTED }}>1RM</span></b>
+              <b style={{ flex: 'none', fontSize: 17, fontWeight: 800, color: '#2A6A3A' }}>+{num(x.sube)} kg <span style={{ fontSize: 11, fontWeight: 700, color: MUTED }}>1RM</span></b>
             </div>
           ))}
         </div>

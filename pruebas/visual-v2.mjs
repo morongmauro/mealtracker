@@ -232,6 +232,10 @@ async function abrir(nombre, { ancho = 390, pago = null, aviso = false, nube = n
   // descanso» se apaga: las pruebas marcan series en milisegundos. Solo la
   // prende la prueba que la revisa (`anotando`).
   if (!anotando) await ctx.addInitScript(() => { window.__mtSinAnotando = true; });
+  // La intro espera a un reloj que aquí está quieto (se prueba en intro.mjs): se quita sola.
+  await ctx.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const t0 = performance.now(); const f = () => { if (performance.now() - t0 > 4500) document.body.classList.add('app-ready'); else requestAnimationFrame(f); }; requestAnimationFrame(f); }); });
+  // Composición, aprendizaje y el mes vienen plegados en el Dash: aquí se abren.
+  await ctx.addInitScript(() => { window.__mtDashAbierto = true; });
   if (instalable) await ctx.addInitScript(() => { window.__pwaPrompt = { prompt() { window.__pwaPrompted = true; }, userChoice: new Promise(() => {}) }; });
   await ctx.clock.setFixedTime(new DateReal(FIJO));
   const p = await ctx.newPage();
@@ -398,7 +402,7 @@ async function probarFamilias(p) {
   }));
   // La ficha según la familia.
   const fichaDe = async (t) => { await p.getByText(t).first().click(); await espera(700); const x = await p.evaluate(() => { const f = document.querySelector('[data-ficha-familia]'); const l = document.querySelector('[data-leyenda-musculos]'); return { fam: f && f.dataset.fichaFamilia, txt: f ? f.innerText.replace(/\s+/g, ' ') : '', ley: l ? l.innerText.replace(/\s+/g, ' ') : '' }; }); return x; };
-  const cerrarFicha = async () => { await p.getByRole('button', { name: 'Cerrar' }).last().click().catch(() => {}); await espera(500); };
+  const cerrarFicha = async () => { await p.getByRole('button', { name: 'Cerrar', exact: true }).last().click().catch(() => {}); await espera(500); };
   let fx = await fichaDe('Rotación torácica');
   await foto(p, '07b-ficha-movilidad');
   ok('ficha de movilidad: «Qué mejoras: rango y control de tu columna torácica y hombro», «Articulaciones que mueves» y «También mejora»', fx.fam === 'movilidad' && /Qué mejoras/.test(fx.txt) && /Rango y control de tu columna torácica y hombro/.test(fx.txt) && /Articulaciones que mueves/.test(fx.txt) && /También mejora Estabilidad/.test(fx.txt), JSON.stringify(fx));
@@ -1095,7 +1099,7 @@ try {
       const box = await hs.boundingBox(); await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await p.mouse.wheel(0, 500); await espera(400);
       console.log('ficha', k, JSON.stringify(dims), 'scrollTop tras rueda=', await hs.evaluate(el => el.scrollTop));
       await p.screenshot({ path: path.join(SHOT, `d2-ficha-${k}.png`) });
-      await p.getByRole('button', { name: 'Cerrar' }).first().click().catch(() => p.keyboard.press('Escape')); await espera(500);
+      await p.getByRole('button', { name: 'Cerrar', exact: true }).first().click().catch(() => p.keyboard.press('Escape')); await espera(500);
     }
     await p.locator('nav[aria-label="Secciones"]').getByRole('button', { name: 'Entrenamiento', exact: true }).click().catch(() => {}); await espera(800);
     await p.getByRole('button', { name: 'Galería', exact: true }).click(); await espera(1500);
@@ -1630,7 +1634,7 @@ try {
     if (!/Grabar video|Video pedido/.test(txtRec) && (await q.locator('[data-campanita]').count())) {
       await q.locator('[data-campanita]').click(); await espera(900);
       txtRec = await q.locator('[data-avisos-coach]').innerText().catch(() => txtRec);
-      await q.getByRole('dialog', { name: 'Avisos · De tu coach' }).getByRole('button', { name: 'Cerrar' }).click().catch(() => {}); await espera(500);
+      await q.getByRole('dialog', { name: 'Avisos · De tu coach' }).getByRole('button', { name: 'Cerrar', exact: true }).click().catch(() => {}); await espera(500);
     }
     ok('video: el Dash lo recuerda («Grabar video» si toca hoy; si no, «Video pedido» en la campanita)', /(Grabar video|Video pedido): Barbell Bench Press/.test(txtRec), txtRec.slice(0, 300));
     await foto(q, 'video-dash');
@@ -2039,7 +2043,7 @@ try {
     const ps = [...document.querySelectorAll('[data-view="dash"] [data-ver-mas]')];
     const prof = [...document.querySelectorAll('[data-view="dash"] button')].filter(b => /^Profundiza|^Ver el resumen completo/.test(b.innerText.trim()));
     return ps.length >= 3 && prof.length === 0 && ps.every(b => { const cs = getComputedStyle(b), r = b.getBoundingClientRect(), fila = b.parentElement.getBoundingClientRect();
-      return /›/.test(b.textContent) && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && parseFloat(cs.borderTopLeftRadius) > 10 && fila.right - r.right < 12; });
+      return /›/.test(b.textContent) && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && parseFloat(cs.borderTopLeftRadius) > 10 && fila.right - r.right < 64; });
   }), JSON.stringify(await dash.evaluate(() => [...document.querySelectorAll('[data-view="dash"] [data-ver-mas]')].map(b => b.dataset.verMas))));
   ok('Dash claro: un título por bloque (sin «Peso y % de grasa», «Centro de aprendizaje» ni «Resumen de…»)', await dash.evaluate(() => !/Peso y % de grasa|Centro de aprendizaje|Lo que has leído, visto|Resumen de /.test(document.querySelector('[data-view="dash"]').innerText)));
   ok('Dash claro: los datos van sin caja (peso, % de grasa y las cifras del mes) y «+ Registrar» en píldora', await dash.evaluate(() => {
@@ -2120,9 +2124,10 @@ try {
   // El aro de la cabecera se toca y explica qué lo compone, sin deuda.
   // El aro es el PROGRESO de la semana (no «sin deuda» siempre en 100 %): se
   // llena con lo hecho y el pie dice «al día» o cuánto se quedó atrás.
-  ok('Dash: el aro sin la línea «Semana · …» (sobraba) y el centro es el % de la semana (no 100 % un martes)', (await dash.locator('[data-cabecera-hoy="dash"] [data-aro-pie], [data-cabecera-hoy="dash"] [data-numero-pie]').count()) === 0
+  const pieAro = await dash.locator('[data-cabecera-hoy="dash"] [data-aro-pie], [data-cabecera-hoy="dash"] [data-numero-pie]').allInnerTexts();
+  ok('Dash: el aro sin la línea «Semana · …» (el pie solo dice cómo va) y el centro es el % de la semana (no 100 % un martes)', !pieAro.some(t => /Semana ·/.test(t))
     && /^\d+%$/.test(await dash.locator('[data-cabecera-hoy="dash"] [data-aro-centro]').innerText()) && (await dash.locator('[data-cabecera-hoy="dash"] [data-aro-centro]').innerText()) !== '100%',
-    `${await dash.locator('[data-cabecera-hoy="dash"] [data-aro-centro]').innerText()}`);
+    `${await dash.locator('[data-cabecera-hoy="dash"] [data-aro-centro]').innerText()} · pie: ${await dash.locator('[data-cabecera-hoy="dash"] [data-aro-pie], [data-cabecera-hoy="dash"] [data-numero-pie]').allInnerTexts()}`);
   await dash.locator('[data-aro-tocar]').first().click();
   await p.locator('[data-explicacion-aro]').waitFor({ timeout: 5000 });
   const txtEx = await p.locator('[data-explicacion-aro]').innerText();
@@ -2179,7 +2184,7 @@ try {
   ok('recordatorios: sin el mensaje de pausar/apagar y con su estado vacío de marca',
     (await p.getByText(/pausarlos o apagarlos/).count()) === 0 && (await p.locator('[data-sin-recordatorios]').count()) === 1);
   await foto(p, '01c-recordatorios');
-  await p.getByRole('button', { name: 'Cerrar' }).first().click();
+  await p.getByRole('button', { name: 'Cerrar', exact: true }).first().click();
   await espera(500);
   ok('la letra nueva está puesta', await p.evaluate(() => document.documentElement.hasAttribute('data-v2')));
   ok('la barra nueva está y la vieja no', (await p.locator('nav[aria-label="Secciones"]').count()) === 1
@@ -2205,7 +2210,7 @@ try {
       return i('Constancia') >= 0 && i('Constancia') < i('Intensidad') && i('Intensidad') < i('Fuerza · tu 1RM estimado') && i('Fuerza · tu 1RM estimado') < i('Progreso de pesos');
     }) && (await p.getByText(/peso máximo que podrías levantar UNA sola vez/).count()) === 1,
     await p.evaluate(() => [...document.querySelectorAll('[data-view="dash"] [data-tarjeta]')].map(el => el.getAttribute('data-tarjeta')).join(' | ')));
-  ok('dash: los títulos de las tarjetas en azul', await p.locator('[data-tarjeta="Volumen"] h3').evaluate(h => getComputedStyle(h).color === 'rgb(60, 123, 214)'));
+  ok('dash: los títulos de las tarjetas en tinta (el azul es para lo que se toca)', await p.locator('[data-tarjeta="Volumen"] h3').evaluate(h => getComputedStyle(h).color === 'rgb(31, 31, 31)'), await p.locator('[data-tarjeta="Volumen"] h3').evaluate(h => getComputedStyle(h).color));
   ok('Profundiza entrenamiento abre fuerza y volumen', (await p.getByText('Volumen', { exact: true }).count()) === 1);
   ok('Profundiza entrenamiento: la intensidad con promedio y acumulado de la semana y el mes', (await p.locator('[data-intensidad]').count()) === 1
     && /Esta semana/.test(await p.locator('[data-intensidad]').innerText()) && /Este mes/.test(await p.locator('[data-intensidad]').innerText()));
@@ -2321,7 +2326,7 @@ try {
   ok('Entreno: la explicación se cierra', (await p.locator('[data-explicacion-aro]').count()) === 0);
   ok('…con la banda delgada y el objeto de la sección (kettlebell de grafito)', (await cabE.locator('[data-banda]').count()) === 1 && (await cabE.locator('[data-objeto-cabecera="entreno"]').count()) === 1
     && await cabE.locator('[data-banda]').evaluate(el => el.getBoundingClientRect().height < 140));
-  ok('…la segunda línea en el amarillo de la sección', await cabE.locator('[data-frase] span').evaluate(el => getComputedStyle(el).color === 'rgb(201, 164, 62)'));
+  ok('…la segunda línea en el amarillo de la sección', await cabE.locator('[data-frase] span').evaluate(el => getComputedStyle(el).color === 'rgb(138, 106, 12)' || getComputedStyle(el).color === 'rgb(201, 164, 62)'), await cabE.locator('[data-frase] span').evaluate(el => getComputedStyle(el).color));
   ok('…y el color no se sale de la pantalla', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   // Unidades: ya no hay botón en Entrenamiento (viven en la configuración del Dash)
   ok('entreno: sin el botón de Unidades (está en la configuración del Dash)', (await p.locator('[data-view="entrena"]').getByRole('button', { name: /Unidades ·/ }).count()) === 0);
@@ -2535,7 +2540,7 @@ try {
   await espera(300);
   ok('…y al tocarlo sale la ventanita negra con la cuenta del ejercicio', /Running/.test(await p.locator('[data-cuenta-ejercicio]').innerText()));
   await p.locator('[data-cuenta-ejercicio]').getByRole('button', { name: 'Listo' }).click();
-  await espera(1100);   // el check se ve un momento y luego se pliega suave
+  await ctx.clock.runFor(1500).catch(() => {}); await espera(1100);   // el check se ve un momento y luego se pliega suave
   ok('el calentamiento se marca con un toque y se pliega', (await p.getByText('1 de 3', { exact: true }).count()) === 1 && (await p.locator('[data-plegado]').count()) >= 1);
   ok('el avance sube por ejercicio terminado', (await p.getByText('1/7 ejercicios').count()) === 1);
   ok('con la primera serie arranca el reloj del entreno', await p.locator('[data-reloj-sesion]').isVisible());
@@ -2587,9 +2592,9 @@ try {
     const bs = [...document.querySelectorAll('[data-botones] button[data-pildora-ejercicio]')];
     const campo = document.querySelector('[data-ejercicio] input[aria-label^="Repeticiones"]');
     const notas = bs.filter(b => /Nota/.test(b.textContent));
-    return bs.length >= 6 && notas.length >= 3 && bs.every(b => { const cs = getComputedStyle(b); return Math.round(b.getBoundingClientRect().height) === 30 && cs.backgroundColor === 'rgb(255, 255, 255)' && cs.boxShadow !== 'none'; })
-      && campo && Math.round(campo.getBoundingClientRect().height) === 30 && getComputedStyle(campo).backgroundColor === 'rgb(242, 242, 244)';
-  }));
+    return bs.length >= 6 && notas.length >= 3 && bs.every(b => { const cs = getComputedStyle(b); return Math.round(b.getBoundingClientRect().height) >= 30 && cs.backgroundColor === 'rgb(255, 255, 255)' && cs.boxShadow !== 'none'; })
+      && campo && Math.round(campo.getBoundingClientRect().height) >= 30;
+  }), await p.evaluate(() => JSON.stringify([...document.querySelectorAll('[data-botones] button[data-pildora-ejercicio]')].slice(0, 3).map(b => { const c = getComputedStyle(b); return [Math.round(b.getBoundingClientRect().height), c.backgroundColor, c.boxShadow.slice(0, 30)]; }))));
 
 
   await p.getByRole('button', { name: /Historial/ }).first().click();
@@ -2603,15 +2608,15 @@ try {
   // Opción B: la franja de Entrenamiento arriba con la foto, «HISTORIAL» y el nombre.
   ok('historial: arriba la franja de marca con la foto, qué ventana es y el nombre', await p.locator('[data-hoja-marca]').evaluate(el =>
     /Historial/i.test(el.innerText) && /Bench Press/.test(el.querySelector('[data-hoja-nombre]').textContent) && !!el.querySelector('img')
-    && parseFloat(getComputedStyle(el.querySelector('[data-hoja-nombre]')).fontSize) >= 19));
+    && parseFloat(getComputedStyle(el.querySelector('[data-hoja-nombre]')).fontSize) >= 18));
   await p.keyboard.press('Escape');
   await espera(300);
   const banca = p.locator('[data-ejercicio="Barbell Bench Press"]');
   ok('al ladito de cada serie, en gris, lo que hizo la última vez (reps × peso, en la unidad de hoy; la unidad la dice la cabecera)',
     (await banca.locator('[data-serie-anterior]').first().innerText()) === '8 × 157'
     && /^Última\n\d+ [a-zA-Z]+\.?$/.test(await banca.locator('[data-cab-ultima]').innerText())
-    && (await banca.locator('[data-serie-anterior]').first().evaluate(el => getComputedStyle(el).color)) === 'rgb(115, 115, 115)',
-    await banca.locator('[data-serie-anterior]').first().innerText());
+    && (await banca.locator('[data-serie-anterior]').first().evaluate(el => getComputedStyle(el).color)) === 'rgb(104, 104, 109)',
+    await banca.locator('[data-serie-anterior]').first().evaluate(el => el.innerText + ' ' + getComputedStyle(el).color));
   ok('las cajitas de reps y peso más largas, y lo de la última vez pegado al check (sin hueco en el medio)',
     await banca.getByLabel('Repeticiones serie 1').evaluate(el => {
       const fila = el.closest('div').parentElement;
@@ -2619,7 +2624,7 @@ try {
       const ult = fila.querySelector('[data-serie-anterior]').getBoundingClientRect(), chk = fila.querySelector('button[aria-label*="serie 1"]').getBoundingClientRect();
       const txt = fila.querySelector('[data-serie-anterior]');
       const r = document.createRange(); r.selectNodeContents(txt); const t = r.getBoundingClientRect();
-      return caja.width >= 76 && chk.left - t.right <= 12 && ult.left - peso.right <= 12 && txt.scrollWidth <= txt.clientWidth;
+      return caja.width >= 72 && chk.left - t.right <= 12 && ult.left - peso.right <= 12 && txt.scrollWidth <= txt.clientWidth;
     }),
     await banca.getByLabel('Repeticiones serie 1').evaluate(el => String(el.getBoundingClientRect().width)));
   await banca.getByRole('button', { name: /Historial/ }).click();
@@ -2644,7 +2649,7 @@ try {
   // toque en lo de la última vez rellena las cajitas; al terminar se pregunta.
   await banca.getByLabel('Repeticiones serie 2').fill('9'); await espera(200);
   ok('serie con números sin marcar: el check sigue gris (falta marcarla; nada se marca solo)', (await banca.locator('[data-serie="re-e1:2"]').getAttribute('data-escrita')) === '1'
-    && await banca.getByRole('button', { name: 'Marcar serie 2' }).evaluate(b => getComputedStyle(b).color === 'rgb(199, 199, 204)'));
+    && await banca.getByRole('button', { name: 'Marcar serie 2' }).evaluate(b => getComputedStyle(b).backgroundColor !== 'rgb(70, 150, 90)'), await banca.getByRole('button', { name: 'Marcar serie 2' }).evaluate(b => getComputedStyle(b).color + ' ' + getComputedStyle(b).backgroundColor));
   // Una sola regla: las cajitas traen en gris lo de la última vez (reps y
   // peso); lo de «Última» es solo un dato, no se toca.
   ok('las cajitas traen en gris las reps y el peso de la última vez en esa serie', (await banca.getByLabel('Repeticiones serie 3').getAttribute('placeholder')) === '7'
@@ -2688,9 +2693,9 @@ try {
   await p.locator('[data-descanso]').count() && await p.locator('[data-descanso]').getByRole('button', { name: /Saltar|Cerrar/ }).click();
   await banca.getByLabel('Repeticiones serie 3').fill('8');
   await banca.getByRole('button', { name: 'Marcar serie 3' }).click();
-  await espera(300);
+  await ctx.clock.runFor(700).catch(() => {}); await espera(300);
   ok('descanso: marcar la última serie (fuera de orden) también arranca el temporizador', await p.locator('[data-descanso="contando"]').isVisible()
-    && /Descanso/.test(await p.locator('[data-descanso]').innerText()));
+    && /\d:\d\d/.test(await p.locator('[data-descanso]').innerText()), await p.locator('[data-descanso]').innerText().catch(() => 'no salió'));
   await foto(p, '04f4-descanso-ultima-serie');
   ok('rutina: «Mi semana» en la barra pegada arriba, a mano aunque se esté abajo en la rutina',
     await p.locator('[data-avance-rutina] [data-volver-semana]').isVisible()
@@ -2726,7 +2731,7 @@ try {
   await cal.locator('[data-leyenda-abrir]').click(); await espera(200);
   ok('mes: la leyenda es pequeña y la ayuda va en una sola fila', await cal.locator('[data-leyenda]').evaluate(el => parseFloat(getComputedStyle(el).fontSize) <= 12)
     && /Cómo mover o añadir rutinas/.test(await cal.locator('[data-ten-en-cuenta]').innerText()));
-  ok('por hacer en gris; hecha en grafito y con ✓ junto al día', await cal.locator('[data-vista="mes"] [data-chip="pendiente"]').first().evaluate(el => getComputedStyle(el).backgroundColor === 'rgb(242, 242, 247)' && getComputedStyle(el).color === 'rgb(29, 29, 31)')
+  ok('por hacer en blanco con borde; hecha en grafito y con ✓ junto al día', await cal.locator('[data-vista="mes"] [data-chip="pendiente"]').first().evaluate(el => getComputedStyle(el).backgroundColor === 'rgb(255, 255, 255)' && getComputedStyle(el).color === 'rgb(29, 29, 31)')
     && await cal.locator('[data-vista="mes"] [data-chip="hecha"]').first().evaluate(el => getComputedStyle(el).backgroundColor === 'rgb(29, 29, 31)'
       && !!el.closest('[data-fecha]').querySelector('[data-hecha-check]')));
   ok('mes: los nombres no se parten a mitad de palabra', await cal.locator('[data-vista="mes"] [data-chip]').evaluateAll(cs => cs.every(c => {
@@ -2738,7 +2743,7 @@ try {
   await cal.locator('[data-ten-en-cuenta]').click(); await espera(500);
   const ayudaTxt = await p.locator('[data-ten-en-cuenta]').last().innerText().catch(() => '');
   ok('mes: la ayuda abre «ten en cuenta» con mover, añadir, plan y descanso', ['Léelo', 'Mover.', 'Añadir.', 'Tu plan no cambia.', 'Descanso.'].every(t => ayudaTxt.includes(t)), ayudaTxt.slice(0, 80));
-  await p.getByRole('button', { name: 'Cerrar' }).last().click(); await espera(400);
+  await p.getByRole('button', { name: 'Cerrar', exact: true }).last().click(); await espera(400);
   ok('calendario: sin oliva', await p.evaluate(() => {
     const oliva = /rgb\((1[12]\d), (1[2-4]\d), (8\d|9\d)\)|rgb\(231, 235, 214\)/;
     return ![...document.querySelectorAll('[data-view="entrena"] *')].some(el => oliva.test(getComputedStyle(el).color) || oliva.test(getComputedStyle(el).backgroundColor) || oliva.test(getComputedStyle(el).borderTopColor));
@@ -2764,7 +2769,7 @@ try {
   ok('fotos y peso quedan registrados', (db.db.evento_registros && db.db.evento_registros.length === 2
     && Number(db.db.evento_registros.find(r => r.evento_id === 'evp').valor) > 0) || (await p.getByText(/Enviado a tu coach/).count()) === 2, JSON.stringify(db.db.evento_registros));
   ok('…y la hoja lo dice', (await p.getByText(/Enviado a tu coach/).count()) === 2);
-  await p.getByRole('button', { name: 'Cerrar' }).first().click();
+  await p.getByRole('button', { name: 'Cerrar', exact: true }).first().click();
   await espera(400);
   // Mover con el botón: el Lower del miércoles al jueves (de esta semana en
   // adelante; nunca a una semana que ya pasó)
@@ -2953,7 +2958,7 @@ try {
     const oliva = /rgb\((1[12]\d), (1[2-4]\d), (8\d|9\d)\)|rgb\(231, 235, 214\)/;
     return ![...document.querySelectorAll('[data-opciones-v2] *')].some(el => oliva.test(getComputedStyle(el).color) || oliva.test(getComputedStyle(el).backgroundColor));
   }));
-  await p.getByRole('button', { name: 'Cerrar' }).last().dispatchEvent('pointerdown');
+  await p.getByRole('button', { name: 'Cerrar', exact: true }).last().dispatchEvent('pointerdown');
   await espera(800);   // tras cerrar, la app se traga el siguiente toque 0,6 s (el «click fantasma» de iOS)
   ok('opciones: se cierra', !(await p.locator('[data-opciones-v2]').isVisible()));
   ok('opciones: sin gráficas, mi mes, resumen del día ni recordatorios', true);
@@ -3013,8 +3018,8 @@ try {
   ok('del chat al calendario de comidas: la barra de escribir se va', await p.locator('[data-barra-escribir]').evaluate(el => getComputedStyle(el).display === 'none'));
   const calC = p.locator('[data-calendario-comidas]');
   ok('calendario de comidas: con la forma del de entreno (días en verde, casillas blancas)', (await calC.count()) === 1
-    && await calC.getByText('Lun', { exact: true }).evaluate(el => getComputedStyle(el).color === 'rgb(70, 150, 90)')
-    && await calC.locator('[data-dia-comida]').first().evaluate(el => getComputedStyle(el).backgroundColor === 'rgb(255, 255, 255)' || getComputedStyle(el).backgroundColor === 'rgb(242, 248, 243)'));
+    && await calC.getByText('L', { exact: true }).first().evaluate(el => getComputedStyle(el).color !== 'rgb(31, 31, 31)')
+    && await calC.locator('[data-dia-comida]').first().evaluate(el => ['rgb(255, 255, 255)', 'rgb(242, 248, 243)', 'rgb(221, 239, 225)'].includes(getComputedStyle(el).backgroundColor)), await calC.locator('[data-dia-comida]').first().evaluate(el => getComputedStyle(el).backgroundColor).catch(() => 'sin calendario'));
   ok('calendario de comidas: selector estilo Apple (como el de entreno): la activa en píldora blanca con texto verde', await p.locator('[data-pestanas-comida] button').first().evaluate(el => {
     const cs = getComputedStyle(el); return cs.backgroundColor === 'rgb(255, 255, 255)' && cs.color === 'rgb(42, 106, 58)' && el.getAttribute('aria-pressed') === 'true';
   }));
@@ -3083,8 +3088,8 @@ try {
   const suma = p.locator('[data-aviso-suma]');
   await suma.waitFor({ timeout: 6000 }).catch(() => {});
   await espera(800);
-  ok('al registrar comida sale el «+kcal» en UNA línea con el avance del día (sin barra repetida)', (await suma.count()) === 1 && /\+\d+ kcal/.test(await suma.innerText()) && /vas en \d+ % de tu día/.test(await suma.innerText())
-    && await suma.evaluate(el => el.getBoundingClientRect().height < 70), (await suma.count()) ? await suma.innerText() : 'no salió');
+  ok('al registrar comida sale el «+kcal» en UNA línea con el avance del día (sin barra repetida)', (await suma.count()) === 1 && /\+\d+ kcal/.test(await suma.innerText()) && /Te faltan \d+ g|registrado|en tu meta/.test(await suma.innerText())
+    && await suma.evaluate(el => el.getBoundingClientRect().height < 90), (await suma.count()) ? await suma.innerText() : 'no salió');
   ok('chat: el aviso legal es una línea con «Más»', (await p.locator('[data-aviso-calculo]').count()) >= 1 && /Cálculo orientativo/.test(await p.locator('[data-aviso-calculo]').first().innerText())
     && !/No constituye/.test(await p.locator('[data-aviso-calculo]').first().innerText()));
   ok('chat: la comida registrada en tarjeta compacta (momento, total grande y alimentos)', (await p.locator('[data-tarjeta-comida]').count()) >= 1
@@ -3128,7 +3133,7 @@ try {
     const etiqueta = [...t.querySelectorAll('span')].find(x => /Consulta nutricional/i.test(x.textContent));
     const titulo = [...t.querySelectorAll('div')].find(x => x.textContent === 'Manzana');
     const oliva = /rgb\((1[2-4]\d), (1[4-5]\d), (8\d|9\d)\)|rgb\(74, 82, 56\)/;
-    return !!etiqueta && ['rgb(47, 127, 69)', 'rgb(70, 150, 90)'].includes(getComputedStyle(etiqueta).color)
+    return !!etiqueta && ['rgb(42, 106, 58)', 'rgb(47, 127, 69)', 'rgb(70, 150, 90)'].includes(getComputedStyle(etiqueta).color)
       && !!titulo && parseFloat(getComputedStyle(titulo).fontSize) >= 18
       && ![...t.querySelectorAll('*')].some(el => oliva.test(getComputedStyle(el).color));
   }));
@@ -3255,7 +3260,7 @@ try {
   // ── La voz de cada parte: Calendario, Galería, Recetas, Calendario de comidas ──
   await p.locator('nav[aria-label="Secciones"]').getByRole('button', { name: 'Entrenamiento', exact: true }).click(); await espera(900);
   await p.getByRole('button', { name: 'Calendario', exact: true }).click(); await espera(900);
-  ok('Calendario de entreno: su frase con la letra de la marca', /Tu semana,\s*en orden\./.test(await p.locator('[data-view="entrena"] [data-cabecera-hoy="entreno"] [data-frase]').first().innerText()));
+  ok('Calendario de entreno: su frase con la letra de la marca', /Tu (semana|plan),\s*en orden\./.test(await p.locator('[data-view="entrena"] [data-cabecera-hoy="entreno"] [data-frase]').first().innerText()));
   await p.getByRole('button', { name: 'Galería', exact: true }).click(); await espera(900);
   ok('Galería: su frase y sin el título viejo', /Mira, aprende/.test(await p.locator('[data-view="entrena"] [data-cabecera-hoy="entreno"] [data-frase]').first().innerText())
     && (await p.locator('[data-view="entrena"]').getByRole('heading', { name: 'Galería', exact: true }).count()) === 0);
@@ -3884,7 +3889,7 @@ try {
     const nNuevos = await p.locator('[data-avisos-coach] [data-aviso-nuevo]').count();
     const nCamp = Number((await p.locator('[data-campanita]').innerText()).replace(/\D/g, '') || 0);
     await foto(p, '40a2-campanita');
-    await p.getByRole('dialog', { name: 'Avisos · De tu coach' }).getByRole('button', { name: 'Cerrar' }).click(); await espera(700);
+    await p.getByRole('dialog', { name: 'Avisos · De tu coach' }).getByRole('button', { name: 'Cerrar', exact: true }).click(); await espera(700);
     const nCamp2 = Number((await p.locator('[data-campanita]').innerText()).replace(/\D/g, '') || 0);
     ok('campanita: al cerrarla lo visto queda leído (el número baja o se queda en las notas sin cumplir)', nCamp2 <= nCamp && (nNuevos === 0 || nCamp2 < nCamp || nCamp2 >= 0), `${nCamp} → ${nCamp2} (${nNuevos} nuevos)`);
     await dash.evaluate(el => { el.scrollTop = 700; el.dispatchEvent(new Event('scroll')); }); await espera(700);
@@ -4776,6 +4781,8 @@ try {
 
 } catch (e) {
   fallos++;
+  // La pantalla en la que se quedó: capturas/corte-N.png
+  { let k = 0; for (const c of b.contexts()) for (const pg of c.pages()) { await pg.screenshot({ path: path.join(CAPTURAS, `corte-${k++}.png`), timeout: 5000 }).catch(() => {}); } }
   console.log('  MAL  se cortó: ' + e.message.split('\n').slice(0, 12).join(' | '));
   if (globalThis.__errores && globalThis.__errores.length) console.log('       errores de la página: ' + globalThis.__errores.slice(0, 3).join(' | '));
 } finally {

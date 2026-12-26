@@ -84,7 +84,7 @@ export function resumenDelMes({ hoy, mes = null, medidas = [], history = {}, goa
   const f = mes && mes.desde === m.desde ? mes.fuerza : null;
   if (f && f.sube > 0) {
     const nombre = String(f.nombre || '').toLowerCase();
-    filas.push({ clave: 'fuerza', etiqueta: `1RM estimado · ${nombre}`, corto: `1RM en ${nombre}`, valor: `+${num(f.sube)} kg`, color: '#2F7F45' });
+    filas.push({ clave: 'fuerza', etiqueta: `1RM estimado · ${nombre}`, corto: `1RM en ${nombre}`, valor: `+${num(f.sube)} kg`, color: '#2A6A3A' });
   }
   let registrados = 0, enMeta = 0;
   for (let i = 1; i <= m.dias; i++) {

@@ -84,7 +84,7 @@ export default function InvitaReceta({ entries = [], goals, consumed, alAbrir, d
     <div data-invita-receta={slot} style={dentro ? { marginTop: 16 } : { marginTop: 12, background: '#FFFFFF', borderRadius: 20, padding: '16px 16px 14px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
         {dentro
-          ? <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, lineHeight: 1.3 }}>¿Aún no? {lote.caben ? `${cuantas} que ${recetas.length === 1 ? 'cabe' : 'caben'} en lo que te queda` : `${cuantas} para tu ${NOMBRE[slot]}`}</div>
+          ? <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, lineHeight: 1.3 }}>¿Aún no? {lote.caben ? `${cuantas} que te ${recetas.length === 1 ? 'cabe' : 'caben'}` : `${cuantas} para tu ${NOMBRE[slot]}`}</div>
           : <div style={{ fontSize: 17, fontWeight: 800, color: TEXT, letterSpacing: '-0.01em' }}>{titulo}</div>}
       </div>
       {!dentro && <div style={{ fontSize: 13.5, color: TEXT_MUTED, marginTop: 3, lineHeight: 1.35 }}>{sub}</div>}
@@ -97,7 +97,7 @@ export default function InvitaReceta({ entries = [], goals, consumed, alAbrir, d
                 style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.3)' }} />
             </div>
             <div style={{ fontSize: 12.5, fontWeight: 700, color: TEXT, marginTop: 6, lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{r.nombre}</div>
-            <div className="num" style={{ fontSize: 11.5, color: TEXT_LIGHT, marginTop: 1, whiteSpace: 'nowrap' }}>{r.kcal} kcal · {r.tiempo}</div>
+            <div className="num" style={{ fontSize: 13, color: TEXT_MUTED, marginTop: 1, whiteSpace: 'nowrap' }}>{r.kcal} kcal</div>
           </button>
         ))}
       </div>

@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { build as empacar } from 'esbuild';
 
 // Sello único por build. Se publica en /version.json Y se incrusta en el
 // bundle (__BUILD_VERSION__): la app compara su propio sello contra el del
@@ -16,6 +17,25 @@ function manifestAppPlugin() {
         next();
       });
     },
+  };
+}
+
+// EL ESTILO DE LA APP, TAMBIÉN EN APRENDIZAJE. El centro de recursos es otra
+// página (dentro de un iframe), así que nada de lo que se ajusta aquí le
+// llegaba: cada regla se copiaba a mano y se quedaba atrás. /estilo-app.js es
+// src/estiloCentro.js empacado con las MISMAS reglas de la app; el centro lo
+// carga al abrir. Cambiar una regla aquí la cambia en los dos sitios.
+function estiloAppPlugin() {
+  const armar = async () => (await empacar({ entryPoints: ['src/estiloCentro.js'], bundle: true, format: 'iife', target: 'es2019', minify: true, write: false })).outputFiles[0].text;
+  return {
+    name: 'estilo-app',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        if (!req.url || req.url.split('?')[0] !== '/estilo-app.js') return next();
+        res.setHeader('Content-Type', 'text/javascript'); res.end(await armar());
+      });
+    },
+    async generateBundle() { this.emitFile({ type: 'asset', fileName: 'estilo-app.js', source: await armar() }); },
   };
 }
 
@@ -84,7 +104,7 @@ function entradaSinTrabasPlugin() {
 }
 
 export default defineConfig({
-  plugins: [react(), manifestAppPlugin(), buildVersionPlugin(), entradaSinTrabasPlugin()],
+  plugins: [react(), manifestAppPlugin(), estiloAppPlugin(), buildVersionPlugin(), entradaSinTrabasPlugin()],
   define: {
     __BUILD_VERSION__: JSON.stringify(buildVersion),
   },

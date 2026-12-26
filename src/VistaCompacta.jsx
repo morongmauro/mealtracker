@@ -120,7 +120,7 @@ export function HojaMas({ abierta, alCerrar, grupos, alVerCompleta }) {
                       fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700, lineHeight: 1.15, color: TEXT, textAlign: 'left',
                       cursor: 'pointer', textDecoration: 'none', WebkitTapHighlightColor: 'transparent',
                     }}>
-                    <span style={{ position: 'relative', width: 34, height: 34, borderRadius: 11, background: it.tinta, color: it.color, display: 'grid', placeItems: 'center' }}>
+                    <span style={{ position: 'relative', width: 34, height: 34, borderRadius: 12, background: it.tinta, color: it.color, display: 'grid', placeItems: 'center' }}>
                       <it.Icono size={20} />
                       {it.badge > 0 && <b data-mas-badge style={{ position: 'absolute', top: -6, right: -8, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 99, background: DANGER, color: '#fff', fontSize: 11, fontWeight: 800, display: 'grid', placeItems: 'center', border: '2px solid #fff' }}>{it.badge > 9 ? '9+' : it.badge}</b>}
                     </span>
