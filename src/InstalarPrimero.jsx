@@ -23,6 +23,17 @@ import { WHATSAPP_COACH } from './v2.js';
 const ua = () => (typeof navigator !== 'undefined' ? navigator.userAgent || '' : '');
 // Navegadores dentro de otras apps: desde ahí no se puede instalar.
 export const enAppAjena = () => /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Line\/|Snapchat|LinkedInApp/i.test(ua());
+// El navegador de Samsung oscurece las páginas cuando el teléfono está en modo
+// oscuro, aunque la app diga que es clara. Chrome la respeta: se instala desde
+// ahí. El enlace abre Chrome directo; si no lo tiene, vuelve a esta página.
+export const enSamsung = () => /SamsungBrowser/i.test(ua());
+export const SALTO_CHROME = 'desdeSamsung';
+export const enlaceChrome = () => {
+  const u = `${location.host}/?${SALTO_CHROME}=1`;
+  return `intent://${u}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(`${location.protocol}//${u}`)};end`;
+};
+// Ya se intentó y volvió (no tiene Chrome): se instala desde aquí.
+const sinChrome = () => { try { return new URLSearchParams(location.search).has(SALTO_CHROME); } catch (e) { return false; } };
 const esChromeIphone = () => /CriOS/i.test(ua());
 
 
@@ -40,6 +51,7 @@ const Enlace = ({ children, ...p }) => (
 export default function InstalarPrimero({ alSeguir }) {
   const { pase, instalada, instalar } = usePaseInstalar();
   const [copiado, setCopiado] = useState(false);
+  const [quedarse, setQuedarse] = useState(false);
   const iphone = esIphone();
   const ajena = enAppAjena();
   const wa = `https://wa.me/${WHATSAPP_COACH}?text=${encodeURIComponent('Hola, no logro instalar la app')}`;
@@ -63,6 +75,14 @@ export default function InstalarPrimero({ alSeguir }) {
     titulo = <>Listo.<br /><Color c="azul">Ábrela desde su ícono.</Color></>;
     texto = <>Ya está en tu pantalla de inicio. Ciérrala aquí y ábrela desde el ícono: ahí creas tu cuenta.</>;
     cuerpo = null;
+  } else if (enSamsung() && !sinChrome() && !quedarse) {
+    titulo = <>Instálala<br /><Color c="azul">desde Chrome.</Color></>;
+    texto = <>Así se ve con sus colores de verdad, aunque tu teléfono esté en <Negrita>modo oscuro</Negrita>.</>;
+    cuerpo = (<>
+      <BotonVentana onClick={() => { location.href = enlaceChrome(); }} data-abrir-chrome>Abrir en Chrome</BotonVentana>
+      <Paso icono={I(CheckCircle)}>Allá toca <b>Instalar la app</b> y ábrela desde su <b>ícono</b>.</Paso>
+      <Enlace onClick={() => setQuedarse(true)} data-instalar-aqui>No tengo Chrome</Enlace>
+    </>);
   } else if (iphone) {
     cuerpo = (<>
       <Paso icono={I(Export)}>Toca <b>Compartir</b> {esChromeIphone() ? '(arriba, junto a la dirección)' : '(abajo en Safari; si no lo ves, toca primero ⋯)'}.</Paso>

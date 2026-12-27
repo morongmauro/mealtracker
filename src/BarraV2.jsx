@@ -41,6 +41,20 @@ const anchoTexto = (t, px, peso, familia) => {
     return lienzo.measureText(String(t)).width;
   } catch (e) { return String(t).length * px * 0.62; }
 };
+// Cuánto agranda la letra el teléfono (ajuste «Tamaño de letra»): el lienzo
+// mide sin ese aumento, y por eso la barra calculaba que todo cabía y
+// «Programa» quedaba cortado. Se compara un texto real con el del lienzo.
+const aumentoLetra = (familia) => {
+  try {
+    const s = document.createElement('span');
+    s.textContent = 'Cápsulas Videos Guía Programa';
+    s.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:600 13px ${familia}`;
+    document.body.appendChild(s);
+    const k = s.getBoundingClientRect().width / anchoTexto(s.textContent, 13, 600, familia);
+    s.remove();
+    return k > 1.03 && k < 4 ? k : 1;
+  } catch (e) { return 1; }
+};
 // Los nombres de las secciones cerradas (13 px, la letra mínima de la app).
 const NOMBRE_PX = 13;
 const ANCHO_CERRADA = 30;
@@ -133,6 +147,13 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
     try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setLetraLista(1)); } catch (e) { /* nada */ }
     return () => window.removeEventListener('resize', f);
   }, []);
+  // La barra conserva su tamaño: sus nombres ya son lo mínimo que cabe.
+  const aumento = useMemo(() => {
+    if (typeof document === 'undefined') return 1;
+    let f = 'sans-serif'; try { f = getComputedStyle(document.body).fontFamily || f; } catch (e) { /* nada */ }
+    return aumentoLetra(f);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [letraLista, anchoVentana]);
   const claveSecciones = secciones.map(x => `${x.id}:${(x.subs || []).map(o => o.label || '·').join(',')}`).join('|');
   const nombres = useMemo(() => {
     if (typeof document === 'undefined') return null;
@@ -160,14 +181,18 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
     if (todasCaben) return { conNombres: true, relleno, anchos };
     // Teléfono angosto: sin nombres, pero las opciones de la sección abierta
     // se juntan lo justo para que ninguna quede cortada contra el borde.
-    const sin = {}; const cerrada = {};
+    const sin = {}; const cerrada = {}; const achica = {};
     conSubs.forEach(x => {
       for (const c of [36, 32]) {
         const r = [9, 7, 6, 5, 4].find(k => grupoDe(x, k) + c * (secciones.length - 1) + huecos <= disponible);
         if (r) { sin[x.id] = r; cerrada[x.id] = c; return; }
       }
+      // Ni así (360 px con cuatro nombres): lo que falte, en la letra.
+      const c = 32, r = 4, fijo = c * (secciones.length - 1) + huecos + 2 * (P ? 5 : 4) + 2 * (x.subs.length - 1) + x.subs.length * 2 * r;
+      const texto = x.subs.reduce((n, o) => n + (o.label ? anchoTexto(o.label, OPCION_PX, 700, familia) : 18), 0);
+      sin[x.id] = r; cerrada[x.id] = c; achica[x.id] = Math.max(0.86, Math.min(1, (disponible - fijo - 2) / texto));
     });
-    return { conNombres: false, relleno: sin, cerrada };
+    return { conNombres: false, relleno: sin, cerrada, achica };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [claveSecciones, anchoVentana, letraLista, P]);
   return (
@@ -211,8 +236,8 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
         .bv2-btn:active { transform: scale(.94); }
         @keyframes bv2Aparece { from { opacity: 0; } to { opacity: 1; } }
         .bv2-grupo { animation: bv2Aparece .3s ease-out; }
-        .bv2-op { font-size: ${OPCION_PX}px; }
-        .bv2-nombre { font-size: ${NOMBRE_PX}px; font-weight: 650; line-height: 1; letter-spacing: -0.02em; margin-top: 2px; white-space: nowrap; }
+        .bv2-op { font-size: ${OPCION_PX / aumento * ((nombres && nombres.achica && nombres.achica[seccion]) || 1)}px; }
+        .bv2-nombre { font-size: ${NOMBRE_PX / aumento}px; font-weight: 650; line-height: 1; letter-spacing: -0.02em; margin-top: 2px; white-space: nowrap; }
       `}</style>
       <nav ref={navRef} aria-label="Secciones" className="bv2-cristal" style={{
         pointerEvents: 'auto', maxWidth: 460, margin: '0 auto', borderRadius: 999, position: 'relative',
@@ -249,7 +274,7 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
                 {/* Con el Dash abierto sobra ancho: cada ícono lleva su nombre
                     corto debajo. Con las opciones de otra sección abiertas los
                     botones miden ~36 px y el nombre no cabe. */}
-                {conNombres && <span data-nombre-seccion style={{ fontSize: 13, fontWeight: 650, lineHeight: 1, letterSpacing: '-0.01em', marginTop: 2 }}>{CORTO_SECCION[s.id] || NOMBRE_SECCION[s.id]}</span>}
+                {conNombres && <span data-nombre-seccion style={{ fontSize: 13 / aumento, fontWeight: 650, lineHeight: 1, letterSpacing: '-0.01em', marginTop: 2 }}>{CORTO_SECCION[s.id] || NOMBRE_SECCION[s.id]}</span>}
                 {/* Con otra sección abierta: el nombre también, si cabe en este
                     teléfono (se midió arriba). Así nunca hay que adivinar el ícono. */}
                 {!conNombres && nombres && nombres.conNombres && <span data-nombre-seccion="corto" className="bv2-nombre">{CORTO_SECCION[s.id] || NOMBRE_SECCION[s.id]}</span>}
@@ -306,7 +331,7 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
                       // en el color de la sección: se distingue sin gritar.
                       background: activo ? 'rgba(255,255,255,0.92)' : 'transparent',
                       color: c.ink, opacity: activo ? 1 : 0.8,
-                      fontFamily: 'inherit', ...(nombres && nombres.relleno[s.id] && !sinSubs ? {} : { fontSize: 13 }), fontWeight: activo ? 700 : 600,
+                      fontFamily: 'inherit', ...(nombres && nombres.relleno[s.id] && !sinSubs ? {} : { fontSize: 13 / aumento }), fontWeight: activo ? 700 : 600,
                       letterSpacing: '-0.01em', whiteSpace: 'nowrap',
                       display: 'flex', alignItems: 'center', gap: 5,
                       boxShadow: activo ? '0 1px 2px rgba(40,40,30,0.06), 0 4px 12px rgba(40,40,30,0.08)' : 'none',

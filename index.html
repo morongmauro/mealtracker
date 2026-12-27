@@ -28,8 +28,12 @@
          no la tomaran como instalable). -->
     <link rel="manifest" href="/manifest-app.json" />
     <!-- Solo clara: Samsung Internet y Chrome tienen un «modo oscuro» que
-         invierte las páginas web; la app tiene sus propios colores. -->
-    <meta name="color-scheme" content="only light" />
+         invierte las páginas web; la app tiene sus propios colores.
+         Samsung solo respeta a la página que declara en el meta que ya sabe
+         manejar el oscuro («light dark»); con «only light» la pintaba de
+         negro igual. El estilo de abajo es el que manda: siempre clara. -->
+    <meta name="color-scheme" content="light dark" />
+    <style>:root { color-scheme: only light; background: #F3F1EB; }</style>
     <!-- Pantalla de arranque del iPhone: el primer cuadro de la entrada (fondo
          de manchas + riel del anillo). Sin esto iOS arranca en BLANCO y esa
          franja blanca se veía abajo mientras la app terminaba de ocupar la
@@ -74,7 +78,8 @@
           if (m) { sessionStorage.setItem('mt:verComo', decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname); }
           // «Muestra» (?muestra=1): la app con un cliente inventado, para
           // enseñársela a un interesado. Mismo almacén en memoria (src/muestra/).
-          if (/[?&]muestra=1\b/.test(location.search)) { sessionStorage.setItem('mt:verComo', 'muestra'); history.replaceState(null, '', location.pathname); }
+          // muestra=nuevo: la misma, pero de alguien que empieza hoy (primeros pasos).
+          if (/[?&]muestra=(1|nuevo)\b/.test(location.search)) { sessionStorage.setItem('mt:verComo', 'muestra'); sessionStorage.setItem('mt:muestraNuevo', /muestra=nuevo/.test(location.search) ? '1' : '0'); history.replaceState(null, '', location.pathname); }
           if (!sessionStorage.getItem('mt:verComo')) return;
           var mem = {};
           // Solo las marcas de la visual nueva pasan al almacén en memoria

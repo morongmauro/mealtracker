@@ -139,7 +139,7 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, arriba }) {
       }} />
 
       {/* Buscador y filtros (antes, una fila de botoncitos para saltar a cada parte). */}
-      <BarraBusca data-busca-programa valor={busca} alCambiar={setBusca} placeholder="Buscar en el programa" nFiltros={filtro !== 'Todas' ? 1 : 0}
+      <BarraBusca data-busca-programa valor={busca} alCambiar={setBusca} placeholder="Buscar" nFiltros={filtro !== 'Todas' ? 1 : 0}
         alFiltros={() => setHojaFiltros(true)} acento={N.base} estilo={{ margin: '4px 0 6px' }} />
       {q && (
         <div data-resultados-programa style={{ ...tarjeta, marginTop: 8 }}>
