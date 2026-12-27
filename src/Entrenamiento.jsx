@@ -1526,7 +1526,9 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   // UNO A LA VEZ (la vista de todos): abierto solo lo que toca, en las tres
   // partes de la rutina. Toca lo que dejó esperando si ya terminó lo que hizo
   // mientras tanto; si no, el AHORA de siempre.
-  const uno = ligera && prueba;
+  // (__mtRutinaAbierta: solo la usan las pruebas que miran cada ejercicio por
+  // dentro; la mecánica de uno a la vez se prueba en rutina-uno.mjs.)
+  const uno = ligera && prueba && !(typeof window !== 'undefined' && window.__mtRutinaAbierta === true);
   const vivo = (clave) => itemsRutina.some(x => x.clave === clave && !x.completo);
   const claveAhora = ahoraId || (ahoraCircuito && (tramos.find(tr => tr.vueltas.length > 1 && tr.vueltas[0].some(re => ahoraCircuito.startsWith(`${re.id}:`))) || {}).clave) || null;
   const esperaVivo = enEspera && vivo(enEspera) ? enEspera : null;

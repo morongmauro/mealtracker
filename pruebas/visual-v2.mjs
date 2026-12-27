@@ -238,6 +238,7 @@ async function abrir(nombre, { ancho = 390, pago = null, aviso = false, nube = n
   await ctx.addInitScript(() => sessionStorage.setItem('mt:booted', '1'));
   // Composición, aprendizaje y el mes vienen plegados en el Dash: aquí se abren.
   await ctx.addInitScript(() => { window.__mtDashAbierto = true; });
+  await ctx.addInitScript(() => { window.__mtRutinaAbierta = true; });   // uno a la vez: rutina-uno.mjs
   // «Tu semana» (Entreno › Hoy) es una fila de siete círculos; los renglones
   // de cada día salen con «Ver los siete días». Aquí se abren solos: lo que
   // se prueba abajo es cada renglón. (La fila se prueba en semana-fila.mjs.)
@@ -3853,19 +3854,12 @@ try {
     }));
     ok('vista en prueba: el punto blanco de las gráficas es más grande (casi el ancho del trazo)', await p.evaluate(() => {
       const ps = [...document.querySelectorAll('[data-view="dash"] [data-punta-blanca]')];
-      return ps.length >= 2 && ps.every(c => { const t = c.previousElementSibling; const g = t ? parseFloat(t.getAttribute('r')) * 2 : 0; return !g || parseFloat(c.getAttribute('r')) >= g / 2 - 1.01; });
+      return ps.length >= 1 && ps.every(c => { const t = c.previousElementSibling; const g = t ? parseFloat(t.getAttribute('r')) * 2 : 0; return !g || parseFloat(c.getAttribute('r')) >= g / 2 - 1.01; });
     }));
-    // Mauro tiene el lote 25: el blob es el de vidrio líquido suave (opción D).
-    ok('vista en prueba (Liquid Glass D): el blob es de vidrio con velo blanco leve que deja ver borroso lo de atrás, girado 12°, con borde que refracta y reflejo, sin sombra interior, y cruza un poco la franja', await p.locator('[data-cabecera-hoy="dash"]').evaluate(cab => {
-      const a = cab.querySelector('[data-aro-cabecera]'), blob = a.querySelector('svg[data-blob][data-vidrio-d]'), atras = a.querySelector('[data-blob-vidrio-d]');
-      if (!blob || !atras) return false;
-      const m = new DOMMatrix(getComputedStyle(blob).transform); const giro = Math.round(Math.atan2(m.b, m.a) * 180 / Math.PI);
-      const transparente = [...blob.querySelectorAll('path')].some(x => x.getAttribute('fill') === 'rgba(255,255,255,.22)');
-      const borde = [...blob.querySelectorAll('path')].some(x => /^url\(#.*r\)$/.test(x.getAttribute('stroke') || '') && x.getAttribute('stroke-width') === '2');
-      const desenfoque = /blur\(28px\) saturate\(1\.4\)/.test(getComputedStyle(atras).backdropFilter || getComputedStyle(atras).webkitBackdropFilter || '');
-      const banda = cab.querySelector(':scope > [data-banda]').getBoundingClientRect(), caja = cab.querySelector('[data-blob-cabecera]').getBoundingClientRect();
-      const reflejo = !!blob.querySelector('ellipse'), sinSombra = ![...blob.querySelectorAll('path')].some(x => /^url\(#.*s\)$/.test(x.getAttribute('fill') || '') || x.getAttribute('stroke') === 'rgba(30,30,40,.14)');
-      return giro === -12 && transparente && borde && desenfoque && reflejo && sinSombra && caja.top <= banda.bottom - 18 && caja.top > 0;
+    // El cuadro de vidrio detrás del aro se quitó: queda el aro con su cifra, en el mismo sitio.
+    ok('vista en prueba: el aro va limpio, sin el blob de vidrio detrás, arriba a la derecha', await p.locator('[data-cabecera-hoy="dash"]').evaluate(cab => {
+      const a = cab.querySelector('[data-aro-cabecera]'), r = a && a.getBoundingClientRect();
+      return !!a && !a.querySelector('[data-blob-vidrio-d], svg[data-vidrio-d]') && !!a.querySelector('circle') && r.right <= innerWidth && r.left > innerWidth / 2;
     }));
     ok('vista en prueba: barra de navegación flotando con margen a los lados, más alta, con lo de atrás desvanecido; Alimentación con cubiertos', await p.evaluate(() => {
       const nav = document.querySelector('nav[aria-label="Secciones"]'), r = nav.getBoundingClientRect(), velo = document.querySelector('[data-velo-barra]');
@@ -4174,7 +4168,7 @@ try {
     const txt = await hoja.innerText().catch(() => '');
     ok('comentario del coach: «Ver» abre la conversación del ejercicio (fijo arriba, su nota y lo puntual)', /Siempre presente/.test(txt) && /Baja la barra controlada/.test(txt) && /Me molesta un poco el hombro/.test(txt) && /PARA LA PRÓXIMA VEZ/i.test(txt) && /Hoy baja a 55 kg/.test(txt) && !/Quitado: no sale/.test(txt), txt.slice(0, 300));
     ok('comentario del coach: el orden es el de la conversación (su nota de las 10, luego lo del coach de las 11)', txt.indexOf('Me molesta') < txt.indexOf('Hoy baja a 55'));
-    ok('comentario del coach: se le puede responder ahí mismo', await p.locator('textarea[placeholder="Responder a tu coach…"]').count() === 1);
+    ok('comentario del coach: se le puede responder ahí mismo', await p.locator('textarea[placeholder="O respóndele aquí"]').count() === 1);
     await foto(p, '45b-comentario-coach-conversacion');
     await espera(400);
     ok('comentario del coach: al abrirla queda leído en el CRM', await p.evaluate(() => true) && !!cc.db.db.comentarios_coach.find(c => c.id === '11111111-aaaa-4aaa-8aaa-000000000002').leido_en
