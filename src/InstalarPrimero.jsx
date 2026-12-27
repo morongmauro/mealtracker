@@ -17,21 +17,12 @@ import React, { useState } from 'react';
 import { Export, PlusSquare, CheckCircle, DotsThreeVertical, Copy } from '@phosphor-icons/react';
 import VentanaMarca, { BotonVentana, GRAFITO, GRIS_TXT, Color, Negrita } from './VentanaMarca.jsx';
 import { esIphone, usePaseInstalar, pasosInstalar } from './InstalarApp.jsx';
-import { CLAVE_SALTO } from './instalarPrimeroEstado.js';
+import { CLAVE_SALTO, SALTO_CHROME, enSamsung, enlaceChrome } from './instalarPrimeroEstado.js';
 import { WHATSAPP_COACH } from './v2.js';
 
 const ua = () => (typeof navigator !== 'undefined' ? navigator.userAgent || '' : '');
 // Navegadores dentro de otras apps: desde ahí no se puede instalar.
 export const enAppAjena = () => /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Line\/|Snapchat|LinkedInApp/i.test(ua());
-// El navegador de Samsung oscurece las páginas cuando el teléfono está en modo
-// oscuro, aunque la app diga que es clara. Chrome la respeta: se instala desde
-// ahí. El enlace abre Chrome directo; si no lo tiene, vuelve a esta página.
-export const enSamsung = () => /SamsungBrowser/i.test(ua());
-export const SALTO_CHROME = 'desdeSamsung';
-export const enlaceChrome = () => {
-  const u = `${location.host}/?${SALTO_CHROME}=1`;
-  return `intent://${u}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(`${location.protocol}//${u}`)};end`;
-};
 // Ya se intentó y volvió (no tiene Chrome): se instala desde aquí.
 const sinChrome = () => { try { return new URLSearchParams(location.search).has(SALTO_CHROME); } catch (e) { return false; } };
 const esChromeIphone = () => /CriOS/i.test(ua());
