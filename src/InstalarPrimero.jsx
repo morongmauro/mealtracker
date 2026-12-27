@@ -76,11 +76,10 @@ export default function InstalarPrimero({ alSeguir }) {
     texto = <>Ya está en tu pantalla de inicio. Ciérrala aquí y ábrela desde el ícono: ahí creas tu cuenta.</>;
     cuerpo = null;
   } else if (enSamsung() && !sinChrome() && !quedarse) {
-    titulo = <>Instálala<br /><Color c="azul">desde Chrome.</Color></>;
-    texto = <>Así se ve con sus colores de verdad, aunque tu teléfono esté en <Negrita>modo oscuro</Negrita>.</>;
     cuerpo = (<>
-      <BotonVentana onClick={() => { location.href = enlaceChrome(); }} data-abrir-chrome>Abrir en Chrome</BotonVentana>
-      <Paso icono={I(CheckCircle)}>Allá toca <b>Instalar la app</b> y ábrela desde su <b>ícono</b>.</Paso>
+      <BotonVentana onClick={() => { location.href = enlaceChrome(); }} data-abrir-chrome>Instalar la app</BotonVentana>
+      <Paso icono={I(PlusSquare)}>Se abre <b>Chrome</b>: toca otra vez <b>Instalar la app</b>.</Paso>
+      <Paso icono={I(CheckCircle)}>Luego ábrela desde su <b>ícono</b>. Ahí creas tu cuenta.</Paso>
       <Enlace onClick={() => setQuedarse(true)} data-instalar-aqui>No tengo Chrome</Enlace>
     </>);
   } else if (iphone) {

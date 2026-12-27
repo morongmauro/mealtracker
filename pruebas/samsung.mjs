@@ -30,9 +30,17 @@ await Promise.all([
     const m = await p.evaluate(() => { const n = document.querySelector('[data-barra-v2] nav').getBoundingClientRect(), g = document.querySelector('.bv2-grupo'); const t = [...g.querySelectorAll('button')].map(b => b.getBoundingClientRect()); const c = g.getBoundingClientRect(); return { izq: Math.round(t[0].left - c.left), der: Math.round(c.right - t[t.length - 1].right), sale: Math.round(c.right - n.right), letra: getComputedStyle(g.querySelector('button')).fontSize }; });
     ok(`${w} px, letra del teléfono ×${k}: las cuatro opciones enteras`, m.izq >= 0 && m.der >= 0 && m.sale <= 0, JSON.stringify(m)); if (D) await p.screenshot({ path: `${D}/barra-${w}-${k}.png` });
   }, [(z) => { const f = CanvasRenderingContext2D.prototype.measureText; CanvasRenderingContext2D.prototype.measureText = function (t) { const m = f.call(this, t); return { width: m.width / z }; }; }, k]))),
+  // «Zoom de pantalla» grande: el teléfono da 320 px y la app se dibuja a 360.
+  con([], { viewport: { width: 320, height: 640 }, screen: { width: 320, height: 640 }, userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36' }, '?muestra=1', async p => {
+    await p.locator('[data-barra-v2]').waitFor({ timeout: 40000 });
+    const m = await p.evaluate(() => [innerWidth, document.documentElement.scrollWidth, +visualViewport.scale.toFixed(2)]);
+    ok('teléfono con la pantalla agrandada: la app conserva sus proporciones y no se sale', m[0] === 360 && m[1] === 360 && m[2] < 0.9, JSON.stringify(m));
+    await p.locator('[data-seccion-boton="comida"]').tap(); await p.waitForTimeout(900);
+    ok('y los toques caen donde deben', await p.evaluate(() => !!document.querySelector('[data-barra-v2] [aria-label="Alimentación"][role="group"]')));
+  }),
   con([], { userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36' }, '?v2=1', async p => {
     const b = p.locator('[data-abrir-chrome]'); await b.waitFor({ timeout: 30000 }); if (D) await p.screenshot({ path: `${D}/samsung-instalar.png` });
-    ok('navegador de Samsung: ofrece abrir en Chrome', true);
+    ok('navegador de Samsung: «Primero, instala la app», y la instala desde Chrome', /Primero,\s*instala la app/.test(await p.locator('body').innerText()));
     await p.locator('[data-instalar-aqui]').click(); ok('sin Chrome, da los pasos para instalar ahí', (await p.locator('[data-abrir-chrome]').count()) === 0 && /Agregar página a/.test(await p.locator('body').innerText()));
     await p.goto('http://localhost:5252/?v2=1&desdeSamsung=1'); await p.waitForTimeout(3500); ok('si vuelve porque no tiene Chrome, no lo manda otra vez', (await p.locator('[data-abrir-chrome]').count()) === 0);
   }),

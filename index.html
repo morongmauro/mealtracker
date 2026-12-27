@@ -3,6 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <!-- Android con «Zoom de pantalla» o «Tamaño de pantalla» grande: el teléfono
+         le da a la app menos de 360 px (320 en un Samsung de un cliente), todo
+         salía agrandado y la barra se cortaba. Ahí la app se dibuja a 360 y el
+         teléfono la ajusta: las mismas proporciones de siempre. -->
+    <script>
+      (function () {
+        try {
+          var w = Math.min(screen.width, screen.height);
+          if (/Android/i.test(navigator.userAgent) && w >= 240 && w < 360) {
+            document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=360, user-scalable=no, viewport-fit=cover');
+          }
+        } catch (e) { /* queda como el teléfono la dé */ }
+      })();
+    </script>
     <!-- Crema, no grafito: la app es edge-to-edge sin barra negra superior,
          así que el área de la barra de estado debe fundirse con el fondo. -->
     <meta name="theme-color" content="#F1F0EA" />
