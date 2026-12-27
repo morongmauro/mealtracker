@@ -1,3 +1,4 @@
+import { arrancarAvisos } from './avisosTelefono.js';
 import React, { Suspense, lazy } from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
@@ -245,11 +246,7 @@ if (typeof window !== 'undefined') {
 
 // ─── Service worker de notificaciones push ───────────────────────────────
 // SOLO push (sin caché): no interfiere con el auto-update de version.json.
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-  });
-}
+arrancarAvisos();
 
 // iOS solo pinta :active si la página escucha el toque.
 try { document.addEventListener('touchstart', () => {}, { passive: true }); } catch (e) { /* nada */ }

@@ -12,6 +12,7 @@ import { CaretRight, Check, Note, Flag, BellSimple } from '@phosphor-icons/react
 import { Hoja } from './entrenoUI.jsx';
 import { TEXT, TEXT_MUTED, TEXT_LIGHT } from './theme.js';
 import { useActivar, SinPregunta } from './activarAvisos.jsx';
+import { suscrito, permisoDado } from './avisosTelefono.js';
 import { useAvisosCoach, marcarAvisosLeidos, hace } from './avisosCoach.js';
 
 const AZUL = '#3C7BD6';
@@ -61,16 +62,13 @@ export default function AvisosCoach({ onClose, onActivate, coachReminders = [], 
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') { setEstado('unsupported'); return; }
     if (Notification.permission === 'denied') { setEstado('denied'); return; }
     if (Notification.permission === 'granted') {
-      try {
-        const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.getSubscription();
-        setEstado(sub ? 'active' : 'inactive');
-      } catch (e) { setEstado('inactive'); }
+      setEstado((await suscrito()) ? 'active' : 'inactive');
       return;
     }
     setEstado('inactive');
   }, []);
-  useEffect(() => { revisar(); }, [revisar]);
+  // Con el permiso ya dado, la app se está suscribiendo sola: se vuelve a mirar.
+  useEffect(() => { revisar(); const t = permisoDado() ? [5000, 12000].map(ms => setTimeout(revisar, ms)) : []; return () => t.forEach(clearTimeout); }, [revisar]);
   const { activar, ocupado, sinPregunta } = useActivar(onActivate, revisar);
   const pastilla = {
     checking: { txt: 'Verificando…', bg: '#F2F1EC', fg: TEXT_MUTED },
