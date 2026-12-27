@@ -88,6 +88,41 @@ export function GraficaAvance({ e, hoy }) {
   );
 }
 
+// Una medida del cuerpo en el tiempo (peso, % de grasa): la misma curva que el
+// avance, con su color. De → a, y al tocarla, el dato de esa fecha.
+export function GraficaMedida({ puntos, color, texto }) {
+  const [ref, w] = useAncho();
+  const [sel, setSel] = useState(null);
+  const alto = 76, pad = 10, n = puntos.length;
+  const t = puntos.map(p => aFecha(p.fecha).getTime());
+  const v = puntos.map(p => p.v), min = Math.min(...v), r = Math.max(...v) - min || 1;
+  const P = puntos.map((p, i) => [4 + ((t[i] - t[0]) / (t[n - 1] - t[0] || 1)) * (w - 14), pad + (1 - (p.v - min) / r) * (alto - pad * 2)]);
+  const ult = P[n - 1], d = w ? suave(P) : '', id = `dg-${color.slice(1)}`;
+  const tocar = (ev) => {
+    const x = ev.clientX - ev.currentTarget.getBoundingClientRect().left;
+    let m = 0; P.forEach((q, i) => { if (Math.abs(q[0] - x) < Math.abs(P[m][0] - x)) m = i; });
+    setSel(s => (s === m ? null : m));
+  };
+  const s = sel != null ? puntos[sel] : null;
+  return (
+    <div ref={ref} style={{ marginTop: 8 }}>
+      {w > 0 && <svg width={w} height={alto} onClick={tocar} role="img" aria-label={`De ${texto(puntos[0].v)} a ${texto(puntos[n - 1].v)}`} style={{ display: 'block', overflow: 'visible', cursor: 'pointer' }}>
+        <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity=".3" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
+        <path d={`${d} L${ult[0]},${alto} L${P[0][0]},${alto} Z`} fill={`url(#${id})`} />
+        <path className="dg-traza" pathLength="1" d={d} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        {s && <line x1={P[sel][0]} x2={P[sel][0]} y1={0} y2={alto} stroke="#D9D5CA" strokeWidth="1.5" />}
+        <circle cx={P[0][0]} cy={P[0][1]} r="4" fill="#fff" stroke={color} strokeWidth="2" />
+        <circle cx={(s ? P[sel] : ult)[0]} cy={(s ? P[sel] : ult)[1]} r="7" fill={color} stroke="#fff" strokeWidth="3" />
+      </svg>}
+      <style>{'.dg-traza{stroke-dasharray:1;animation:dgTraza .8s cubic-bezier(.3,.7,.2,1) both}@keyframes dgTraza{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@media (prefers-reduced-motion:reduce){.dg-traza{animation:none}}'}</style>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 6, fontSize: 14.5, color: MUT, fontVariantNumeric: 'tabular-nums' }}>
+        <span>{s ? <><b data-medida-dia style={{ color: TXT }}>{texto(s.v)}</b>, {corta(s.fecha)}</> : <>{texto(puntos[0].v)}, {corta(puntos[0].fecha)}</>}</span>
+        <b style={{ color: TXT, fontWeight: 750 }}>{texto(puntos[n - 1].v)}, {corta(puntos[n - 1].fecha)}</b>
+      </div>
+    </div>
+  );
+}
+
 // Los últimos 7 días contra la franja de su meta (±10 %).
 export function diasDeMeta(history, metaK, hoy) {
   return Array.from({ length: 7 }, (_, i) => {

@@ -4677,16 +4677,17 @@ try {
     ok('lote 29: mover a un día con otro entreno hecho ya no se bloquea (se guardó el movimiento)', (l.db.db.rutina_movimientos || []).length === movsAntes + 1
       && (await cal.locator(`[data-vista="mes"] [data-fecha="${d(1)}"]`).innerText()).includes('Lower'), (await p.locator('[data-aviso]').innerText().catch(() => '')));
     await p.screenshot({ path: `${DIR}/movida.png` });
-    // Mover el Pull del viernes al martes, que ahora tiene el Lower: ofrece las tres salidas.
+    // Mover el Pull del viernes al martes, que ahora tiene el Lower y ya un
+    // entreno hecho: lo hecho no se mueve, solo se puede sumar. (Las tres salidas, en soltar-rutina.mjs.)
     await arrastrar(d(4), d(1));
     await espera(400);
     const dialogo = p.getByRole('dialog');
-    ok('lote 29: al soltar sobre un día con fuerza ofrece intercambiar, hacer las dos o dejar una', (await dialogo.count()) === 1
-      && (await dialogo.locator('[data-soltar]').evaluateAll(e => e.map(x => x.dataset.soltar).join())) === 'intercambiar,las_dos,solo' && /ya (tiene|tenía)\s*Lower/.test(await dialogo.innerText()), await dialogo.innerText().catch(() => ''));
+    ok('lote 29: al soltar sobre un día que ya tiene su entreno hecho solo ofrece hacer las dos', (await dialogo.count()) === 1
+      && (await dialogo.locator('[data-soltar]').evaluateAll(e => e.map(x => x.dataset.soltar).join())) === 'las_dos' && /ya (tiene|tenía)\s*Lower/.test(await dialogo.innerText()), await dialogo.innerText().catch(() => ''));
     await p.screenshot({ path: `${DIR}/intercambio.png` });
-    await dialogo.locator('[data-soltar="intercambiar"]').click(); await espera(1500);
-    ok('lote 29: al aceptar se intercambian (Pull al martes, Lower al viernes)', (await cal.locator(`[data-vista="mes"] [data-fecha="${d(1)}"]`).innerText()).includes('Pull')
-      && (await cal.locator(`[data-vista="mes"] [data-fecha="${d(4)}"]`).innerText()).includes('Lower'));
+    await dialogo.locator('[data-soltar="las_dos"]').click(); await espera(1500);
+    ok('lote 29: al aceptar quedan las dos el martes y el viernes libre', await (async () => { const t = await cal.locator(`[data-vista="mes"] [data-fecha="${d(1)}"]`).innerText(); return t.includes('Pull') && t.includes('Lower'); })()
+      && !(await cal.locator(`[data-vista="mes"] [data-fecha="${d(4)}"]`).innerText()).includes('Pull'), await cal.locator(`[data-vista="mes"] [data-fecha="${d(1)}"]`).innerText());
     // Semana: cada actividad con su ícono y su nombre.
     await cal.locator('[data-segmentado] button', { hasText: 'Semana' }).click(); await espera(900);
     await p.screenshot({ path: `${DIR}/semana.png` });

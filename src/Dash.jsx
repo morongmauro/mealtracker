@@ -46,7 +46,7 @@ import Firma from './Firma.jsx';
 import PrimerosPasos from './PrimerosPasos.jsx';
 import CabeceraHoy from './CabeceraHoy.jsx';
 import TarjetaBienestar from './Bienestar.jsx';
-import { mejorAvance, fraseAvance, GraficaAvance, diasDeMeta, fraseMeta, GraficaMeta } from './DashGraficas.jsx';
+import { mejorAvance, fraseAvance, GraficaAvance, GraficaMedida, diasDeMeta, fraseMeta, GraficaMeta } from './DashGraficas.jsx';
 import TarjetaSemana from './TarjetaSemana.jsx';
 import { TarjetaCiclo } from './MiCiclo.jsx';
 import { enPrueba, lote25, DESVANECIDO_BORDE, verComposicion } from './vistaApp.js';
@@ -1419,15 +1419,13 @@ function Cuerpo({ medidas, cargando, alMedir }) {
           {conPeso.length >= 2 && (
             <div data-linea-peso style={GRUPO}>
               <div style={ROTULO_GRAFICA}>Peso <span style={{ fontWeight: 500, color: TEXT_MUTED }}>· desde el {fechaCorta(conPeso[0].fecha)}</span></div>
-              <Linea puntos={conPeso.map(m => ({ v: m.peso, fecha: m.fecha }))} color={AMBAR} alto={52}
-                textoValor={(p) => `${fechaCorta(p.fecha)}: ${fmt(p.v, 1)} kg`} extremos={(p) => `${fmt(p.v, 1)} kg · ${fechaCorta(p.fecha)}`} />
+              <GraficaMedida puntos={conPeso.map(m => ({ v: m.peso, fecha: m.fecha }))} color={AMBAR} texto={(v) => `${fmt(v, 1)} kg`} />
             </div>
           )}
           {conGrasa.length >= 2 && (
             <div data-linea-grasa style={GRUPO}>
               <div style={ROTULO_GRAFICA}>% de grasa <span style={{ fontWeight: 500, color: TEXT_MUTED }}>· desde el {fechaCorta(conGrasa[0].fecha)}</span></div>
-              <Linea puntos={conGrasa.map(m => ({ v: m.grasa_pct, fecha: m.fecha }))} color={GRASA} alto={52} valor={(p) => `${fmt(p.v, 1)}%`}
-                textoValor={(p) => `${fechaCorta(p.fecha)}: ${fmt(p.v, 1)} %`} extremos={(p) => `${fmt(p.v, 1)} % · ${fechaCorta(p.fecha)}`} />
+              <GraficaMedida puntos={conGrasa.map(m => ({ v: m.grasa_pct, fecha: m.fecha }))} color={GRASA} texto={(v) => `${fmt(v, 1)} %`} />
             </div>
           )}
         </>
