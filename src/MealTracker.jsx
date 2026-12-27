@@ -3074,7 +3074,9 @@ export default function MealTracker() {
     try {
       const perm = await Notification.requestPermission();
       if (perm === 'granted') {
-        const ok = await ensurePushSubscription();
+        // Con el permiso dado, el registro sigue solo: si el teléfono o la red
+        // se demoran, no se deja a nadie esperando (se reintenta al abrir).
+        const ok = await Promise.race([ensurePushSubscription(), new Promise(r => setTimeout(() => r(false), 5000))]);
         setMessages(m => [...m, {
           role: 'assistant', isAnnouncement: true, tag: 'Recordatorios',
           content: ok

@@ -20,7 +20,7 @@
 //   avisos    activar las notificaciones
 //   recorrido «¿Te muestro la app?» (si aún no lo ha hecho)
 // ─────────────────────────────────────────────────────────────────────────
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { LockSimple, ShieldCheck, Bell, MapPin, Check } from '@phosphor-icons/react';
 import { WHATSAPP_COACH } from './v2.js';
 import VentanaMarca, { BotonVentana, GRAFITO, AMARILLO, GRIS_TXT, Color, Negrita } from './VentanaMarca.jsx';
@@ -149,6 +149,10 @@ export default function CuentaV2({ nombre = null, datosAceptados = false, pendie
 
   // Lo que sigue después de los avisos: invitar al recorrido (una vez).
   const ofrecerRecorrido = !!alRecorrido && !recorridoHecho() && !recorridoOfrecido();
+  const [sinPregunta, setSinPregunta] = useState(false);
+  // Si ya siguió con «Ahora no», una respuesta tardía no lo mueve de pantalla.
+  const enAvisos = useRef(false);
+  enAvisos.current = paso === 'avisos';
   const terminar = () => { if (ofrecerRecorrido && paso !== 'recorrido') setPaso('recorrido'); else if (alListo) alListo(); };
   const despues = () => {
     if (!datosAceptados) return setPaso('datos');
@@ -305,7 +309,15 @@ export default function CuentaV2({ nombre = null, datosAceptados = false, pendie
           <div style={{ fontSize: 13.5, color: '#3A3A3C', marginTop: 1 }}>Hoy te toca entrenar.</div>
         </div>
       </div>
-      <Boton onClick={async () => { setCargando(true); try { await (alActivarAvisos && alActivarAvisos()); } finally { setCargando(false); terminar(); } }} cargando={cargando} data-activar-avisos>Activar avisos</Boton>
+      {/* La pregunta de permiso la hace el teléfono. Si no aparece (pasa en
+          algunos Android), a los 6 segundos se dice qué hacer: antes quedaba
+          en «Un momento…» sin explicación. */}
+      <Boton onClick={async () => {
+        setCargando(true); setSinPregunta(false);
+        const t = setTimeout(() => { setCargando(false); setSinPregunta(true); }, 6000);
+        try { await (alActivarAvisos && alActivarAvisos()); } finally { clearTimeout(t); setCargando(false); if (enAvisos.current) terminar(); }
+      }} cargando={cargando} data-activar-avisos>{sinPregunta ? 'Intentar de nuevo' : 'Activar avisos'}</Boton>
+      {sinPregunta && <div data-sin-pregunta role="status" style={{ marginTop: 12, fontSize: 15, lineHeight: 1.45, color: GRIS_TXT, textAlign: 'center' }}>Tu teléfono te pregunta si permites las notificaciones: toca <Negrita>Permitir</Negrita>. Si no te salió, sigue con «Ahora no» y las activas después en Ajustes, Notificaciones.</div>}
       <Boton secundario onClick={terminar}>Ahora no</Boton>
     </>) };
   } else if (paso === 'recorrido') {
