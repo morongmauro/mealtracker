@@ -49,6 +49,7 @@ import { hayNovedad, marcarVisto } from './novedades.js';
 import { useAvisosCoach } from './avisosCoach.js';
 import AvisosCoach from './AvisosCoach.jsx';
 import { useActivar, SinPregunta } from './activarAvisos.jsx';
+import { suscribir, suscrito } from './avisosTelefono.js';
 import { registrarCambiosPlan } from './cambiosRutina.js';
 import { vozComida } from './vozCoach.js';
 import { idsFavoritas, marcarFavorita, adoptarFavoritasNube, favoritasParaNube } from './recetasFavoritas.js';
@@ -2999,14 +3000,12 @@ export default function MealTracker() {
   const ensurePushSubscription = useCallback(async () => {
     try {
       if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
-      const reg = await navigator.serviceWorker.ready;
-      let sub = await reg.pushManager.getSubscription();
-      if (!sub) {
-        const r = await fetch('/api/push-subscribe');
-        const { publicKey } = await r.json();
-        if (!publicKey) return false;
-        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) });
-      }
+      // Con tope en cada paso: nunca se queda esperando (avisosTelefono.js).
+      const sub = await suscribir(async () => {
+        const { publicKey } = await (await fetch('/api/push-subscribe')).json();
+        return publicKey ? urlBase64ToUint8Array(publicKey) : null;
+      });
+      if (!sub) return false;
       let uid = cloudUserIdRef.current;
       if (!uid) { try { uid = localStorage.getItem('cloudUserId'); } catch (e) {} }
       const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone) || 'America/Bogota';
@@ -3069,7 +3068,7 @@ export default function MealTracker() {
   }, [view, name, ensurePushSubscription]);
 
   // El permiso DEBE pedirse desde un toque del usuario (regla de iOS/Safari)
-  const activarPush = useCallback(async () => {
+  const activarPush = useCallback(async (tope) => {
     haptic(8);
     setPushPrompt(false);
     try {
@@ -3077,7 +3076,7 @@ export default function MealTracker() {
       if (perm === 'granted') {
         // Con el permiso dado, el registro sigue solo: si el teléfono o la red
         // se demoran, no se deja a nadie esperando (se reintenta al abrir).
-        const ok = await Promise.race([ensurePushSubscription(), new Promise(r => setTimeout(() => r(false), 5000))]);
+        const ok = await Promise.race([ensurePushSubscription(), new Promise(r => setTimeout(() => r(false), typeof tope === 'number' ? tope : 5000))]);
         setMessages(m => [...m, {
           role: 'assistant', isAnnouncement: true, tag: 'Recordatorios',
           content: ok
@@ -7585,11 +7584,11 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
       {activeModal === 'reminders' && (
         // Visual nueva: la hoja de la marca, «Avisos de tu coach».
         v2 && lote25() ? (
-          <AvisosCoach onClose={() => setActiveModal(null)} onActivate={activarPush}
+          <AvisosCoach onClose={() => setActiveModal(null)} onActivate={() => activarPush(25000)}
             coachReminders={notasCoach} onToggleReminder={toggleCoachReminder} ciclo={cicloUltima}
             alDash={() => { if (irSubV2Ref.current) irSubV2Ref.current('dash'); }} />
         ) : (
-        <RemindersModal onClose={() => setActiveModal(null)} onActivate={activarPush}
+        <RemindersModal onClose={() => setActiveModal(null)} onActivate={() => activarPush(25000)}
           coachReminders={notasCoach} onToggleReminder={toggleCoachReminder} ciclo={v2 ? cicloUltima : null} />
         )
       )}
@@ -10287,11 +10286,7 @@ function RemindersModal({ onClose, onActivate, coachReminders = [], onToggleRemi
     }
     if (Notification.permission === 'denied') { setStatus('denied'); return; }
     if (Notification.permission === 'granted') {
-      try {
-        const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.getSubscription();
-        setStatus(sub ? 'active' : 'inactive');
-      } catch (e) { setStatus('inactive'); }
+      setStatus((await suscrito()) ? 'active' : 'inactive');
       return;
     }
     setStatus('inactive');
