@@ -129,6 +129,7 @@ function lugarDelObjeto(caja) {
 // protagonista, con el aro en blanco encima, el objeto a dos colores y el
 // número adentro, y el pie debajo.
 const ARO_G = { blob: 122, tam: 92, grosor: 7, objAncho: 46, objAlto: 34 };
+const DISCO = ARO_G.tam - 1; // el relleno blanco llega justo hasta el aro, sin asomarse
 function lugarEnCaja(caja, ancho, alto) {
   const [l, t, r, b] = caja;
   const lado = Math.min(ancho / (r - l), alto / (b - t));
@@ -222,6 +223,9 @@ export default function CabeceraHoy({ tema = 'entreno', voz, titulo, firma = fal
                   color={blanco && COLORES_MODULO[tema] ? hexDe(COLORES_MODULO[tema].p) : (MANCHA_VIDRIO[tema] || color)}
                   segundo={blanco && COLORES_MODULO[tema] ? hexDe(COLORES_MODULO[tema].q) : null} />
               : <Blob color={pastel(color)} sombraColor={color} tam={ARO_G.blob} />}
+            {/* El relleno del aro: blanco sólido por dentro. Sin borde, sin sombra,
+                sin blob ni vidrio. */}
+            {prueba && <div data-aro-disco aria-hidden="true" style={{ position: 'absolute', left: (ARO_G.blob - DISCO) / 2, top: (ARO_G.blob - DISCO) / 2, width: DISCO, height: DISCO, borderRadius: '50%', background: '#FFFFFF' }} />}
             <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
               <CapaActiva.Provider value={activo}>
               <AnilloMarca plano frac={aro.frac} color={color} tam={ARO_G.tam} grosor={ARO_G.grosor} riel={vidrio ? rielVidrio(color) : 'rgba(255,255,255,0.85)'} etiqueta={aro.pie || aro.titulo}>
