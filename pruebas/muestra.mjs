@@ -44,6 +44,8 @@ async function abrir(fecha, url = '/?muestra=1', antes = null) {
       if (u.pathname.startsWith('/api/')) { fugas.push(`${q.method()} ${u.pathname} ${String(q.postData() || '').slice(0, 80)}`); return r.fulfill({ json: { ok: false } }); }
       return r.continue();
     }
+    // Las portadas de las cápsulas son imágenes públicas: no llevan datos de nadie.
+    if (/\/capsulas\/portadas\/mini\/[\w-]+\.jpg$/.test(u.pathname) && u.hostname === 'centrorecursosentrenametodo.vercel.app') return r.fulfill({ body: fs.readFileSync(path.join(centro, u.pathname)), contentType: 'image/jpeg' });
     if (u.hostname === 'centro.test') {
       const f = path.join(centro, u.pathname === '/' ? 'index.html.html' : decodeURIComponent(u.pathname));
       return fs.existsSync(f) && fs.statSync(f).isFile() ? r.fulfill({ body: fs.readFileSync(f), contentType: TIPOS[path.extname(f)] || 'application/octet-stream' }) : r.fulfill({ status: 404, body: '' });

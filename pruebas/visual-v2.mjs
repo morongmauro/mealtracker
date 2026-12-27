@@ -1324,7 +1324,7 @@ try {
       await rap(900); await q.evaluate(() => window.scrollTo(0, 0)); await rap(300);
       marca('dash'); await rotulo('Tu progreso,|de un vistazo.', 2600);
       await rap(600);
-      for (const sel of ['section[data-tarjeta="Entrenamiento"]', 'section[data-tarjeta="Alimentación"]', 'section:has([data-linea-peso])']) {
+      for (const sel of ['section[data-tarjeta="Entrenamiento"]', 'section[data-tarjeta="Alimentación"]', 'section[data-tarjeta="Composición corporal"]']) {
         await q.locator('[data-view="dash"] ' + sel).first().evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'smooth' })).catch(() => {}); await rap(1300);
       }
     } else {
@@ -1565,7 +1565,7 @@ try {
     await espera(1500);
     await q.evaluate(() => { document.body.classList.add('app-ready'); document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove()); });
     const pref = process.env.DASHLEER;
-    for (const [n, sel] of [['entreno', '[data-view="dash"] section[data-tarjeta="Entrenamiento"]'], ['comida', '[data-view="dash"] section[data-tarjeta="Alimentación"]'], ['cuerpo', '[data-view="dash"] section:has([data-linea-peso])']]) {
+    for (const [n, sel] of [['entreno', '[data-view="dash"] section[data-tarjeta="Entrenamiento"]'], ['comida', '[data-view="dash"] section[data-tarjeta="Alimentación"]'], ['cuerpo', '[data-view="dash"] section[data-tarjeta="Composición corporal"]']]) {
       const el = q.locator(sel).first();
       if (!(await el.count())) { console.log('sin', n); continue; }
       await el.evaluate(e => e.scrollIntoView({ block: 'center' })); await espera(500);
@@ -1857,8 +1857,6 @@ try {
     const q = vp.p;
     await q.locator('[data-view="dash"]').getByText('Tu semana', { exact: true }).waitFor({ timeout: 25000 });
     await q.evaluate(() => document.body.classList.add('app-ready'));
-    // Composición viene plegada en el Dash: primero se abre.
-    const pl = q.locator('[data-plegable="composicion"][data-abierto="0"] button').first(); if (await pl.count()) { await pl.click(); await q.waitForTimeout(400); }
     const btn = q.locator('[data-ver-mas="composicion"]');
     await btn.waitFor({ timeout: 15000 });
     await btn.evaluate(el => el.scrollIntoView({ block: 'center' })); await espera(500);
@@ -1872,7 +1870,9 @@ try {
       && (await ref.locator('[data-tabla-issa="M"]').count()) === 1 && (await ref.locator('[data-tu-fila]').getAttribute('data-fila-issa')) === 'average'
       && /18,4/.test(await ref.innerText()) && (await ref.locator('[data-marca-issa]').count()) === 1, await ref.innerText());
     ok('composición: la fuente completa, sin abreviar', /Fuente: International Sports Sciences Association \(ISSA\)\./.test(await ref.locator('[data-fuente-issa]').innerText()));
-    ok('composición: debajo siguen sus gráficas de peso y % de grasa', (await q.locator('[data-linea-peso]').count()) >= 1 && (await q.locator('[data-linea-grasa]').count()) >= 1);
+    ok('composición: debajo siguen sus gráficas de peso y % de grasa', (await q.locator('[data-linea-peso] svg').count()) === 1
+      && await (async () => { await q.getByRole('button', { name: '% de grasa' }).click(); await espera(300); return (await q.locator('[data-linea-grasa] svg').count()) === 1; })());
+    ok('composición: cada cuadro es un kilo (81 de hoy y 3 que ya no están)', await q.locator('[data-kilos]').evaluate(e => `${e.dataset.kilos}+${e.dataset.kilosMenos}`) === '81+3');
     await q.evaluate(() => window.scrollTo(0, 0)); await espera(300);
     await foto(q, 'composicion-detalle');
     await q.screenshot({ path: path.join(CAPTURAS, 'composicion-detalle-completa.png'), fullPage: true });
@@ -1933,9 +1933,9 @@ try {
   ok('…y los recordatorios del coach no salen solos (ni en el chat)', (await p.getByText(/tu coach te dejó/).count()) === 0
     && (await p.getByRole('dialog', { name: /Recordatorios/ }).count()) === 0);
   await p.reload();
-  await p.getByText('Días de cardio').waitFor({ timeout: 20000 });
+  await p.locator('[data-view="dash"] [data-tarjeta="Entrenamiento"]').first().waitFor({ timeout: 20000 });
   await espera(1500);
-  await p.getByText('Días de cardio').waitFor({ timeout: 10000 });
+  await p.locator('[data-view="dash"] [data-tarjeta="Entrenamiento"]').first().waitFor({ timeout: 10000 });
   await espera(800);
   ok('el saludo está en el Dash', (await p.getByText('Hola, Mauro').count()) === 1);
   // Mauro tiene el fondo blanco (a prueba): dos manchas (azul y el amarillo muy suave) en vez de cuatro.
@@ -2027,14 +2027,11 @@ try {
   ok('saludo que empuja (no «un día a la vez»)', (await dash.getByText(/Un día a la vez/).count()) === 0);
   ok('secciones: performance semanal, composición corporal y aprendizaje', (await dash.getByText('Composición corporal', { exact: true }).count()) === 1
     && (await dash.getByText('Aprendizaje', { exact: true }).count()) === 1 && (await dash.getByText('Tu cuerpo', { exact: true }).count()) === 0);
-  ok('entreno de la semana: cardio y lo del coach; lo que está en cero o vacío no sale (actividad extra 0, intensidad sin marcar)', /Días de cardio/.test(await dash.locator('[data-semana-entreno]').innerText())
-    && /De tu coach/.test(await dash.locator('[data-semana-entreno]').innerText()) && !/Actividad extra|Sin marcar|Sin entrenos/.test(await dash.locator('[data-semana-entreno]').innerText()),
-    await dash.locator('[data-semana-entreno]').innerText());
-  ok('comida: promedio en % y en números, y los días cerca de la meta en una línea sin caja (ya no hay cajitas de «lejos» ni «sin registrar»)', /%/.test(await dash.locator('[data-comida-promedio]').innerText())
-    && /de 2\.400 kcal/.test(await dash.locator('[data-comida-promedio]').innerText())
-    && /^\d de 7 días cerca de tu meta$/.test((await dash.locator('[data-comida-cerca]').innerText()).replace(/\s+/g, ' ').trim())
-    && await dash.locator('[data-comida-cerca]').evaluate(el => getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)')
-    && (await dash.getByText(/lejos de tu meta/).count()) === 0, await dash.locator('[data-comida-cerca]').innerText().catch(() => 'sin línea'));
+  // Las gráficas nuevas (o el aro de la semana, si aún no hay progreso de pesos).
+  ok('entrenamiento: la escalera de su mejor ejercicio, y los escalones que siguen punteados (sin bandera de «meta»)', (await dash.locator('[data-escalera] [data-escalones-siguen]').count()) === 1
+    && /van? \d+/.test(await dash.locator('[data-escalera-nota]').innerText()), await dash.locator('[data-tarjeta="Entrenamiento"]').innerText());
+  ok('comida: un aro por día (7), con su meta dicha en números', (await dash.locator('[data-aros-comida] [data-dia-meta]').count()) === 7
+    && /2\.400 kcal/.test(await dash.locator('[data-tarjeta="Alimentación"]').innerText()), await dash.locator('[data-tarjeta="Alimentación"]').innerText());
   // (El diálogo «No hay retos» se fue con el botón: Reto vuelve cuando haya un reto.)
   ok('Reto: sin reto no hay botón ni diálogo', (await p.getByRole('dialog', { name: 'Retos' }).count()) === 0);
   // El bloque HOY: primero lo que toca hoy (lo del coach, la comida), con
@@ -2051,8 +2048,6 @@ try {
   await verTodos.click(); await espera(250);
   ok('Dash HOY: los íconos son de línea, sin círculo de fondo (no parecen botones)', await dash.locator('[data-icono-hoy]').count() >= 1
     && await dash.locator('[data-icono-hoy]').first().evaluate(el => getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)' && !!el.querySelector('svg')));
-  ok('Dash: los íconos de la tarjeta de Entrenamiento también son de línea, sin círculo', (await dash.locator('[data-icono-fila]').count()) >= 2
-    && await dash.locator('[data-icono-fila]').first().evaluate(el => getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)' && !!el.querySelector('svg')));
   ok('Dash claro: una sola puerta por bloque («Ver más ›» en píldora, a la derecha del título) y ningún botón largo «Profundiza…»', await dash.evaluate(() => {
     const ps = [...document.querySelectorAll('[data-view="dash"] [data-ver-mas]')];
     const prof = [...document.querySelectorAll('[data-view="dash"] button')].filter(b => /^Profundiza|^Ver el resumen completo/.test(b.innerText.trim()));
@@ -2149,7 +2144,7 @@ try {
     && /Alimentación/.test(txtEx) && /\d de 7 días registrados/.test(txtEx) && /aprendizaje no entra/i.test(txtEx), txtEx);
   await foto(p, '01d-explicacion-semana');
   await p.keyboard.press('Escape'); await espera(300);
-  ok('Dash: sin intensidad marcada, esa fila no sale (ni raya ni «Sin marcar»)', (await dash.locator('[data-sin-intensidad]').count()) === 0 && !/Intensidad promedio/.test(await dash.locator('[data-semana-entreno]').innerText()));
+  ok('Dash: sin intensidad marcada, esa fila no sale (ni raya ni «Sin marcar»)', (await dash.locator('[data-sin-intensidad]').count()) === 0);
   // Respiración guiada: 1, 3 o 5 min, el disco que respira, sin guardar nada.
   {
     const antes = await p.evaluate(() => Object.keys(localStorage).filter(k => /respir|racha/i.test(k)).join('|'));
@@ -2211,25 +2206,25 @@ try {
   await espera(300);
   await foto(p, '03-dash-final');
   ok('dash: la firma al final', await p.locator('[data-view="dash"] [data-firma]').isVisible());
-  ok('dash: composición corporal con la línea de peso y la de grasa, y cada dato en su columna (nombre, cifra y cambio; altura acotada)',
-    (await p.locator('[data-linea-peso] svg:not([data-pista-linea] svg)').count()) === 1 && (await p.locator('[data-linea-grasa] svg:not([data-pista-linea] svg)').count()) === 1
-    && await p.locator('[data-dato]').first().evaluate(el => el.getBoundingClientRect().height <= 110),
-    String(await p.locator('[data-dato]').first().evaluate(el => el.getBoundingClientRect().height)));
+  ok('dash: composición abierta, con lo que cambió (grasa y masa magra) o la línea de lo que haya', (await p.locator('[data-view="dash"] [data-tarjeta="Composición corporal"] svg').count()) >= 1
+    && (await p.locator('[data-plegable="composicion"], [data-plegable="aprendizaje"]').count()) === 0);
   await p.locator('[data-ver-mas="entreno"]').click();
   await p.getByText('Fuerza · tu 1RM estimado', { exact: true }).waitFor({ timeout: 10000 });
-  ok('Profundiza entrenamiento: primero constancia, luego intensidad, fuerza (1RM explicado) y progreso de pesos',
+  ok('Profundiza entrenamiento: constancia, intensidad, progreso de pesos, fuerza y volumen, en ese orden',
     await p.evaluate(() => {
       const t = [...document.querySelectorAll('[data-view="dash"] [data-tarjeta]')].map(el => el.getAttribute('data-tarjeta'));
-      const i = (x) => t.indexOf(x);
-      return i('Constancia') >= 0 && i('Constancia') < i('Intensidad') && i('Intensidad') < i('Fuerza · tu 1RM estimado') && i('Fuerza · tu 1RM estimado') < i('Progreso de pesos');
-    }) && (await p.getByText(/peso máximo que podrías levantar UNA sola vez/).count()) === 1,
+      // Sin esfuerzo marcado, Intensidad no sale.
+      const n = ['Constancia', ...(t.includes('Intensidad') ? ['Intensidad'] : []), 'Progreso de pesos', 'Fuerza · tu 1RM estimado', 'Volumen'].map(x => t.indexOf(x));
+      return n.every((x, k) => x >= 0 && (!k || x > n[k - 1]));
+    }) && (await p.getByText(/No tienes que intentarlo/).count()) === 1,
     await p.evaluate(() => [...document.querySelectorAll('[data-view="dash"] [data-tarjeta]')].map(el => el.getAttribute('data-tarjeta')).join(' | ')));
   ok('dash: los títulos de las tarjetas en tinta (el azul es para lo que se toca)', await p.locator('[data-tarjeta="Volumen"] h3').evaluate(h => getComputedStyle(h).color === 'rgb(31, 31, 31)'), await p.locator('[data-tarjeta="Volumen"] h3').evaluate(h => getComputedStyle(h).color));
   ok('Profundiza entrenamiento abre fuerza y volumen', (await p.getByText('Volumen', { exact: true }).count()) === 1);
-  ok('Profundiza entrenamiento: la intensidad con promedio y acumulado de la semana y el mes', (await p.locator('[data-intensidad]').count()) === 1
-    && /Esta semana/.test(await p.locator('[data-intensidad]').innerText()) && /Este mes/.test(await p.locator('[data-intensidad]').innerText()));
+  ok('Profundiza entrenamiento: la intensidad con su aguja, o nada si no ha marcado esfuerzo', (await p.locator('[data-intensidad]').count()) === (await p.locator('[data-intensidad] [data-aguja]').count()));
   const pp = p.locator('[data-progreso-pesos-dash]');
-  ok('Profundiza entrenamiento: «Progreso de pesos» por cada ejercicio de su programa, con su línea',
+  const verPesos = p.locator('[data-pesos-ver-mas]'); if (await verPesos.count()) await verPesos.click();
+  if (await pp.count()) await pp.locator('[data-peso-ej="Barbell Bench Press"]').click();
+  ok('Profundiza entrenamiento: «Progreso de pesos» por cada ejercicio de su programa, con sus discos; al tocarlo, la última vez y el récord',
     (await pp.count()) === 1 && (await pp.locator('[data-peso-ej="Barbell Bench Press"]').count()) === 1
     && (await pp.locator('[data-peso-ej="Barbell Bench Press"] svg').count()) >= 1
     && /kg × 8/.test(await pp.locator('[data-peso-ej="Barbell Bench Press"]').innerText()),
@@ -2241,13 +2236,11 @@ try {
   await p.getByText('Días registrados', { exact: true }).waitFor({ timeout: 10000 });
   await espera(400);
   await foto(p, '03c-profundiza-comida');
-  ok('profundiza comida: cercanía a cada meta y carbos y grasas día a día', (await p.locator('[data-cercania] > div').count()) === 4
-    && (await p.getByText('Carbohidratos', { exact: true }).count()) >= 1 && (await p.getByText('Grasas', { exact: true }).count()) >= 1);
-  ok('profundiza comida: «Tus alimentos» con el más repetido, el más calórico, el de más azúcar y la grasa buena', await p.evaluate(() => {
-    const fila = (id) => document.querySelector(`[data-alimento="${id}"]`)?.innerText || '';
-    return /Huevo/.test(fila('repetido')) && /Salmón/.test(fila('calorico')) && /Gaseosa/.test(fila('azucar'))
-      && /Salmón/.test(fila('omega3')) && /Lentejas/.test(fila('fibra')) && /Pechuga/.test(fila('proteina'));
-  }));
+  ok('profundiza comida: cercanía a cada meta y carbos y grasas día a día', (await p.locator('[data-cercania] [data-recipiente]').count()) === 4
+    && (await p.locator('[data-plato] svg').count()) === 1 && (await p.locator('[data-calorias] [data-barra]').count()) === 7);
+  const primero = async (chip) => { await p.locator('[data-tarjeta="Tus alimentos"] [data-chips] button', { hasText: chip }).click(); await espera(120); return p.locator('[data-tus-alimentos] [data-alimento]').first().innerText(); };
+  ok('profundiza comida: «Tus alimentos», el que más aporta va primero en cada grupo', /Pechuga/.test(await primero('Proteína')) && /Lentejas/.test(await primero('Fibra'))
+    && /Gaseosa/.test(await primero('Azúcar')) && /Huevo/.test(await primero('Más repetidos')));
   await p.locator('[data-tus-alimentos]').scrollIntoViewIfNeeded();
   await espera(300);
   await foto(p, '03c2-tus-alimentos');
@@ -2261,8 +2254,8 @@ try {
   await p.locator('[data-view="dash"]').getByText('Tu semana', { exact: true }).waitFor({ timeout: 25000 });
   // Aprendizaje: la tarjeta y su «Profundiza»
   await p.locator('[data-aprende]').waitFor({ timeout: 8000 });
-  ok('aprendizaje: el avance por bloque en barras, sin el aro del «% completado»', !/completado/.test(await p.locator('[data-aprende]').innerText())
-    && /Acerca del programa\s*1\/4/.test(await p.locator('[data-aprende]').innerText()) && (await p.locator('[data-aprende] [data-aro-tocar]').count()) === 0, await p.locator('[data-aprende]').innerText());
+  ok('aprendizaje: las portadas, lo próximo y el avance por bloque, sin el aro del «% completado»', !/completado/.test(await p.locator('[data-aprende]').innerText())
+    && /Acerca del programa\s*1 de 4/.test(await p.locator('[data-aprende]').innerText()) && (await p.locator('[data-aprende] [data-portada]').count()) >= 1&& /La que sigue|Sigue:|Te la dejó/.test(await p.locator('[data-aprende]').innerText()), await p.locator('[data-aprende]').innerText());
   await p.locator('[data-aprende]').scrollIntoViewIfNeeded();
   await foto(p, '03e-dash-aprendizaje');
   ok('aprendizaje: solo el resumen, sin «Ver más» (la pantalla intermedia confundía)', (await p.locator('[data-ver-mas="aprende"]').count()) === 0);
@@ -3747,7 +3740,7 @@ try {
   // ── Mensualidad pendiente: aviso los primeros 5 días, bloqueo después ──
   const deuda = { due: true, dia_corte: 15, monto: 250000, moneda: 'COP', meses_deuda: 1, meses: [new Date().toISOString().slice(0, 7)] };
   const a = await abrir('Mauro Morón', { pago: { ...deuda, dias_vencido: 3, bloqueo: false } });
-  await a.p.getByText('Días de cardio').waitFor({ timeout: 20000 });
+  await a.p.locator('[data-view="dash"] [data-tarjeta="Entrenamiento"]').first().waitFor({ timeout: 20000 });
   await espera(900);
   ok('mora día 3: el aviso sale en el Dash', await a.p.locator('[data-view="dash"]').getByText('Mensualidad pendiente').isVisible());
   ok('mora día 3: la app no se bloquea', (await a.p.getByRole('alertdialog').count()) === 0);
@@ -4387,7 +4380,7 @@ try {
     coach_reminders: [{ id: 'rc1', text: 'Haz 10 minutos de movilidad de cadera', created_at: '2026-09-29T09:00:00Z' }],
     reminders_updated: { at: '2026-09-29T09:00:00Z', by: 'coach' },
   } });
-  await oa.p.getByText('Días de cardio').waitFor({ timeout: 25000 }).catch(() => {});
+  await oa.p.locator('[data-view="dash"] [data-tarjeta="Entrenamiento"]').first().waitFor({ timeout: 25000 }).catch(() => {});
   await espera(1500);
   ok('otra persona: tampoco le sale ventana al abrir', (await oa.p.locator('[data-aviso-registro]').count()) === 0);
   ok('el recordatorio de texto del coach NO se anuncia en el chat', (await oa.p.getByText(/tu coach te dejó/).count()) === 0

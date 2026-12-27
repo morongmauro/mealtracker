@@ -3023,6 +3023,7 @@ async function pedirPrimerVideo(cliente, cuerpo, hoy) {
   return { ok: true, ejercicio: p.ejercicio.nombre };
 }
 
+const NO_ES_SERIE = /movil|cardio|estir/i;
 async function verDash(cliente, hoy) {
   const desde = sumarDiasISO(lunesDe(hoy), -7 * (DASH_SEMANAS - 1));
   const lunes = lunesDe(hoy), domingo = sumarDiasISO(lunesDe(hoy), 6);
@@ -3055,12 +3056,22 @@ async function verDash(cliente, hoy) {
   }
 
   const ejIds = [...new Set(series.map(x => x.ejercicio_id).filter(Boolean))];
-  const nombres = {}, alias = {};
+  const nombres = {}, alias = {}, fichasMus = {};
   for (let i = 0; i < ejIds.length; i += 80) {
-    const ejs = await sb(`ejercicios?select=id,nombre,alias&id=in.(${ejIds.slice(i, i + 80).join(',')})`)
-      .catch(() => sb(`ejercicios?select=id,nombre&id=in.(${ejIds.slice(i, i + 80).join(',')})`));
-    (Array.isArray(ejs) ? ejs : []).forEach(e => { nombres[e.id] = e.nombre; alias[e.id] = e.alias || null; });
+    const ejs = await sb(`ejercicios?select=id,nombre,alias,tipo,musculos_primarios,musculos_secundarios&id=in.(${ejIds.slice(i, i + 80).join(',')})`)
+      .catch(() => sb(`ejercicios?select=id,nombre,alias&id=in.(${ejIds.slice(i, i + 80).join(',')})`)).catch(() => sb(`ejercicios?select=id,nombre&id=in.(${ejIds.slice(i, i + 80).join(',')})`));
+    (Array.isArray(ejs) ? ejs : []).forEach(e => { nombres[e.id] = e.nombre; alias[e.id] = e.alias || null; fichasMus[e.id] = completarMusculos(e); });
   }
+  // Las series de ESTA semana por músculo (principal 1, de apoyo 0,5), para la
+  // figura «Tu cuerpo esta semana». La movilidad no cuenta como serie.
+  const deSemana = new Set(sesiones.filter(x => x.estado === 'completada' && x.fecha >= lunes).map(x => x.id));
+  const musculosSemana = {};
+  series.forEach(x => {
+    const e = deSemana.has(x.sesion_id) ? fichasMus[x.ejercicio_id] : null;
+    if (!e || NO_ES_SERIE.test(e.tipo || '')) return;
+    (e.musculos_primarios || []).forEach(m => { musculosSemana[m] = (musculosSemana[m] || 0) + 1; });
+    (e.musculos_secundarios || []).forEach(m => { musculosSemana[m] = (musculosSemana[m] || 0) + 0.5; });
+  });
 
   const listaFases = Array.isArray(fases) ? fases : [];
   const faseHoy = listaFases.find(x => x.fecha_inicio && x.fecha_inicio <= hoy && finDeFase(x) >= hoy) || null;
@@ -3075,6 +3086,7 @@ async function verDash(cliente, hoy) {
   // Los ejercicios de su programa (las rutinas del ciclo de hoy), en el
   // orden de las rutinas: son los de la gráfica de progreso de pesos.
   let programa = null;
+  const musculosRutina = {};
   if (faseHoy) {
     try {
       const rs = await sb(`rutinas?select=id,dia_orden&fase_id=eq.${faseHoy.id}&order=dia_orden.asc`);
@@ -3085,6 +3097,19 @@ async function verDash(cliente, hoy) {
         programa = [...new Set((Array.isArray(res) ? res : [])
           .slice().sort((a, b) => (orden.get(a.rutina_id) - orden.get(b.rutina_id)) || ((a.orden || 0) - (b.orden || 0)))
           .map(x => x.ejercicio_id).filter(Boolean))];
+        // Lo que trabaja cada rutina del ciclo, de más a menos ejercicios: la
+        // figura marca los músculos de la de hoy.
+        const faltan = programa.filter(id => !fichasMus[id]);
+        const mas = faltan.length ? await sb(`ejercicios?select=id,nombre,alias,tipo,musculos_primarios&id=in.(${faltan.join(',')})`).catch(() => []) : [];
+        (Array.isArray(mas) ? mas : []).forEach(e => { fichasMus[e.id] = completarMusculos(e); });
+        const cuenta = {};
+        (Array.isArray(res) ? res : []).forEach(x => {
+          const e = fichasMus[x.ejercicio_id];
+          if (!e || NO_ES_SERIE.test(e.tipo || '')) return;
+          const c = (cuenta[x.rutina_id] ||= {});
+          (e.musculos_primarios || []).forEach(m => { c[m] = (c[m] || 0) + 1; });
+        });
+        Object.entries(cuenta).forEach(([id, c]) => { musculosRutina[id] = Object.keys(c).sort((a, b) => c[b] - c[a]); });
       }
     } catch (e) { programa = null; }
   }
@@ -3102,7 +3127,7 @@ async function verDash(cliente, hoy) {
     .filter(a => a.pausa === 'aprobada' && a.pausa_resuelta_en && String(a.pausa_resuelta_en).slice(0, 10) >= sumarDiasISO(hoy, -21))
     .map(a => ({ id: a.id, desde: a.desde, hasta: a.hasta, dias: a.pausa_dias || diasDe(a), restantes: restantesAlVolver(a), aprobada_en: a.pausa_resuelta_en }));
   const primeros = await primerosPasos(cliente, hoy).catch(() => null);
-  return { ...(primeros ? { primeros } : {}), cierre, sexo, pedidos_coach: pedidosCoach, lecturas_coach: lecturasCoach, pausas, ...armarDash({
+  const dash = armarDash({
     hoy, fases: listaFases, sesiones: sesiones.map(x => (bloques.has(x.rutina_id) ? { ...x, bloque: true } : x)), series, nombres, alias, programa,
     actividades: Array.isArray(actividades) ? actividades : [],
     medidas: Array.isArray(medidas) ? medidas : [],
@@ -3111,7 +3136,9 @@ async function verDash(cliente, hoy) {
     registros: await conCargaDelCoach(registros, cliente, Array.isArray(eventos) ? eventos : [], faseHoy, lunes, hoy),
     categorias: Object.fromEntries((Array.isArray(catalogo) ? catalogo : []).map(c => [c.slug, c.categoria])),
     ausentes,
-  }) };
+  });
+  if (dash.semana) { dash.semana.musculos = musculosSemana; dash.semana.musculos_rutina = musculosRutina; }
+  return { ...(primeros ? { primeros } : {}), cierre, sexo, pedidos_coach: pedidosCoach, lecturas_coach: lecturasCoach, pausas, ...dash };
 }
 
 // Lo del Dash que el CRM muestra al coach en Seguimiento (coach-data,

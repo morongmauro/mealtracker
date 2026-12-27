@@ -34,7 +34,7 @@ import { Hoja, CargandoModulo } from './entrenoUI.jsx';
 import { IconoEvento } from './iconosEntreno.jsx';
 import { HojaMedida } from './EntrenoMedidas.jsx';
 import { encuestaEnVerTodo, abrirEncuesta } from './encuestaLuego.js';
-import { WHATSAPP_COACH, nombresEj } from './v2.js';
+import { WHATSAPP_COACH } from './v2.js';
 import { Pastilla, BotonCristal, TONO_ATAJOS, FilaCristal } from './PastillaV2.jsx';
 import { esCoach, abrirVistaCoach } from './vistaCoach.js';
 import VentanaMarca, { BotonVentana } from './VentanaMarca.jsx';
@@ -46,7 +46,8 @@ import Firma from './Firma.jsx';
 import PrimerosPasos from './PrimerosPasos.jsx';
 import CabeceraHoy from './CabeceraHoy.jsx';
 import TarjetaBienestar from './Bienestar.jsx';
-import { mejorAvance, fraseAvance, GraficaAvance, GraficaMedida, diasDeMeta, fraseMeta, GraficaMeta } from './DashGraficas.jsx';
+import { Escalera, paraEscalera, ArosComida, Cambio as CambioCuerpo, conCuerpo, Lecturas, Constancia, Velocimetro, Discos, Fuerza, Volumen, CuerpoSemana,
+  Recipientes, Plato, Calorias, MapaAlimentos, DiasRegistrados, Regla, Kilos, PesoGrasa, Tarjeta as TarjetaGraf } from './GraficasDash.jsx';
 import TarjetaSemana from './TarjetaSemana.jsx';
 import { TarjetaCiclo } from './MiCiclo.jsx';
 import { enPrueba, lote25, DESVANECIDO_BORDE, verComposicion } from './vistaApp.js';
@@ -57,7 +58,7 @@ import { PantallaCierre, PantallaBalance } from './CierreBalance.jsx';
 import { enVerComo, abrirMuestra, enMuestra, salirDeMuestra } from './verComo.js';
 import { usoSeccion } from './usoApp.js';
 import { reportarRecordatorios, reportarToque } from './recordatoriosReporte.js';
-import { useAncho, Tarjeta as TarjetaBase, Leyenda, Globo, Columnas, niceTope, REJILLA, AnilloMarca, rielDe } from './GraficasV2.jsx';
+import { useAncho, Tarjeta as TarjetaBase, Globo, REJILLA, AnilloMarca, rielDe } from './GraficasV2.jsx';
 import { RADIO, SOMBRA, C_FAT_TEXTO, C_PROTEIN_TEXTO,
   TEXT, TEXT_MUTED, TEXT_LIGHT,
   FONT_DISPLAY, C_PROTEIN, C_CARBS, C_FAT, SECCION, DASH_AZUL,
@@ -70,7 +71,6 @@ const AZUL = SECCION.entreno.base;       // el entrenamiento, en todo el Dash
 const Tarjeta = (props) => <TarjetaBase {...props} />;
 const VERDE = SECCION.comida.base;       // la alimentación
 const AMBAR = '#EE8434';                  // el cuerpo (peso): naranja de marca, como en las gráficas
-const GRASA = C_FAT;                      // el % de grasa: el mismo tono de las grasas
 const NARANJA = SECCION.aprende.base;     // el aprendizaje
 const CREMA = '#F4F1EB';                  // pastillas y bloques internos
 // Lectura (21 nov): lo que es de lo mismo va pegado (interlineado 1,25–1,3) y
@@ -85,7 +85,6 @@ const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
 const fmt = (n, dec = 0) => (n == null || !Number.isFinite(Number(n)) ? '—'
   : Number(n).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: dec }));
 const fechaCorta = (iso) => { const d = aFecha(iso); return `${d.getDate()} ${MESES_CORTOS[d.getMonth()]}`; };
-const DIA_LETRA = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 
 // ── Datos de comida: salen del propio teléfono ────────────────────────────
 // `history[fecha]` son los totales del día que el cliente ve en su pantalla;
@@ -166,7 +165,8 @@ export function datosComida(history = {}, goals = {}, hoy = hoyLocal()) {
 // ── Lo que más come, de lo que registró ───────────────────────────────────
 // Sale del detalle de cada comida (`historyDetail[fecha]` → comidas →
 // alimentos), de los últimos `dias`. Un alimento se agrupa por su nombre
-// (sin mayúsculas ni tildes). Cada lista trae los 3 primeros.
+// (sin mayúsculas ni tildes). Cada lista trae los 5 primeros; `totales` suma
+// todo lo registrado (para decir qué parte de la proteína sale de cada uno).
 //   repetido  el que más veces aparece (al menos 2)
 //   calorico  el de más calorías en una sola porción
 //   proteina / carbos / grasa / azucar (añadida) / omega3 / fibra: el que más
@@ -189,9 +189,11 @@ export function alimentosDestacados(detalle = {}, hoy = hoyLocal(), dias = 30) {
     }));
   }
   const lista = [...porNombre.values()];
-  const top = (fn, min = 0) => lista.filter(x => fn(x) > min).sort((a, b) => fn(b) - fn(a)).slice(0, 3);
+  const top = (fn, min = 0) => lista.filter(x => fn(x) > min).sort((a, b) => fn(b) - fn(a)).slice(0, 5);
+  const totales = {};
+  ['p', 'c', 'g', 'sugar', 'fiber', 'veces'].forEach(m => { totales[m] = lista.reduce((a, x) => a + x[m], 0); });
   return {
-    dias, porciones, alimentos: lista.length,
+    dias, porciones, alimentos: lista.length, totales,
     repetido: top(x => x.veces, 1), calorico: top(x => x.maxKcal),
     proteina: top(x => x.p, 1), carbos: top(x => x.c, 1), grasa: top(x => x.g, 1),
     azucar: top(x => x.sugar, 0.5), omega3: top(x => x.omega3, 0.05), fibra: top(x => x.fiber, 0.5),
@@ -199,27 +201,6 @@ export function alimentosDestacados(detalle = {}, hoy = hoyLocal(), dias = 30) {
 }
 
 // ── Piezas ────────────────────────────────────────────────────────────────
-// Cifra compacta: la etiqueta con el número al lado, y el cambio debajo.
-// Un dato del cuerpo en su columna: el nombre arriba, la cifra grande debajo y
-// el cambio al pie, todo alineado a la izquierda. Antes nombre y cifra iban en
-// la misma línea, en los extremos: la cifra del peso quedaba pegada al nombre
-// «% grasa» de al lado y no se sabía cuál era cuál. La segunda columna lleva
-// una línea fina a su izquierda.
-function Dato({ etiqueta, valor, unidad, pie, color, segundo = false }) {
-  return (
-    <div data-dato style={{ flex: 1, minWidth: 0, ...(segundo ? { borderLeft: '1px solid #EFECE4', paddingLeft: 16 } : { paddingRight: 16 }) }}>
-      <div style={{ fontSize: 13, fontWeight: 650, color: TEXT_MUTED, display: 'flex', alignItems: 'center', gap: 6, lineHeight: 1.2 }}>
-        {color && <span style={{ width: 8, height: 8, borderRadius: 99, background: color, flex: 'none' }} />}{etiqueta}
-      </div>
-      <div style={{ marginTop: 4, display: 'flex', alignItems: 'baseline', gap: 3 }}>
-        <span style={{ fontSize: 26, fontWeight: 800, color: TEXT, lineHeight: 1.05, letterSpacing: '-0.03em' }}>{valor}</span>
-        {unidad && <span style={{ fontSize: 14, fontWeight: 650, color: TEXT_MUTED }}>{unidad}</span>}
-      </div>
-      {pie && <div style={{ fontSize: 12.5, color: TEXT_LIGHT, marginTop: 4, lineHeight: 1.25 }}>{pie}</div>}
-    </div>
-  );
-}
-
 // Pastilla crema con ícono y texto en negrita: los atajos de arriba.
 
 // DASH CLARO · cinco reglas para que se sepa qué se toca y nada estorbe:
@@ -595,9 +576,9 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
     : null;
 
   if (vista === 'entreno') return <Marco ref={raizRef}><Volver alVolver={() => setVista('inicio')} />
-    <DetalleEntreno ent={ent} falloEnt={falloEnt} cargar={cargar} /></Marco>;
+    <DetalleEntreno ent={ent} falloEnt={falloEnt} cargar={cargar} plan={plan} hoy={hoy} /></Marco>;
   if (vista === 'comida') return <Marco ref={raizRef}><Volver alVolver={() => setVista('inicio')} />
-    <DetalleComida comida={comida} destacados={destacados} alCalendario={acciones.calendarioComida} /></Marco>;
+    <DetalleComida comida={comida} history={history} hoy={hoy} destacados={destacados} alCalendario={acciones.calendarioComida} /></Marco>;
   if (vista === 'composicion') return <Marco ref={raizRef}><Volver alVolver={() => setVista('inicio')} />
     <DetalleComposicion ent={ent} cargando={entrenoOn && !ent && !falloEnt} alMedir={() => setMidiendo(true)} />
     <HojaMedida abierta={midiendo} nombre={name} alCerrar={() => setMidiendo(false)} alGuardar={() => { setMidiendo(false); cargar(); }} /></Marco>;
@@ -613,8 +594,8 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
     .map(w => ({ v: Math.min(100, Math.round((w.hechos / w.planeados) * 100)), fecha: w.desde,
       ...(ent?.semana?.desde && w.desde === ent.semana.desde && w.hechos < w.planeados ? { curso: { texto: `va ${w.hechos} de ${w.planeados}` } } : {}) }));
   const promedio8 = ochoSemanas.length ? Math.round(ochoSemanas.reduce((a, p) => a + p.v, 0) / ochoSemanas.length) : null;
-  const avance = enPrueba() ? mejorAvance(ent?.pesos) : null;
-  const metaSemana = enPrueba() && comida.metaK && comida.registrados7 ? (() => { const d = diasDeMeta(history, comida.metaK, hoy); return d.some(x => x.kcal != null) ? d : null; })() : null;
+  const avance = paraEscalera(ent?.pesos).length > 0;
+  const metaSemana = comida.metaK && comida.registrados7 ? comida.siete : null;
   const kcal14 = comida.ultimos.filter(d => d.kcal != null).map(d => ({ v: d.kcal, fecha: d.fecha }));
 
   return (
@@ -690,9 +671,7 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
 
       {/* Protagonista 1: entrenamiento */}
       {entrenoOn && avance && !falloEnt && (
-        <Tarjeta titulo="Entrenamiento" accion={<VerMas que="entreno" onClick={() => setVista('entreno')} />} detalle={fraseAvance(avance)}>
-          <GraficaAvance e={avance} hoy={hoy} />
-        </Tarjeta>
+        <Escalera pesos={ent.pesos} accion={<VerMas que="entreno" onClick={() => setVista('entreno')} />} />
       )}
       {entrenoOn && !(avance && !falloEnt) && (
         <Tarjeta titulo="Entrenamiento" accion={<VerMas que="entreno" onClick={() => setVista('entreno')} />}
@@ -750,13 +729,10 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
       )}
 
       {/* Protagonista 2: alimentación */}
-      <Tarjeta titulo="Alimentación" accion={<VerMas que="comida" onClick={() => setVista('comida')} />} detalle={metaSemana ? fraseMeta(metaSemana) : comida.metaK && comida.registrados7 ? 'Tu promedio de los últimos 7 días registrados, contra tu meta.' : null}>
-        {metaSemana && <GraficaMeta dias={metaSemana} metaK={comida.metaK} />}
-        {metaSemana ? (
-          <div style={{ marginTop: 4 }}>
-            <BarraPct etiqueta="Proteína" pct={comida.promedio.p?.pct} valor={comida.promedio.p?.valor} meta={comida.meta.p} color={C_PROTEIN} />
-          </div>
-        ) : !comida.metaK ? (
+      {metaSemana && <ArosComida accion={<VerMas que="comida" onClick={() => setVista('comida')} />} meta={comida.metaK} metaP={comida.meta.p} proteina={comida.promedio.p?.valor}
+        dias={metaSemana} />}
+      {!metaSemana && <Tarjeta titulo="Alimentación" accion={<VerMas que="comida" onClick={() => setVista('comida')} />} detalle={comida.metaK && comida.registrados7 ? 'Tu promedio de los últimos 7 días registrados, contra tu meta.' : null}>
+        {!comida.metaK ? (
           <div style={{ fontSize: 14, color: TEXT_MUTED, marginTop: 12 }}>Tu coach aún no carga tu meta. Cuando lo haga, aquí ves cómo vas con ella.</div>
         ) : !comida.registrados7 ? (
           <div style={{ fontSize: 14, color: TEXT_MUTED, marginTop: 8, lineHeight: 1.3 }}>Registra tu comida y aquí ves tu promedio de la semana contra tu meta.</div>
@@ -799,21 +775,15 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
             )}
           </>
         )}
-      </Tarjeta>
+      </Tarjeta>}
 
-      {/* Lo de abajo, en una fila cada uno con su dato clave; se abre al tocarlo
-          (antes el Dash medía 3,4 pantallas y casi nadie llegaba al final). */}
-      <Plegable id="composicion" titulo="Composición corporal" dato={datoCuerpo(ent?.medidas || [], entrenoOn && !ent && !falloEnt)}
-        accion={verComposicion(name) ? <VerMas que="composicion" onClick={() => setVista('composicion')} /> : null}>
-        <Cuerpo medidas={ent?.medidas || []} cargando={entrenoOn && !ent && !falloEnt} alMedir={() => setMidiendo(true)} />
-      </Plegable>
+      {/* Composición y Aprendizaje van abiertas: plegadas, casi nadie las veía. */}
+      <TuCuerpo medidas={ent?.medidas || []} cargando={entrenoOn && !ent && !falloEnt} alMedir={() => setMidiendo(true)}
+        accion={verComposicion(name) ? <VerMas que="composicion" onClick={() => setVista('composicion')} /> : null} />
       <HojaMedida abierta={midiendo} nombre={name} alCerrar={() => setMidiendo(false)}
         alGuardar={() => { setMidiendo(false); cargar(); }} />
 
-      {/* Aprendizaje: solo el resumen (lo próximo y cuánto ha visto). */}
-      <Plegable id="aprendizaje" titulo="Aprendizaje" dato={datoAprende(aprende, enPrueba() ? acciones.abrirAprendizaje : null)}>
-        <TarjetaAprende aprende={aprende} alAbrir={enPrueba() ? acciones.abrirAprendizaje : null} />
-      </Plegable>
+      <TuAprendizaje name={name} aprende={aprende} alAbrir={enPrueba() ? acciones.abrirAprendizaje : null} lecturas={entrenoOn ? (ent?.lecturas_coach || []) : []} />
 
       {cierre && <Plegable id="cierre" titulo="Tu último ciclo" dato={cierre.titulo.join(' ')}
         accion={<VerMas que="cierre" onClick={() => setVerResumen('cierre')}>Ver cierre</VerMas>}><TarjetaCierre cierre={cierre} /></Plegable>}
@@ -826,25 +796,27 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
 }
 
 // ── Aprendizaje ───────────────────────────────────────────────────────────
-// Lo próximo que le toca del centro (la misma lista de Aprende › Hoy).
+// Las portadas de las cápsulas (a color las leídas) y lo próximo que le toca:
+// lo que le dejó su coach o, si no, la misma lista de Aprende › Hoy.
 const TIPO_PIEZA = { hub: 'Acerca del programa', guia: 'Guía de alimentación', capsula: 'Cápsula', podcast: 'Video' };
-function LoProximo({ aprende, alAbrir, arriba = false }) {
-  const r = alAbrir && aprende ? recomendarAprendizaje(aprende, 1)[0] : null;
-  if (!r) return null;
-  return (
-    <button type="button" data-lo-proximo onClick={() => alAbrir(r.destino)} style={{ width: '100%', marginTop: arriba ? 0 : 14, marginBottom: arriba ? 6 : 0, display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px',
-      border: 'none', borderRadius: 20, background: 'rgba(238,132,52,0.10)', fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
-      <span style={{ flex: 'none', width: 40, height: 40, borderRadius: 12, background: '#fff', display: 'grid', placeItems: 'center' }}>
-        {r.bloque === 'podcast' ? <VideoCamera size={20} color={NARANJA} /> : <BookOpenText size={20} color={NARANJA} />}
-      </span>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#B4541D', }}>Lo próximo para ti</span>
-        <span style={{ display: 'block', fontSize: 16, fontWeight: 700, color: TEXT, marginTop: 2 }}>{r.title}</span>
-        <span style={{ display: 'block', fontSize: 13.5, color: TEXT_MUTED }}>{TIPO_PIEZA[r.bloque] || r.bloqueTitulo} · {r.motivo}</span>
-      </span>
-      <CaretRight size={18} weight="bold" color={NARANJA} style={{ flex: 'none' }} />
-    </button>
-  );
+function TuAprendizaje({ name, aprende, alAbrir, lecturas }) {
+  // Al terminar una lectura en el centro, lo próximo cambia al momento.
+  const [, setVistas] = useState(0);
+  useEffect(() => alVerAhora(() => setVistas(x => x + 1)), []);
+  if (!aprende || !aprende.bloques.some(b => b.k === 'capsula' && b.total)) {
+    return (
+      <TarjetaGraf etiqueta="Aprendizaje">
+        {aprende === undefined ? (lote25() ? <CargandoModulo tono="aprende" barras={false} /> : <div style={{ fontSize: 15, color: TEXT_MUTED }}>Cargando…</div>)
+          : <div style={{ fontSize: 15, color: TEXT_MUTED, marginTop: 6 }}>No pude traer tu avance ahora. Vuelve a intentarlo en un rato.</div>}
+      </TarjetaGraf>
+    );
+  }
+  const caps = aprende.bloques.find(b => b.k === 'capsula').piezas;
+  const suya = lecturas.map(l => caps.find(p => p.id === l.capsula && !p.vista && !marcadaLocal(name, 'capsula', `cap:${p.id}`) && !vistaAhora(`cap:${p.id}`))).find(Boolean);
+  const r = suya ? null : recomendarAprendizaje(aprende, 1)[0];
+  const prox = suya ? { ...suya, destino: `cap:${suya.id}`, dice: 'Te la dejó tu coach' }
+    : r ? { id: r.id, title: r.title, destino: r.destino, dice: r.bloque === 'capsula' ? 'La que sigue' : `Sigue: ${TIPO_PIEZA[r.bloque] || r.bloqueTitulo}`, capsula: r.bloque === 'capsula' } : null;
+  return <Lecturas aprende={aprende} alAbrir={alAbrir} proximo={prox} />;
 }
 
 // ── Una sección en una fila: título, su dato clave y la flecha. Al tocarla se
@@ -870,51 +842,6 @@ function Plegable({ id, titulo, dato, accion = null, children }) {
       </div>
       {abierto && children}
     </div>
-  );
-}
-function datoCuerpo(medidas, cargando) {
-  if (cargando) return 'Cargando…';
-  const ult = (k) => [...medidas].reverse().find(m => m[k] != null);
-  const p = ult('peso'), g = ult('grasa_pct');
-  if (!p && !g) return 'Registra tu peso y mira cómo cambia';
-  return [p && `${fmt(p.peso, 1)} kg`, g && `${fmt(g.grasa_pct, 1)} % de grasa`].filter(Boolean).join(' · ');
-}
-function datoAprende(aprende, alAbrir) {
-  if (aprende === undefined) return 'Cargando…';
-  if (!aprende) return 'Tus lecturas y videos';
-  const r = alAbrir ? recomendarAprendizaje(aprende, 1)[0] : null;
-  return r ? `Sigue: ${r.title}` : 'Tus lecturas y videos';
-}
-
-// Un título (el de la sección, afuera, con su «Ver más ›»). Primero lo que
-// invita: «Lo próximo para ti». El avance va en barras, sin el aro del «7 %»
-// (un porcentaje bajo de todo el programa desanimaba más de lo que decía).
-function TarjetaAprende({ aprende, alAbrir = null }) {
-  return (
-    <Tarjeta>
-      {aprende === undefined ? (lote25() ? <div><CargandoModulo tono="aprende" barras={false} /></div> :
-        <div style={{ fontSize: 14, color: TEXT_LIGHT }}>Cargando…</div>
-      ) : !aprende ? (
-        <div style={{ fontSize: 14, color: TEXT_MUTED }}>No pude traer tu avance ahora. Vuelve a intentarlo en un rato.</div>
-      ) : (
-        <div data-aprende>
-          <LoProximo aprende={aprende} alAbrir={alAbrir} arriba />
-          <div>
-            {aprende.bloques.map(b => (
-              <div key={b.k} style={{ marginTop: 7 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5, color: TEXT }}>
-                  <span style={{ fontWeight: 600 }}>{b.titulo}</span>
-                  <span style={{ color: TEXT_MUTED, fontVariantNumeric: 'tabular-nums' }}>{b.vistas}/{b.total}</span>
-                </div>
-                <div style={{ height: 6, borderRadius: 99, background: rielDe(NARANJA, 0.07, CREMA), marginTop: 4, overflow: 'hidden' }}>
-                  <div style={{ width: `${b.total ? (b.vistas / b.total) * 100 : 0}%`, height: '100%', borderRadius: 99, background: NARANJA }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </Tarjeta>
   );
 }
 
@@ -1037,63 +964,7 @@ function Titular({ children, bajada }) {
 }
 
 // ── Profundiza: entrenamiento ─────────────────────────────────────────────
-// Progreso de pesos: los ejercicios más representativos primero (los que más
-// sesiones tienen y, a igualdad, los más pesados); el resto se despliega con
-// «Ver todos» para que no sea una lista sin fin.
-const PESOS_VISIBLES = 4;
-export const ordenPesos = (pesos) => pesos
-  .map((e, i) => ({ e, i }))
-  .sort((a, b) => (b.e.puntos.length - a.e.puntos.length) || ((b.e.actual || 0) - (a.e.actual || 0)) || (a.i - b.i))
-  .map(x => x.e);
-function ProgresoPesos({ pesos }) {
-  const [todos, setTodos] = useState(false);
-  const orden = ordenPesos(pesos);
-  const ver = todos ? orden : orden.slice(0, PESOS_VISIBLES);
-  const resto = orden.length - PESOS_VISIBLES;
-  return (
-    <Tarjeta titulo="Progreso de pesos" detalle="Lo más pesado que moviste en cada sesión, en los ejercicios de tu programa.">
-      <div data-progreso-pesos-dash style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10, marginTop: 14 }}>
-        {ver.map(e => {
-          const ult = e.puntos[e.puntos.length - 1];
-          return (
-            <div key={e.id} data-peso-ej={e.alias || e.nombre} style={{ background: CREMA, borderRadius: 20, padding: '12px 13px 8px', minWidth: 0 }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nombresEj(e).grande}</div>
-              {nombresEj(e).chico && (
-                <div style={{ fontSize: 12, color: TEXT_LIGHT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nombresEj(e).chico}</div>
-              )}
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginTop: 4 }}>
-                <span style={{ fontSize: 22, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em' }}>{fmt(e.actual, 1)}</span>
-                <span style={{ fontSize: 12.5, color: TEXT_MUTED }}>kg{ult.reps ? ` × ${ult.reps}` : ''}</span>
-              </div>
-              {e.puntos.length >= 2 ? (<>
-                <div style={{ fontSize: 12, marginTop: 1 }}>
-                  <Cambio desde={e.inicio} hasta={e.actual} unidad="kg" />
-                  <span style={{ color: TEXT_LIGHT }}> desde {fechaCorta(e.puntos[0].fecha)}</span>
-                </div>
-                <Linea puntos={e.puntos.map(p => ({ v: p.kg, fecha: p.fecha }))} color={AZUL}
-                  textoValor={(p) => `${fechaCorta(p.fecha)}: ${fmt(p.v, 1)} kg`} extremos={(p) => `${fmt(p.v, 1)} kg · ${fechaCorta(p.fecha)}`} enDos />
-              </>) : (
-                <div style={{ fontSize: 12, color: TEXT_LIGHT, marginTop: 1, paddingBottom: 4 }}>Una sesión ({fechaCorta(ult.fecha)}). La línea sale con la segunda.</div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {resto > 0 && (
-        <button data-pesos-ver-mas onClick={() => setTodos(t => !t)} aria-expanded={todos} style={{
-          marginTop: 12, width: '100%', border: 'none', background: CREMA, borderRadius: 999, padding: '10px 16px',
-          fontFamily: 'inherit', fontWeight: 700, fontSize: 14, color: TEXT, cursor: 'pointer',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-        }}>
-          {todos ? 'Ver menos' : `Ver todos (${resto} más)`}
-          <CaretDown size={15} weight="bold" style={{ transform: todos ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
-        </button>
-      )}
-    </Tarjeta>
-  );
-}
-
-function DetalleEntreno({ ent, falloEnt, cargar }) {
+function DetalleEntreno({ ent, falloEnt, cargar, plan, hoy }) {
   if (falloEnt) {
     return (<><Titular>Tus gráficas de entrenamiento</Titular>
       <Tarjeta titulo="Sin señal" detalle="No pude traer tus datos de entrenamiento. Inténtalo en un momento.">
@@ -1101,207 +972,37 @@ function DetalleEntreno({ ent, falloEnt, cargar }) {
       </Tarjeta></>);
   }
   if (!ent) return <><Titular>Tus gráficas de entrenamiento</Titular>{lote25() ? <div style={{ marginTop: 16 }}><CargandoModulo tono="entreno" /></div> : <div style={{ fontSize: 14, color: TEXT_LIGHT, marginTop: 16 }}>Cargando…</div>}</>;
+  // Los músculos de la rutina de hoy, si todavía no la hizo.
+  const d = plan && Array.isArray(plan.dias) ? plan.dias.find(x => x.fecha === hoy) : null;
+  const deHoy = d && d.rutina && !d.hecha ? (ent.semana?.musculos_rutina?.[d.rutina.id] || []) : [];
+  const mus = ent.semana?.musculos;
   return (
     <>
       <Titular bajada="Las últimas 12 semanas de tu entrenamiento.">Tus gráficas de entrenamiento</Titular>
-
-      <Tarjeta titulo="Constancia" detalle="Entrenos hechos por semana, contra los que tenías planeados.">
-        <Columnas
-          datos={ent.semanas.map(w => ({ ...w, valor: w.hechos }))}
-          color={AZUL}
-          marca={(w) => w.planeados}
-          etiquetaX={(w, i) => (i % 3 === 2 || i === 11 ? fechaCorta(w.desde) : '')}
-          textoValor={(w) => `${fechaCorta(w.desde)}: ${w.hechos}${w.planeados ? ` de ${w.planeados}` : ''}`}
-        />
-        <Leyenda items={[{ label: 'Hechos', color: AZUL }, { label: 'Planeados', color: 'rgba(31,31,31,0.55)', tipo: 'linea' }]} />
-      </Tarjeta>
-
-      {/* Intensidad: lo duro que se sintió cada entreno (1 a 10), en promedio
-          y acumulado (la suma) del día, la semana y el mes. */}
-      {ent.intensidad && (
-        <Tarjeta titulo="Intensidad" detalle="Qué tan duro se sintió cada entreno, del 1 al 10 (lo marcas al terminar). Promedio y acumulado.">
-          <div data-intensidad style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginTop: 14 }}>
-            {[['Esta semana', ent.intensidad.semana], ['Este mes', ent.intensidad.mes]].map(([t, r]) => (
-              <div key={t} style={{ background: CREMA, borderRadius: 20, padding: '12px 13px' }}>
-                <div style={{ fontSize: 13, color: TEXT_MUTED }}>{t}</div>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginTop: 2 }}>
-                  <span style={{ fontSize: 24, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em' }}>{r.prom != null ? fmt(r.prom, 1) : '—'}</span>
-                  {r.prom != null && <span style={{ fontSize: 12.5, color: TEXT_MUTED }}>/10 promedio</span>}
-                </div>
-                <div style={{ fontSize: 12.5, color: TEXT_LIGHT, marginTop: 1 }}>
-                  {r.n ? `Acumulado ${r.suma} · ${r.n} ${r.n === 1 ? 'entreno' : 'entrenos'}` : 'Sin entrenos todavía'}
-                </div>
-              </div>
-            ))}
-          </div>
-          {ent.semanas.some(w => w.rpe_n > 0) && (
-            <div style={{ marginTop: 16 }}>
-              <div style={{ fontSize: 13.5, color: TEXT_MUTED }}>Promedio por semana</div>
-              <Columnas
-                datos={ent.semanas.map(w => ({ ...w, valor: w.rpe_prom || 0 }))}
-                color={AZUL} tope={10}
-                etiquetaX={(w, i) => (i % 3 === 2 || i === 11 ? fechaCorta(w.desde) : '')}
-                textoValor={(w) => `${fechaCorta(w.desde)}: ${w.rpe_prom != null ? `${fmt(w.rpe_prom, 1)}/10 · acumulado ${w.rpe_suma}` : 'sin entrenos'}`}
-              />
-            </div>
-          )}
-          {ent.intensidad.dias.length > 0 && (
-            <div style={{ marginTop: 16 }}>
-              <div style={{ fontSize: 13.5, color: TEXT_MUTED }}>Día a día · últimos 28 días</div>
-              <Columnas
-                datos={ent.intensidad.dias.map(d => ({ ...d, valor: d.prom }))}
-                color={AZUL} tope={10}
-                etiquetaX={(d, i, todos) => (i === 0 || i === ent.intensidad.dias.length - 1 ? fechaCorta(d.fecha) : '')}
-                textoValor={(d) => `${fechaCorta(d.fecha)}: ${fmt(d.prom, 1)}/10${d.n > 1 ? ` · acumulado ${d.suma} en ${d.n} entrenos` : ''}`}
-              />
-            </div>
-          )}
-        </Tarjeta>
-      )}
-
-      <Tarjeta titulo="Fuerza · tu 1RM estimado"
-        detalle="El 1RM es el peso máximo que podrías levantar UNA sola vez. No tienes que probarlo: lo calculamos con tu mejor serie de cada día. Por ejemplo, 60 kg × 10 reps ≈ 80 kg de 1RM. Si la línea sube, te estás haciendo más fuerte, aunque cambies el peso o las reps.">
-        {ent.ejercicios.length === 0 ? (
-          <div style={{ fontSize: 14, color: TEXT_LIGHT, marginTop: 12 }}>Aparece cuando repitas un mismo ejercicio en dos sesiones.</div>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10, marginTop: 14 }}>
-            {ent.ejercicios.map(e => (
-              <div key={e.id} style={{ background: CREMA, borderRadius: 20, padding: '12px 13px 8px', minWidth: 0 }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nombresEj(e).grande}</div>
-                {nombresEj(e).chico && (
-                  <div style={{ fontSize: 12, color: TEXT_LIGHT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nombresEj(e).chico}</div>
-                )}
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginTop: 4 }}>
-                  <span style={{ fontSize: 22, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em' }}>{fmt(e.actual, 1)}</span>
-                  <span style={{ fontSize: 12.5, color: TEXT_MUTED }}>kg</span>
-                </div>
-                <div style={{ fontSize: 12, marginTop: 1 }}>
-                  <Cambio desde={e.inicio} hasta={e.actual} unidad="kg" />
-                  <span style={{ color: TEXT_LIGHT }}> desde {fechaCorta(e.puntos[0].fecha)}</span>
-                </div>
-                <Linea puntos={e.puntos.map(p => ({ v: p.e1rm, fecha: p.fecha }))} color={AZUL}
-                  textoValor={(p) => `${fechaCorta(p.fecha)}: ${fmt(p.v, 1)} kg`} extremos={(p) => `${fmt(p.v, 1)} kg · ${fechaCorta(p.fecha)}`} enDos />
-              </div>
-            ))}
-          </div>
-        )}
-      </Tarjeta>
-
-      {/* Progreso de pesos: cada ejercicio de su programa, con lo más pesado
-          que movió en cada sesión (el peso de verdad, no un estimado). Primero
-          los más representativos; el resto, al tocar «Ver todos». */}
-      {(ent.pesos || []).length > 0 && <ProgresoPesos pesos={ent.pesos} />}
-
-      {ent.semanas.some(w => w.volumen_kg > 0) && (
-        <Tarjeta titulo="Volumen" detalle="Kilos movidos por semana: peso × repeticiones de todas tus series.">
-          <Columnas
-            datos={ent.semanas.map(w => ({ ...w, valor: w.volumen_kg }))}
-            color={AZUL}
-            etiquetaX={(w, i) => (i % 3 === 2 || i === 11 ? fechaCorta(w.desde) : '')}
-            textoValor={(w) => `${fechaCorta(w.desde)}: ${fmt(w.volumen_kg)} kg`}
-          />
-        </Tarjeta>
-      )}
+      <Constancia semanas={ent.semanas} hoy={hoy} plan={plan} />
+      {/* Qué tan duro se sintió cada entreno, del 1 al 10 (lo marca al terminar). */}
+      {(ent.intensidad?.dias || []).length > 0 && <Velocimetro dias={ent.intensidad.dias} />}
+      <Discos pesos={ent.pesos} />
+      <Fuerza ejercicios={ent.ejercicios} />
+      <Volumen semanas={ent.semanas} />
+      {mus && (Object.keys(mus).length > 0 || deHoy.length > 0) && <CuerpoSemana musculos={mus} deHoy={deHoy} />}
     </>
   );
 }
 
 // ── Profundiza: alimentación ──────────────────────────────────────────────
-function DetalleComida({ comida, destacados, alCalendario }) {
+function DetalleComida({ comida, history, hoy, destacados, alCalendario }) {
+  const hay = comida.registrados7 > 0;
   return (
     <>
       <Titular bajada="Tus metas de calorías y macros, día a día.">Tus gráficas de alimentación</Titular>
-
-      {/* Qué tan cerca de cada meta: el promedio de los días registrados y
-          cuántos de los 7 cumplieron. */}
-      {comida.metaK && comida.registrados7 > 0 && (
-        <Tarjeta titulo="Qué tan cerca estuviste" detalle={`Promedio de los ${comida.registrados7} días que registraste de los últimos 7.`}>
-          <div data-cercania style={{ marginTop: 6 }}>
-            {[
-              { k: 'kcal', nombre: 'Calorías', color: VERDE, u: 'kcal' },
-              { k: 'p', nombre: 'Proteína', color: C_PROTEIN, u: 'g' },
-              { k: 'c', nombre: 'Carbohidratos', color: C_CARBS, u: 'g' },
-              { k: 'g', nombre: 'Grasas', color: C_FAT, u: 'g' },
-            ].filter(m => comida.meta[m.k] && comida.promedio[m.k]).map(m => {
-              const pr = comida.promedio[m.k];
-              return (
-                <div key={m.k} style={{ padding: '10px 0', borderTop: `1px solid ${CREMA}` }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 }}>
-                    <span style={{ fontSize: 14.5, fontWeight: 700, color: TEXT }}>{m.nombre}</span>
-                    <span style={{ fontSize: 13.5, color: TEXT_MUTED, fontVariantNumeric: 'tabular-nums' }}>
-                      <b style={{ color: TEXT }}>{fmt(pr.valor)}</b> / {fmt(comida.meta[m.k])} {m.u} · <b style={{ color: m.color }}>{pr.pct} %</b>
-                    </span>
-                  </div>
-                  <div style={{ position: 'relative', height: 8, borderRadius: 99, background: rielDe(m.color, 0.07, CREMA), marginTop: 7, overflow: 'hidden' }}>
-                    <div style={{ width: `${Math.min(100, (pr.pct / 130) * 100)}%`, height: '100%', borderRadius: 99, background: m.color }} />
-                    <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${(100 / 130) * 100}%`, width: 2, background: TEXT, opacity: 0.55 }} />
-                  </div>
-                  <div style={{ fontSize: 12.5, color: TEXT_LIGHT, marginTop: 5 }}>
-                    {comida.cumplidos[m.k]} de {comida.registrados7} días en meta
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Tarjeta>
-      )}
-
-      {comida.metaK && comida.conDato > 0 && (
-        <Tarjeta titulo="Calorías" detalle={`Últimos 14 días. La franja es tu meta de ${fmt(comida.metaK)} kcal, ±10 %.`}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 10 }}>
-            <span style={{ fontSize: 30, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em', lineHeight: 1 }}>{comida.enRango}</span>
-            <span style={{ fontSize: 14, color: TEXT_MUTED }}>de {comida.conDato} días registrados dentro de la franja</span>
-          </div>
-          <Alineacion dias={comida.ultimos} meta={comida.metaK} />
-          <Leyenda items={[{ label: 'Tus calorías', color: VERDE }, { label: 'Meta ±10 %', color: 'rgba(70,150,90,0.16)', tipo: 'banda' }]} />
-        </Tarjeta>
-      )}
-
-      <Tarjeta titulo="Proteína"
-        detalle={comida.metaP ? `Últimos 14 días. La raya es tu meta de ${fmt(comida.metaP)} g.` : 'Últimos 14 días.'}>
-        {comida.conDato === 0 ? (
-          <div style={{ fontSize: 14, color: TEXT_LIGHT, marginTop: 12 }}>Registra tu comida en el chat y aquí ves tu proteína día a día.</div>
-        ) : (
-          <Columnas
-            datos={comida.ultimos.map(d => ({ ...d, valor: d.p }))}
-            color={C_PROTEIN}
-            marca={() => comida.metaP}
-            etiquetaX={(d) => DIA_LETRA[aFecha(d.fecha).getDay()]}
-            textoValor={(d) => (d.p == null ? `${fechaCorta(d.fecha)}: sin registro` : `${fechaCorta(d.fecha)}: ${fmt(d.p)} g`)}
-          />
-        )}
-      </Tarjeta>
-
-      {[
-        { k: 'c', titulo: 'Carbohidratos', color: C_CARBS, meta: comida.meta.c },
-        { k: 'g', titulo: 'Grasas', color: C_FAT, meta: comida.meta.g },
-      ].filter(() => comida.conDato > 0).map(m => (
-        <Tarjeta key={m.k} titulo={m.titulo} detalle={m.meta ? `Últimos 14 días. La raya es tu meta de ${fmt(m.meta)} g.` : 'Últimos 14 días.'}>
-          <Columnas
-            datos={comida.ultimos.map(d => ({ ...d, valor: d[m.k] }))}
-            color={m.color}
-            marca={() => m.meta}
-            etiquetaX={(d) => DIA_LETRA[aFecha(d.fecha).getDay()]}
-            textoValor={(d) => (d[m.k] == null ? `${fechaCorta(d.fecha)}: sin registro` : `${fechaCorta(d.fecha)}: ${fmt(d[m.k])} g`)}
-          />
-        </Tarjeta>
-      ))}
-
-      {destacados && destacados.porciones > 0 && <TusAlimentos d={destacados} />}
-
-      <Tarjeta titulo="Días registrados" detalle="Días de cada semana con tu comida registrada.">
-        <Columnas
-          datos={comida.semanas.map(w => ({ ...w, valor: w.dias }))}
-          color={VERDE} alto={110} tope={7}
-          marca={(w) => w.transcurridos}
-          etiquetaX={(w, i) => (i % 3 === 2 || i === 11 ? fechaCorta(w.desde) : '')}
-          textoValor={(w) => `${fechaCorta(w.desde)}: ${w.dias} de ${w.transcurridos} días`}
-        />
-      </Tarjeta>
-
-      <Tarjeta titulo="Cómo se cuenta"
-        detalle="Un día cumple calorías si queda a ±10 % de tu meta; proteína, si llegas al menos al 90 %; carbohidratos y grasas, a ±15 %. Hoy no cuenta hasta que termine." />
-
+      {!hay && <TarjetaGraf etiqueta="Tu última semana" titulo="Registra tu comida y aquí ves cómo vas"><div style={{ fontSize: 15, color: TEXT_MUTED, marginTop: 8, lineHeight: 1.35 }}>Con un día anotado en el chat ya salen tus gráficas.</div></TarjetaGraf>}
+      {comida.metaK && hay && <Recipientes comida={comida} cumple={CUMPLE} />}
+      {hay && <Plato siete={comida.siete} meta={comida.meta} />}
+      {comida.metaK && (hay || comida.conDato > 0) && <Calorias history={history} meta={comida.metaK} hoy={hoy} />}
+      {destacados && destacados.porciones > 0 && <MapaAlimentos d={destacados} />}
+      <DiasRegistrados history={history} meta={comida.metaK} hoy={hoy} />
+      <TarjetaGraf etiqueta="Cómo se cuenta"><div style={{ fontSize: 15, color: TEXT_MUTED, marginTop: 6, lineHeight: 1.4 }}>Un día cumple calorías si queda a ±10 % de tu meta; proteína, si llegas al menos al 90 %; carbohidratos y grasas, a ±15 %. Hoy no cuenta hasta que termine.</div></TarjetaGraf>
       {alCalendario && (
         <Profundiza color={VERDE} onClick={alCalendario}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><CalendarBlank size={18} /> Tu calendario de comidas: mes, semana y día</span>
@@ -1311,125 +1012,8 @@ function DetalleComida({ comida, destacados, alCalendario }) {
   );
 }
 
-// Lo que más come y lo que más le aporta, de lo que registró. Cada fila: qué
-// mide, el alimento que encabeza y los dos que le siguen.
-function TusAlimentos({ d }) {
-  const g = (v) => `${fmt(Math.round(v))} g`;
-  const filas = [
-    { id: 'repetido', titulo: 'El que más repites', color: VERDE, lista: d.repetido, valor: (x) => `${x.veces} veces` },
-    { id: 'calorico', titulo: 'El más calórico por porción', color: '#C95F17', lista: d.calorico, valor: (x) => `${fmt(Math.round(x.maxKcal))} kcal` },
-    { id: 'proteina', titulo: 'El que más proteína te dio', color: C_PROTEIN, lista: d.proteina, valor: (x) => g(x.p) },
-    { id: 'carbos', titulo: 'El que más carbohidratos te dio', color: C_CARBS, lista: d.carbos, valor: (x) => g(x.c) },
-    { id: 'grasa', titulo: 'El que más grasa te dio', color: C_FAT, lista: d.grasa, valor: (x) => g(x.g) },
-    { id: 'omega3', titulo: 'Grasa buena (omega-3)', color: '#178A8F', lista: d.omega3, valor: (x) => `${fmt(Math.round(x.omega3 * 10) / 10)} g` },
-    { id: 'fibra', titulo: 'El que más fibra te dio', color: '#2A6A3A', lista: d.fibra, valor: (x) => g(x.fiber) },
-    { id: 'azucar', titulo: 'El de más azúcar añadida', color: '#C2413B', lista: d.azucar, valor: (x) => g(x.sugar) },
-  ].filter(f => f.lista.length);
+function BotonesCuerpo({ alMedir }) {
   return (
-    <Tarjeta titulo="Tus alimentos" detalle={`Lo que registraste en los últimos ${d.dias} días: ${d.alimentos} alimentos distintos.`}>
-      <div data-tus-alimentos style={{ marginTop: 6 }}>
-        {filas.map(f => {
-          const [uno, ...resto] = f.lista;
-          return (
-            <div key={f.id} data-alimento={f.id} style={{ display: 'flex', gap: 10, padding: '10px 0', borderTop: `1px solid ${CREMA}` }}>
-              <span style={{ width: 8, height: 8, borderRadius: 99, background: f.color, marginTop: 6, flex: 'none' }} />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 12.5, fontWeight: 700, color: TEXT_MUTED }}>{f.titulo}</div>
-                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginTop: 1 }}>
-                  <span style={{ fontSize: 15.5, fontWeight: 750, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{uno.nombre}</span>
-                  <span style={{ fontSize: 14, fontWeight: 750, color: f.color, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{f.valor(uno)}</span>
-                </div>
-                {resto.length > 0 && (
-                  <div style={{ fontSize: 12.5, color: TEXT_LIGHT, marginTop: 2 }}>
-                    Le siguen: {resto.map(x => `${x.nombre} (${f.valor(x)})`).join(' · ')}
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </Tarjeta>
-  );
-}
-
-// Puntos de calorías sobre la franja de la meta. Puntos y no barras: lo que
-// se lee es la distancia a la franja, no el tamaño.
-function Alineacion({ dias, meta }) {
-  const [ref, ancho] = useAncho();
-  const [sel, setSel] = useState(null);
-  const alto = 104, arriba = 14, abajo = 20, izq = 34;
-  const vals = dias.filter(d => d.kcal != null).map(d => d.kcal);
-  const min = Math.min(meta * 0.7, ...vals), max = Math.max(meta * 1.3, ...vals);
-  const y = (v) => arriba + (1 - (v - min) / (max - min)) * (alto - arriba - abajo);
-  const paso = (ancho - izq) / dias.length;
-  const cx = (i) => izq + paso * i + paso / 2;
-  return (
-    <div ref={ref} style={{ position: 'relative', marginTop: 8, width: '100%', minWidth: 0, minHeight: alto }}>
-      {ancho > 0 && <svg width={ancho} height={alto} style={{ display: 'block', overflow: 'visible' }}>
-        <rect x={izq} width={ancho - izq} y={y(meta * 1.1)} height={y(meta * 0.9) - y(meta * 1.1)} fill="rgba(70,150,90,0.12)" rx="6" />
-        <line x1={izq} x2={ancho} y1={y(meta)} y2={y(meta)} stroke="rgba(70,150,90,0.35)" strokeWidth="1" />
-        <text x={izq - 6} y={y(meta) + 3.5} textAnchor="end" fontSize="12" fill={TEXT_LIGHT}>{fmt(meta)}</text>
-        {dias.map((d, i) => (
-          <g key={d.fecha} onClick={() => setSel(sel === i ? null : i)} style={{ cursor: 'pointer' }}>
-            <rect x={cx(i) - paso / 2} y={0} width={paso} height={alto - abajo} fill="transparent" />
-            {d.kcal != null && (
-              <>
-                <line x1={cx(i)} x2={cx(i)} y1={y(meta)} y2={y(d.kcal)} stroke={VERDE} strokeWidth="2" opacity="0.35" />
-                <circle cx={cx(i)} cy={y(d.kcal)} r={sel === i ? 5.5 : 4.5} fill={VERDE} />
-              </>
-            )}
-            <text x={cx(i)} y={alto - 5} textAnchor="middle" fontSize="12" fill={TEXT_LIGHT}>{DIA_LETRA[aFecha(d.fecha).getDay()]}</text>
-          </g>
-        ))}
-      </svg>}
-      {sel != null && (
-        <Globo x={cx(sel)} ancho={ancho}
-          texto={dias[sel].kcal == null ? `${fechaCorta(dias[sel].fecha)}: sin registro`
-            : `${fechaCorta(dias[sel].fecha)}: ${fmt(dias[sel].kcal)} kcal`} />
-      )}
-    </div>
-  );
-}
-
-
-function Cuerpo({ medidas, cargando, alMedir }) {
-  const conPeso = medidas.filter(m => m.peso != null);
-  const conGrasa = medidas.filter(m => m.grasa_pct != null);
-  const ultPeso = conPeso[conPeso.length - 1];
-  const ultGrasa = conGrasa[conGrasa.length - 1];
-  return (
-    // Un título (el de la sección, afuera, con «Ver más ›»). Los dos datos
-    // van sin caja y «+ Registrar», que sí se toca, en píldora al final.
-    <Tarjeta>
-      {cargando ? (lote25() ? <div><CargandoModulo tono="dash" /></div> :
-        <div style={{ fontSize: 14, color: TEXT_LIGHT }}>Cargando…</div>
-      ) : !medidas.length ? (
-        <div style={{ fontSize: 14, color: TEXT_MUTED, lineHeight: 1.5 }}>Registra tu peso y tu % de grasa cuando te midas, y aquí ves cómo cambian.</div>
-      ) : (
-        <>
-          <div style={{ display: 'flex' }}>
-            <Dato etiqueta="Peso" color={AMBAR} valor={ultPeso ? fmt(ultPeso.peso, 1) : '—'} unidad="kg"
-              pie={ultPeso ? (conPeso.length >= 2 ? <><Cambio desde={conPeso[0].peso} hasta={ultPeso.peso} unidad="kg" bueno={null} dec={2} /> <span style={{ display: 'block', marginTop: 1 }}>desde el {fechaCorta(conPeso[0].fecha)}</span></> : <span>{fechaCorta(ultPeso.fecha)}</span>) : null} />
-            <Dato etiqueta="% de grasa" segundo color={GRASA} valor={ultGrasa ? fmt(ultGrasa.grasa_pct, 1) : '—'} unidad="%"
-              pie={ultGrasa ? (conGrasa.length >= 2 ? <><Cambio desde={conGrasa[0].grasa_pct} hasta={ultGrasa.grasa_pct} unidad="pts" bueno="baja" dec={2} /> <span style={{ display: 'block', marginTop: 1 }}>desde el {fechaCorta(conGrasa[0].fecha)}</span></> : <span>{fechaCorta(ultGrasa.fecha)}</span>) : null} />
-          </div>
-          {/* Dos líneas, una por medida: tienen unidades distintas y juntas
-              en un mismo eje una aplastaría a la otra. */}
-          {conPeso.length >= 2 && (
-            <div data-linea-peso style={GRUPO}>
-              <div style={ROTULO_GRAFICA}>Peso <span style={{ fontWeight: 500, color: TEXT_MUTED }}>· desde el {fechaCorta(conPeso[0].fecha)}</span></div>
-              <GraficaMedida puntos={conPeso.map(m => ({ v: m.peso, fecha: m.fecha }))} color={AMBAR} texto={(v) => `${fmt(v, 1)} kg`} />
-            </div>
-          )}
-          {conGrasa.length >= 2 && (
-            <div data-linea-grasa style={GRUPO}>
-              <div style={ROTULO_GRAFICA}>% de grasa <span style={{ fontWeight: 500, color: TEXT_MUTED }}>· desde el {fechaCorta(conGrasa[0].fecha)}</span></div>
-              <GraficaMedida puntos={conGrasa.map(m => ({ v: m.grasa_pct, fecha: m.fecha }))} color={GRASA} texto={(v) => `${fmt(v, 1)} %`} />
-            </div>
-          )}
-        </>
-      )}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
         <button type="button" data-registrar-medida onClick={alMedir} style={{ border: 'none', background: 'rgba(118,118,128,0.13)', borderRadius: 999, height: 44, padding: '0 16px',
           fontFamily: 'inherit', fontSize: 15, fontWeight: 700, color: '#A8460B', cursor: 'pointer' }}>+ Registrar</button>
@@ -1437,8 +1021,15 @@ function Cuerpo({ medidas, cargando, alMedir }) {
         <button type="button" data-ver-fotos onClick={() => { try { window.dispatchEvent(new CustomEvent('mt:irFotos')); } catch (e) {} }} style={{ border: 'none', background: 'rgba(118,118,128,0.13)', borderRadius: 999, height: 44, padding: '0 16px',
           fontFamily: 'inherit', fontSize: 15, fontWeight: 700, color: '#A8460B', cursor: 'pointer' }}>Mis fotos</button>
       </div>
-    </Tarjeta>
   );
+}
+// Con dos mediciones de peso y % de grasa se ve qué cambió (grasa y masa
+// magra); con menos, la línea de lo que haya.
+function TuCuerpo({ medidas, cargando, alMedir, accion }) {
+  const pie = <BotonesCuerpo alMedir={alMedir} />;
+  if (cargando) return <TarjetaGraf etiqueta="Composición corporal" accion={accion}>{lote25() ? <CargandoModulo tono="dash" /> : <div style={{ fontSize: 15, color: TEXT_MUTED }}>Cargando…</div>}</TarjetaGraf>;
+  if (conCuerpo(medidas).length >= 2) return <CambioCuerpo medidas={medidas} accion={accion} pie={pie} />;
+  return <PesoGrasa medidas={medidas} etiqueta="Composición corporal" accion={accion} pie={pie} />;
 }
 
 // ── Profundiza en tu composición ──────────────────────────────────────────
@@ -1531,8 +1122,11 @@ function DetalleComposicion({ ent, cargando, alMedir }) {
   return (
     <>
       <Titular bajada="Dónde está tu % de grasa según la tabla de referencia, y cómo cambian tu peso y tu grasa.">Tu composición</Titular>
-      <ReferenciaGrasa sexo={ent?.sexo || null} grasa={ult ? ult.grasa_pct : null} fecha={ult ? ult.fecha : null} />
-      <Cuerpo medidas={medidas} cargando={cargando} alMedir={alMedir} />
+      {/* Sin el sexo en su ficha, las dos tablas; sin medición, solo la tabla. */}
+      {ult && GRASA_ISSA[ent?.sexo] ? <Regla filas={GRASA_ISSA[ent.sexo]} tope={TOPE_ISSA[ent.sexo]} medidas={medidas} sexo={ent.sexo} />
+        : <ReferenciaGrasa sexo={ent?.sexo || null} grasa={ult ? ult.grasa_pct : null} fecha={ult ? ult.fecha : null} />}
+      <Kilos medidas={medidas} />
+      {cargando ? <CargandoModulo tono="dash" /> : <PesoGrasa medidas={medidas} pie={<BotonesCuerpo alMedir={alMedir} />} />}
     </>
   );
 }
