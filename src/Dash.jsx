@@ -19,7 +19,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { PauseCircle, SignOut, Briefcase, Presentation, Bell, CaretDown, Barbell, Stack, ForkKnife, Mountains, WhatsappLogo, ChatCircle, CaretRight, CaretLeft, CalendarBlank, Heartbeat, CalendarCheck, Sparkle, CheckCircle, BookOpenText, UsersThree, GearSix, Gauge, VideoCamera, CaretUp } from '@phosphor-icons/react';
+import { ArrowsLeftRight, PauseCircle, SignOut, Briefcase, Presentation, Bell, CaretDown, Barbell, Stack, ForkKnife, Mountains, WhatsappLogo, ChatCircle, CaretRight, CaretLeft, CalendarBlank, Heartbeat, CalendarCheck, Sparkle, CheckCircle, BookOpenText, UsersThree, GearSix, Gauge, VideoCamera, CaretUp } from '@phosphor-icons/react';
 import Comunidad, { leerComunidad, firmaComunidad } from './Comunidad.jsx';
 import RespuestaCoach from './RespuestaCoach.jsx';
 import { publicarAvisos, useAvisosCoach } from './avisosCoach.js';
@@ -54,7 +54,7 @@ import { etiquetaDia } from './vozCoach.js';
 import { resumenVistoEnServidor, marcarResumenEnServidor } from './resumenMes.js';
 import { cierreDelCiclo, balanceDe, vistoLocal, marcarLocal, fechaCortaC, num as numC, conSigno } from './cierreCiclo.js';
 import { PantallaCierre, PantallaBalance } from './CierreBalance.jsx';
-import { enVerComo, abrirMuestra, enMuestra, salirDeMuestra } from './verComo.js';
+import { enVerComo, abrirMuestra, enMuestra, muestraNueva, salirDeMuestra } from './verComo.js';
 import { usoSeccion } from './usoApp.js';
 import { reportarRecordatorios, reportarToque } from './recordatoriosReporte.js';
 import { useAncho, Tarjeta as TarjetaBase, Leyenda, Globo, Columnas, niceTope, REJILLA, AnilloMarca, rielDe } from './GraficasV2.jsx';
@@ -479,6 +479,7 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
   const [falloEnt, setFalloEnt] = useState(false);
   const [midiendo, setMidiendo] = useState(false);
   const [vista, setVista] = useState('inicio');
+  const [elegirMuestra, setElegirMuestra] = useState(false);   // solo el coach: qué cliente enseñar
   // Visual nueva: el Dash queda montado por detrás al ir a otra sección.
   // Al volver a él desde la barra (reinicio cambia) se abre en su inicio,
   // como siempre, pero sin armarse de cero ni volver a pedir los datos.
@@ -640,9 +641,12 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
         {/* Solo el coach: el CRM dentro de la app (vistaCoach.js). */}
         {esCoach(name) && <BotonCristal tono={TONO_ATAJOS.dash} icono={Briefcase} color="#1F1F1F" ancho={66} data-vista-coach-btn rotulo="CRM" aria-label="Vista coach (CRM)" onClick={() => abrirVistaCoach(name)}>Vista coach</BotonCristal>}
         {/* Y al lado, la app en uso con un cliente inventado, para enseñársela a un interesado. */}
-        {esCoach(name) && <BotonCristal tono={TONO_ATAJOS.dash} icono={Presentation} color="#1F1F1F" ancho={66} data-abrir-muestra rotulo="Muestra" aria-label="Muestra de la app para un interesado" onClick={abrirMuestra}>Muestra</BotonCristal>}
+        {esCoach(name) && <BotonCristal tono={TONO_ATAJOS.dash} icono={Presentation} color="#1F1F1F" ancho={66} data-abrir-muestra rotulo="Muestra" aria-label="Muestra de la app para un interesado" onClick={() => setElegirMuestra(true)}>Muestra</BotonCristal>}
+        {enMuestra() && <BotonCristal tono={TONO_ATAJOS.dash} icono={ArrowsLeftRight} color="#1F1F1F" ancho={66} data-cambiar-muestra rotulo={muestraNueva() ? '+30 días' : 'Nuevo'}
+          aria-label={muestraNueva() ? 'Ver la app de un cliente de más de 30 días' : 'Ver la app de un cliente nuevo'} onClick={() => abrirMuestra(!muestraNueva())}>{muestraNueva() ? 'Más de 30 días' : 'Cliente nuevo'}</BotonCristal>}
         {enMuestra() && <BotonCristal tono={TONO_ATAJOS.dash} icono={SignOut} color="#1F1F1F" ancho={66} data-salir-muestra rotulo="Salir" aria-label="Salir de la muestra y volver a mi cuenta" onClick={salirDeMuestra}>Salir</BotonCristal>}
       </FilaCristal>
+      {elegirMuestra && createPortal(<ElegirMuestra alCerrar={() => setElegirMuestra(false)} />, document.body)}
 
       {/* El coach respondió una nota suya (Bandeja del CRM): arriba, hasta «Entendido». */}
       <RespuestaCoach name={name} whatsapp={wa} />
@@ -1812,5 +1816,26 @@ function ExplicacionSemana({ semana, history, goals, hoy, alCerrar }) {
       que={`de la semana completada · ${atras ? `${atras} cosa${atras === 1 ? '' : 's'} sin hacer` : 'vas al día'}`}
       partes={partes.map(p => ({ nombre: p.nombre, valor: pct(p.frac), detalle: p.detalle, atras: p.atras }))}
       nota="El aro se llena con la semana (rutinas hechas y días de comida registrados). «Al día» es que nada de lo que ya tocaba se quedó sin hacer. El aprendizaje no entra: es de todo el programa y lo ves abajo, en su tarjeta." />
+  );
+}
+
+// Solo el coach: la app con un cliente inventado, en sus dos momentos.
+function ElegirMuestra({ alCerrar }) {
+  const fila = { width: '100%', display: 'flex', alignItems: 'center', gap: 14, minHeight: 72, padding: '12px 16px', marginTop: 10, border: 0, borderRadius: 20, background: '#F3F1EB', color: '#1F1F1F', fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' };
+  return (
+    <div data-elegir-muestra role="dialog" aria-modal="true" aria-label="Qué cliente quieres mostrar" onClick={(e) => { if (e.target === e.currentTarget) alCerrar(); }}
+      style={{ position: 'fixed', inset: 0, zIndex: 8900, background: 'rgba(24,24,26,.42)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+      <div style={{ width: '100%', maxWidth: 480, background: '#fff', borderRadius: '32px 32px 0 0', padding: '18px 20px calc(20px + env(safe-area-inset-bottom, 0px))' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <h2 style={{ flex: 1, margin: 0, fontSize: 22, fontWeight: 800, letterSpacing: '-0.025em' }}>¿Qué cliente muestras?</h2>
+          <button aria-label="Cerrar" onClick={alCerrar} style={{ width: 44, height: 44, border: 0, borderRadius: 99, background: '#F3F1EB', fontSize: 20, color: '#1F1F1F', cursor: 'pointer' }}>×</button>
+        </div>
+        {[[true, 'Cliente nuevo', 'Empieza hoy, con sus primeros pasos'], [false, 'Cliente de más de 30 días', '16 semanas, con su avance y sus gráficas']].map(([n, t, d]) => (
+          <button key={t} data-muestra={n ? 'nuevo' : 'viejo'} onClick={() => abrirMuestra(n)} style={fila}>
+            <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: 'block', fontSize: 18, fontWeight: 700 }}>{t}</b><span style={{ fontSize: 15, color: '#5F5F64' }}>{d}</span></span>
+            <CaretRight size={17} weight="bold" color="#8A857A" />
+          </button>))}
+      </div>
+    </div>
   );
 }

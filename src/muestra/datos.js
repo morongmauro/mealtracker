@@ -50,7 +50,8 @@ const SEMANAS = 16;
 const CURVA = [0, 0.06, 0.13, 0.13, 0.21, 0.3, 0.27, 0.36, 0.44, 0.44, 0.53, 0.62, 0.7, 0.7, 0.82, 0.91, 1];
 const FALTO = new Set(['13-3', '10-1', '6-2', '4-3']);   // semanas atrás - día del plan
 
-export function tablasMuestra(ahora = new Date()) {
+// `nuevo`: empieza hoy. Su primer ciclo, sin nada hecho ni medido todavía.
+export function tablasMuestra(ahora = new Date(), nuevo = false) {
   const hoy = iso(ahora), lunes = mas(hoy, -diaSem(hoy));
   // Lunes, martes, jueves y viernes. Hoy (jueves) siempre toca.
   const w = diaSem(hoy), dias = [0, 1, 3, 4];
@@ -60,7 +61,8 @@ export function tablasMuestra(ahora = new Date()) {
     { id: 'mu-f1', nombre: 'Ciclo 1 · Aprender los movimientos', estado: 'finalizada', orden: 1, ini: 16, semanas: 7, objetivo: 'Técnica limpia y crear el hábito de entrenar 4 días.' },
     { id: 'mu-f2', nombre: 'Ciclo 2 · Construir base', estado: 'finalizada', orden: 2, ini: 9, semanas: 6, objetivo: 'Más series en glúteo y espalda, subiendo peso cuando toca.' },
     { id: 'mu-f3', nombre: 'Ciclo 3 · Ganar fuerza', estado: 'activa', orden: 3, ini: 3, semanas: 6, objetivo: 'Subir la fuerza en hip thrust, sentadilla y jalón, y mantener la movilidad de cadera.' },
-  ].map(f => ({ id: f.id, cliente_id: C, user_id: COACH, nombre: f.nombre, estado: f.estado, orden: f.orden, visible_cliente: true, fecha_inicio: mas(lunes, -7 * f.ini), semanas: f.semanas, dias_semana: letras, objetivo: f.objetivo }));
+  ].slice(0, nuevo ? 1 : 3).map(f => ({ ...f, ...(nuevo ? { estado: 'activa', ini: 0, semanas: 6 } : {}) })).map(f => ({ id: f.id, cliente_id: C, user_id: COACH, nombre: f.nombre, estado: f.estado, orden: f.orden, visible_cliente: true, fecha_inicio: mas(lunes, -7 * f.ini), semanas: f.semanas, dias_semana: letras, objetivo: f.objetivo }));
+  if (nuevo) fases[0].fecha_inicio = hoy;
   const faseDe = (sem) => (sem > 9 ? fases[0] : sem > 3 ? fases[1] : fases[2]);
 
   const rutinas = [], rutina_bloques = [], rutina_ejercicios = [];
@@ -87,7 +89,7 @@ export function tablasMuestra(ahora = new Date()) {
 
   const sesiones = [], series_log = [];
   let nl = 0;
-  for (let sem = SEMANAS; sem >= 0; sem--) {
+  for (let sem = nuevo ? -1 : SEMANAS; sem >= 0; sem--) {
     dias.forEach((d, i) => {
       const fecha = mas(lunes, -7 * sem + d);
       if (fecha >= hoy || FALTO.has(`${sem}-${i}`)) return;
@@ -112,8 +114,8 @@ export function tablasMuestra(ahora = new Date()) {
     .map(([sem, peso, grasa, cintura], i) => ({ id: `mu-m${i}`, cliente_id: C, user_id: COACH, fecha: sem ? mas(lunes, -7 * sem) : mas(hoy, -1), peso, grasa_pct: grasa, cintura, musculo_kg: Math.round((peso * (1 - grasa / 100)) * 0.56 * 10) / 10 }));
 
   return {
-    clientes: [{ id: C, user_id: COACH, nombre: NOMBRE, estado: 'activo', sexo: 'F', fecha_inicio: mas(lunes, -112), dias_entreno: letras, dias_entreno_cantidad: 4, lugar_entreno: 'Gimnasio', dia_pago: 1 }],
-    fases, rutinas, rutina_bloques, rutina_ejercicios, ejercicios, sesiones, series_log, actividades, mediciones_corporales,
+    clientes: [{ id: C, user_id: COACH, nombre: NOMBRE, estado: 'activo', sexo: 'F', fecha_inicio: nuevo ? hoy : mas(lunes, -112), dias_entreno: letras, dias_entreno_cantidad: 4, lugar_entreno: 'Gimnasio', dia_pago: 1 }],
+    fases, rutinas, rutina_bloques, rutina_ejercicios, ejercicios, sesiones, series_log, actividades: nuevo ? [] : actividades, mediciones_corporales: nuevo ? [] : mediciones_corporales,
     actividades_catalogo: [
       ['caminata', 'Caminata', 'cardio', '🚶', true], ['cinta', 'Caminadora', 'cardio', '🏃', true], ['eliptica', 'Elíptica', 'cardio', '🌀', false], ['running', 'Running en calle', 'cardio', '👟', true],
       ['bici', 'Bicicleta', 'cardio', '🚴', true], ['natacion', 'Natación', 'deporte', '🏊', true], ['yoga', 'Yoga', 'movilidad', '🧘', false], ['otro', 'Otra actividad', 'otro', '✨', false],
@@ -123,7 +125,7 @@ export function tablasMuestra(ahora = new Date()) {
       { id: 'mu-ev2', cliente_id: C, fase_id: null, tipo: 'medidas', titulo: 'Medición corporal', fecha: mas(hoy, 6), visible_cliente: true },
     ],
     evento_registros: [], notas_entreno: [], ausencias: [], comentarios_coach: [], pedidos_cliente: [], videos_tecnica: [], fotos_progreso: [], encuesta_app: [], trainerize_resumen: [],
-    capsulas_pedidas: [{ id: 'mu-cp1', cliente_id: C, capsula_id: 'ent-04-subir-peso', capsula_titulo: 'Cuándo subir el peso', enviada_en: `${mas(hoy, -1)}T15:00:00Z`, recordada_en: null, respondio_en: null, retirado_en: null, por_su_cuenta: false, fuera_app: false,
+    capsulas_pedidas: nuevo ? [] : [{ id: 'mu-cp1', cliente_id: C, capsula_id: 'ent-04-subir-peso', capsula_titulo: 'Cuándo subir el peso', enviada_en: `${mas(hoy, -1)}T15:00:00Z`, recordada_en: null, respondio_en: null, retirado_en: null, por_su_cuenta: false, fuera_app: false,
       mensaje: 'Vas a llegar al tope de repeticiones en hip thrust. Aquí está cómo decidir cuánto subir.', motivo: null }],
     comunidad_bienvenida: [], comunidad_vistas: [{ id: 'mu-cv', cliente_id: C, vista_en: new Date().toISOString() }],
     comunidad_posts: [
@@ -183,8 +185,9 @@ const comida = (id, meal, items, time) => {
 };
 
 // Lo que el teléfono de Sofía tiene guardado.
-export function almacenMuestra(ahora = new Date()) {
+export function almacenMuestra(ahora = new Date(), nuevo = false) {
   const hoy = iso(ahora), base = Date.parse(`${hoy}T12:00:00`);
+  if (nuevo) return { 'mt:name': JSON.stringify(NOMBRE), 'mt:goals': JSON.stringify(META), 'mt:sexo': 'F', 'mt:lastDay': JSON.stringify(hoy) };
   const history = {}, historyDetail = {}, frecuentes = {}, bienestar = {}, perfectos = [];
   const contar = (es) => es.forEach(e => e.items.forEach(x => { const f = frecuentes[x.name] || (frecuentes[x.name] = { count: 0, lastSeen: base, kcal: x.kcal, p: x.p, c: x.c, g: x.g, amount: x.amount }); f.count++; }));
   for (let i = 112; i >= 1; i--) {

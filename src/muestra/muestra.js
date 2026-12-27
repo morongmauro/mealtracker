@@ -13,6 +13,7 @@
 // Se sale con el botón «Salir» del Dash (o cerrando la app).
 // ─────────────────────────────────────────────────────────────────────────
 import { crearBase } from './base.js';
+import { muestraNueva } from '../verComo.js';
 import { NOMBRE, LECTURAS, tablasMuestra, almacenMuestra } from './datos.js';
 
 const CENTRO = 'https://entrenaconmetodo-centro.muestra/';   // si no hay red
@@ -20,9 +21,9 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 const leer = (init) => { try { return JSON.parse((init && init.body) || '{}') || {}; } catch (e) { return {}; } };
 
 export async function prepararMuestra({ novedades = [] } = {}) {
-  const ahora = new Date();
-  const base = crearBase(tablasMuestra(ahora), { sesiones: { estado: 'en_curso' }, series_log: { completada: true } });
-  const lecturas = LECTURAS.slice();
+  const ahora = new Date(), nuevo = muestraNueva();
+  const base = crearBase(tablasMuestra(ahora, nuevo), { sesiones: { estado: 'en_curso' }, series_log: { completada: true } });
+  const lecturas = nuevo ? [] : LECTURAS.slice();
   const red = window.fetch.bind(window);
   const { pedirEntreno } = await import('./servidor.js');
 
@@ -65,7 +66,7 @@ export async function prepararMuestra({ novedades = [] } = {}) {
   const hoy = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
   const mesPasado = (() => { const d = new Date(ahora.getFullYear(), ahora.getMonth() - 1, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; })();
   const guardar = {
-    ...almacenMuestra(ahora),
+    ...almacenMuestra(ahora, nuevo),
     cloudConsent: 'declined', trainingOn: '1', 'mt:sesion': 'muestra', 'mt:lastActiveAt': String(Date.now()),
     // Todo lo de «primera vez» ya visto: se entra directo a la app en uso.
     'mt:primeraVezVista': '1', 'mt:repasoOfrecido': '1', 'mt:comprobacionVista': '1', 'mt:recorridoHecho': new Date().toISOString(),

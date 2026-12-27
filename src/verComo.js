@@ -15,7 +15,10 @@
 // La muestra para un interesado (?muestra=1, src/muestra/) usa este mismo modo:
 // almacén en memoria y sin avisos de primera vez. Ahí sí se puede tocar todo.
 export const enMuestra = () => { try { return sessionStorage.getItem('mt:verComo') === 'muestra'; } catch (e) { return false; } };
-export const abrirMuestra = () => { window.location.assign('/?muestra=1'); };
+// Dos clientes: el que empieza hoy (?muestra=nuevo, con los primeros pasos) y
+// el que lleva 16 semanas (?muestra=1).
+export const muestraNueva = () => { try { return enMuestra() && sessionStorage.getItem('mt:muestraNuevo') === '1'; } catch (e) { return false; } };
+export const abrirMuestra = (nuevo) => { window.location.assign(nuevo === true ? '/?muestra=nuevo' : '/?muestra=1'); };
 export function salirDeMuestra() {
   try { sessionStorage.clear(); sessionStorage.setItem('mt:booted', '1'); } catch (e) { /* nada */ }
   window.location.replace('/');
