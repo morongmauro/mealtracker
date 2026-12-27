@@ -14,7 +14,12 @@ const ctx = await b.newContext({ viewport: { width: 360, height: 800 }, hasTouch
 const p = await ctx.newPage(); p.setDefaultTimeout(8000);
 await ctx.route('**/*', r => (new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort()));
 await p.goto('http://localhost:5231/?muestra=1'); await p.waitForTimeout(3300);
-ok('el Dash dice «Ver rutina», no «Ir ahora»', (await p.locator('[data-prota-ir]').innerText()) === 'Ver rutina');
+const hoyRut = p.locator('[data-prota-dash] [data-recordatorio="hoy-rutina"] button');
+ok('el Dash dice qué toca en un renglón, sin botón negro', (await p.locator('[data-prota-ir]').count()) === 0 && /^Entrenar: /.test((await hoyRut.innerText()).trim()));
+await hoyRut.click(); await p.waitForTimeout(1200);
+ok('y al tocarlo lleva a Entreno, donde está «Empezar la rutina»', await p.getByRole('button', { name: /Empezar la rutina/ }).first().isVisible());
+await p.locator('[data-seccion-boton="dash"]').first().click(); await p.waitForTimeout(900);
+ok('el aro de arriba, sin el punto blanco', (await p.locator('[data-cabecera-hoy="dash"] [data-anillo]').count()) >= 1 && (await p.locator('[data-cabecera-hoy="dash"] [data-punta-blanca]').count()) === 0);
 ok('Dash › Tu semana: una fila de rutinas y otra de comida, siete días cada una', await p.evaluate(() => ['rutinas', 'comida'].every(k => document.querySelectorAll(`[data-semana-fila="${k}"] [data-dia]`).length === 7)));
 await p.locator('[data-seccion-boton="entreno"]').first().click(); await p.waitForTimeout(1200);
 const fila = p.locator('[data-dia-fila]'), dias = p.locator('[data-vista="semana"] [data-fecha]');

@@ -257,7 +257,7 @@ export function ArcoApple({ m, r, grosor, frac, objetivo = frac, color, transici
 
 // La punta: la tapa redonda con su sombrita y, encima, el punto blanco.
 // Va dentro de un grupo ya girado -90° (la punta en (m + r, m) al inicio).
-export function PuntaApple({ m, r, grosor, frac, color, transicion, radioPunto, sombra = true }) {
+export function PuntaApple({ m, r, grosor, frac, color, transicion, radioPunto, sombra = true, sinPunto = false }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const t = tonos(color);
   return (
@@ -275,14 +275,14 @@ export function PuntaApple({ m, r, grosor, frac, color, transicion, radioPunto, 
         </>
       )}
       {/* Vista en prueba: el punto blanco más grande (casi el ancho del trazo). */}
-      <circle data-punta-blanca cx={m + r} cy={m} r={enPrueba() ? Math.max(2.2, grosor / 2 - 1) : (radioPunto ?? Math.max(1.5, grosor / 2 - 2.5))} fill="#FFFFFF" />
+      {!sinPunto && <circle data-punta-blanca cx={m + r} cy={m} r={enPrueba() ? Math.max(2.2, grosor / 2 - 1) : (radioPunto ?? Math.max(1.5, grosor / 2 - 2.5))} fill="#FFFFFF" />}
     </g>
   );
 }
 
 // `plano` (las cabeceras, junto al objeto 3D): el mismo trazo con su luz
-// hacia la punta, sobre un riel casi blanco y sin sombras. El punto blanco de
-// la punta se queda siempre.
+// hacia la punta, sobre un riel casi blanco y sin sombras, y sin el punto
+// blanco de la punta (dic 2026: no daba ningún dato).
 export function AnilloMarca({ frac, color, tam = 118, grosor = 11, riel = null, etiqueta, plano = false, children }) {
   const objetivo = Math.max(0, Math.min(1, Number(frac) || 0));
   const f = useDesdeCero(objetivo);
@@ -295,7 +295,7 @@ export function AnilloMarca({ frac, color, tam = 118, grosor = 11, riel = null, 
         <ArcoApple m={m} r={r} grosor={grosor} frac={f} objetivo={objetivo} color={color} transicion={`stroke-dashoffset ${curva}`} />
         <g transform={`rotate(-90 ${m} ${m})`}>
           <PuntaApple m={m} r={r} grosor={grosor} frac={f} color={color} transicion={curva}
-            radioPunto={plano ? grosor * 0.22 : undefined} sombra={!plano} />
+            sinPunto={plano && enPrueba()} radioPunto={plano ? grosor * 0.22 : undefined} sombra={!plano} />
         </g>
       </svg>
       <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>

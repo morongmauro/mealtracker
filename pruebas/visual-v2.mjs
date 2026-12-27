@@ -3852,9 +3852,9 @@ try {
       const g = document.querySelector('[role="group"][aria-label="Dash"]');
       return !!g && !!g.querySelector('[data-icono-seccion="dash"]') && g.querySelectorAll('button[data-activo="1"] svg').length === 0;
     }));
-    ok('vista en prueba: el punto blanco de las gráficas es más grande (casi el ancho del trazo)', await p.evaluate(() => {
-      const ps = [...document.querySelectorAll('[data-view="dash"] [data-punta-blanca]')];
-      return ps.length >= 1 && ps.every(c => { const t = c.previousElementSibling; const g = t ? parseFloat(t.getAttribute('r')) * 2 : 0; return !g || parseFloat(c.getAttribute('r')) >= g / 2 - 1.01; });
+    ok('vista en prueba: el aro de la cabecera va sin el punto blanco de la punta', await p.evaluate(() => {
+      const c = [...document.querySelectorAll('[data-cabecera-hoy="dash"]')].find(x => x.getBoundingClientRect().width);
+      return !!c && !!c.querySelector('[data-anillo]') && !c.querySelector('[data-punta-blanca]');
     }));
     // El cuadro de vidrio detrás del aro se quitó: queda el aro con su cifra, en el mismo sitio.
     ok('vista en prueba: el aro va limpio, sin el blob de vidrio detrás, arriba a la derecha', await p.locator('[data-cabecera-hoy="dash"]').evaluate(cab => {
@@ -3880,8 +3880,8 @@ try {
       return cs.position !== 'absolute' && r.left < 40 && r.top >= pie.getBoundingClientRect().bottom - 1
         && palabras && f.querySelectorAll('[data-boton-cristal]').length >= 3;
     }));
-    ok('tarjeta de hoy: lo siguiente con su único botón y, debajo, renglones de texto completo (nunca más de 3 cosas a la vista)', (await p.locator('[data-prota-dash] [data-prota-ir]').count()) === 1
-      && (await p.locator('[data-prota-dash] [data-prota-texto]').innerText()).length > 4 && (await p.locator('[data-prota-dash] [data-recordatorio]').count()) <= 2
+    ok('tarjeta de hoy: renglones iguales de texto completo, sin botón negro (nunca más de 3 cosas a la vista)', (await p.locator('[data-prota-dash] [data-prota-ir]').count()) === 0
+      && (await p.locator('[data-prota-dash] [data-recordatorio]').count()) >= 1 && (await p.locator('[data-prota-dash] [data-recordatorio]').count()) <= 3
       && (await p.locator('[data-prota-dash] [data-ver-recordatorios], [data-prota-dash] [data-chips-hoy]').count()) === 0
       && /^Hoy · \d+ de \d+ hechos?/.test((await p.locator('[data-prota-dash]').innerText()).trim()), await p.locator('[data-prota-dash]').innerText());
     await foto(p, '40a-prueba-dash');
