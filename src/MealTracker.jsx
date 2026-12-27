@@ -3009,10 +3009,12 @@ export default function MealTracker() {
       let uid = cloudUserIdRef.current;
       if (!uid) { try { uid = localStorage.getItem('cloudUserId'); } catch (e) {} }
       const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone) || 'America/Bogota';
-      await fetch('/api/push-subscribe', {
+      const guardado = await fetch('/api/push-subscribe', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_id: uid, name, tz, sub: sub.toJSON() }),
       });
+      // Sin guardarse en el servidor no le llega nada: no se marca como activo.
+      if (!guardado.ok) return false;
       // Marca para el CRM ("🔔 Push activo") — viaja en el próximo sync
       try {
         if (!localStorage.getItem('mt:pushEnabledAt')) {
@@ -3049,7 +3051,13 @@ export default function MealTracker() {
   useEffect(() => {
     if (view !== 'main' || !name) return;
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') return;
-    if (Notification.permission === 'granted') { ensurePushSubscription(); return; }
+    if (Notification.permission === 'granted') {
+      // Si no quedó, lo intenta otra vez solo a los 20 segundos y a los 2 minutos.
+      let vivo = true; const t = [];
+      const intentar = (esperas) => ensurePushSubscription().then(ok => { if (!ok && vivo && esperas.length) t.push(setTimeout(() => { if (vivo) intentar(esperas.slice(1)); }, esperas[0])); });
+      intentar([20000, 120000]);
+      return () => { vivo = false; t.forEach(clearTimeout); };
+    }
     if (Notification.permission === 'default') {
       // Primera apertura desde la app instalada → anuncio PROMINENTE (modal),
       // una sola vez. Las siguientes veces, el banner de la zona de arriba.
