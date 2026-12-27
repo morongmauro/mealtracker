@@ -5,7 +5,7 @@
 // no hay pregunta que esperar: se espera a que se conecte y, si no, se dice.
 import React, { useEffect, useRef, useState } from 'react';
 import { enSamsung, enlaceChrome } from './instalarPrimeroEstado.js';
-import { permisoDado, suscrito, ultimoFallo } from './avisosTelefono.js';
+import { permisoDado, suscrito } from './avisosTelefono.js';
 
 export function useActivar(onActivate, revisar) {
   const [ocupado, setOcupado] = useState(false);
@@ -27,7 +27,7 @@ export function useActivar(onActivate, revisar) {
 export function SinPregunta() {
   if (permisoDado()) return (
     <div data-sin-conexion role="status" style={{ marginTop: 12, fontSize: 15, lineHeight: 1.45, color: '#5F5F64' }}>
-      Ya diste el permiso, pero tu teléfono no terminó de conectar los avisos. Cierra la app del todo, ábrela y vuelve a tocar el botón. Si sigue igual, mándale esta pantalla a tu coach{ultimoFallo() ? ` (código ${ultimoFallo()})` : ''}.
+      Todavía no se conectan. Puedes seguir usando la app: lo vuelve a intentar sola cada vez que la abres.
     </div>
   );
   return (
