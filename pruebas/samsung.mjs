@@ -38,6 +38,33 @@ await Promise.all([
     await p.locator('[data-seccion-boton="comida"]').tap(); await p.waitForTimeout(900);
     ok('y los toques caen donde deben', await p.evaluate(() => !!document.querySelector('[data-barra-v2] [aria-label="Alimentación"][role="group"]')));
   }),
+  // Instalada desde Samsung Internet: declara que ya maneja el oscuro (así no
+  // la pintan) y se ve EXACTAMENTE igual que en un teléfono en claro.
+  (async () => {
+    const UA = 'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36', fotos = {};
+    const ver = (cual, args, colorScheme) => con(args, { userAgent: UA, colorScheme, reducedMotion: 'reduce' }, '?muestra=1', async p => {
+      await p.locator('[data-barra-v2]').waitFor({ timeout: 40000 }); await p.waitForTimeout(2500);
+      if (colorScheme === 'dark') ok('Samsung: la página dice que ya maneja el oscuro', await p.evaluate(() => getComputedStyle(document.documentElement).colorScheme === 'light dark' && matchMedia('(prefers-color-scheme: dark)').matches));
+      fotos[cual] = [await p.screenshot()];
+      for (const s of ['entreno', 'comida']) { const b = p.locator(`[data-seccion-boton="${s}"]`); await b.tap(); await p.waitForTimeout(1500); fotos[cual].push(await p.screenshot()); if (D && cual !== 'claro') await p.screenshot({ path: `${D}/sam-${cual}-${s}.png` }); }
+    });
+    await Promise.all([ver('claro', [], 'light'), ver('oscuro', [], 'dark'), ver('forzado', ['--blink-settings=forceDarkModeEnabled=true'], 'dark')]);
+    const b = await chromium.launch(), p = await b.newPage();
+    for (const cual of ['oscuro', 'forzado']) for (let i = 0; i < 3; i++) {
+      const dif = await p.evaluate(async (us) => { const px = await Promise.all(us.map(async u => { const im = new Image(); im.src = u; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; })); let n = 0; for (let k = 0; k < px[0].length; k += 4) if (Math.abs(px[0][k] - px[1][k]) + Math.abs(px[0][k + 1] - px[1][k + 1]) + Math.abs(px[0][k + 2] - px[1][k + 2]) > 60) n++; return n / (px[0].length / 4); }, [fotos.claro[i], fotos[cual][i]].map(f => `data:image/png;base64,${f.toString('base64')}`));
+      ok(`Samsung ${cual}, ${['Dash', 'Entreno', 'Comida'][i]}: igual que en claro`, dif < 0.01, `${(dif * 100).toFixed(2)} % distinto`);
+    }
+    await b.close();
+  })(),
+  // El teléfono nunca pregunta por los avisos: el botón no se queda pegado.
+  con([], { userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36' }, '?muestra=1', async p => {
+    await p.locator('[data-barra-v2]').waitFor({ timeout: 40000 }); await p.waitForTimeout(1500); await p.locator('[data-campanita]').first().dispatchEvent('click');
+    const b = p.getByRole('button', { name: 'Activar notificaciones' }); await b.waitFor({ timeout: 8000 }); await b.click(); await p.waitForTimeout(400);
+    ok('avisos: mientras pregunta dice «Activando…»', await p.getByText('Activando…').count() === 1);
+    await p.locator('[data-sin-pregunta]').waitFor({ timeout: 8000 }); if (D) await p.screenshot({ path: `${D}/sam-avisos.png` });
+    ok('a los 6 segundos se suelta y ofrece Chrome', await p.getByRole('button', { name: 'Intentar de nuevo' }).isEnabled() && /^intent:.*com\.android\.chrome/.test(await p.locator('[data-sin-pregunta] a').getAttribute('href')));
+    await p.locator('[aria-label="Cerrar"]').last().tap(); await p.waitForTimeout(600); ok('y la ventana se cierra con la X', await p.locator('[data-avisos-coach]').count() === 0 && await p.locator('[data-barra-v2]').isVisible());
+  }, [() => { const N = function () {}; N.permission = 'default'; N.requestPermission = () => new Promise(() => {}); window.Notification = N; Object.defineProperty(navigator, 'serviceWorker', { value: { ready: new Promise(() => {}), register: async () => ({}), addEventListener() {}, getRegistrations: async () => [], getRegistration: async () => null }, configurable: true }); window.PushManager = window.PushManager || function () {}; }]),
   con([], { userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36' }, '?v2=1', async p => {
     const b = p.locator('[data-abrir-chrome]'); await b.waitFor({ timeout: 30000 }); if (D) await p.screenshot({ path: `${D}/samsung-instalar.png` });
     ok('navegador de Samsung: «Primero, instala la app», y la instala desde Chrome', /Primero,\s*instala la app/.test(await p.locator('body').innerText()));

@@ -48,6 +48,7 @@ import { repasoOfrecido } from './RepasoRecorrido.jsx';
 import { hayNovedad, marcarVisto } from './novedades.js';
 import { useAvisosCoach } from './avisosCoach.js';
 import AvisosCoach from './AvisosCoach.jsx';
+import { useActivar, SinPregunta } from './activarAvisos.jsx';
 import { registrarCambiosPlan } from './cambiosRutina.js';
 import { vozComida } from './vozCoach.js';
 import { idsFavoritas, marcarFavorita, adoptarFavoritasNube, favoritasParaNube } from './recetasFavoritas.js';
@@ -10273,7 +10274,6 @@ function WeeklyModal({ history, goals, onClose }) {
 function RemindersModal({ onClose, onActivate, coachReminders = [], onToggleReminder, ciclo = null }) {
   // checking | unsupported | denied | inactive | active
   const [status, setStatus] = useState('checking');
-  const [busy, setBusy] = useState(false);
   // Visual nueva: amarillo del Dash y grafito, nada de oliva; letra más grande.
   const v2 = v2Activa();
   const acento = v2 ? SECCION.dash.ink : ACCENT;
@@ -10298,12 +10298,7 @@ function RemindersModal({ onClose, onActivate, coachReminders = [], onToggleRemi
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
 
-  const activar = async () => {
-    setBusy(true);
-    try { await onActivate(); } catch (e) {}
-    await refresh();
-    setBusy(false);
-  };
+  const { activar, ocupado: busy, sinPregunta } = useActivar(onActivate, refresh);
 
   const pill = {
     checking:    { txt: 'Verificando…',      bg: SURFACE_2, fg: TEXT_MUTED },
@@ -10393,9 +10388,10 @@ function RemindersModal({ onClose, onActivate, coachReminders = [], onToggleRemi
         <button onClick={activar} disabled={busy}
           className="w-full py-3 rounded-full text-[13px] font-semibold active:scale-95 transition"
           style={{ background: '#1F1F1F', color: '#FFF', opacity: busy ? 0.6 : 1 }}>
-          {busy ? 'Activando…' : (v2 ? 'Activar recordatorios' : '🔔 Activar recordatorios')}
+          {busy ? 'Activando…' : sinPregunta ? 'Intentar de nuevo' : (v2 ? 'Activar recordatorios' : '🔔 Activar recordatorios')}
         </button>
       )}
+      {status === 'inactive' && sinPregunta && <SinPregunta />}
       {status === 'denied' && v2 && (
         <p style={{ color: TEXT_MUTED, fontSize: 13.5, lineHeight: 1.45, margin: 0 }}>
           Están bloqueadas en los ajustes del teléfono.

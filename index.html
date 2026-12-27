@@ -48,6 +48,20 @@
          negro igual. El estilo de abajo es el que manda: siempre clara. -->
     <meta name="color-scheme" content="light dark" />
     <style>:root { color-scheme: only light; background: #F3F1EB; }</style>
+    <script>
+      /* Samsung Internet pinta de negro toda página que diga «solo clara». A la
+         que dice que ya maneja el oscuro no la toca: en Samsung se declara así y
+         los colores siguen siendo los mismos de siempre (los de la marca). */
+      if (/SamsungBrowser/i.test(navigator.userAgent)) document.documentElement.classList.add('en-samsung');
+    </script>
+    <style>
+      :root.en-samsung { color-scheme: light dark; color: #1F1F1F; }
+      @media (prefers-color-scheme: dark) {
+        :root.en-samsung { background: #F3F1EB; }
+        .en-samsung :where(input, textarea, select) { background-color: #FFFFFF; color: #1F1F1F; }
+        .en-samsung :where(dialog) { background-color: #FFFFFF; color: #1F1F1F; }
+      }
+    </style>
     <!-- Pantalla de arranque del iPhone: el primer cuadro de la entrada (fondo
          de manchas + riel del anillo). Sin esto iOS arranca en BLANCO y esa
          franja blanca se veía abajo mientras la app terminaba de ocupar la

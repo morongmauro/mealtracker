@@ -11,6 +11,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CaretRight, Check, Note, Flag, BellSimple } from '@phosphor-icons/react';
 import { Hoja } from './entrenoUI.jsx';
 import { TEXT, TEXT_MUTED, TEXT_LIGHT } from './theme.js';
+import { useActivar, SinPregunta } from './activarAvisos.jsx';
 import { useAvisosCoach, marcarAvisosLeidos, hace } from './avisosCoach.js';
 
 const AZUL = '#3C7BD6';
@@ -56,7 +57,6 @@ export default function AvisosCoach({ onClose, onActivate, coachReminders = [], 
 
   // Notificaciones del teléfono: checking | unsupported | denied | inactive | active
   const [estado, setEstado] = useState('checking');
-  const [ocupado, setOcupado] = useState(false);
   const revisar = useCallback(async () => {
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') { setEstado('unsupported'); return; }
     if (Notification.permission === 'denied') { setEstado('denied'); return; }
@@ -71,12 +71,7 @@ export default function AvisosCoach({ onClose, onActivate, coachReminders = [], 
     setEstado('inactive');
   }, []);
   useEffect(() => { revisar(); }, [revisar]);
-  const activar = async () => {
-    setOcupado(true);
-    try { await onActivate(); } catch (e) { /* el estado de abajo lo dice */ }
-    await revisar();
-    setOcupado(false);
-  };
+  const { activar, ocupado, sinPregunta } = useActivar(onActivate, revisar);
   const pastilla = {
     checking: { txt: 'Verificando…', bg: '#F2F1EC', fg: TEXT_MUTED },
     active: { txt: 'Activadas', bg: '#E3F1E6', fg: '#2A6A3A' },
@@ -144,8 +139,9 @@ export default function AvisosCoach({ onClose, onActivate, coachReminders = [], 
         {estado === 'inactive' && (<>
           <p style={{ fontSize: 13.5, color: TEXT_MUTED, lineHeight: 1.45, margin: '8px 0 10px' }}>Te aviso en el momento justo: cuando tu coach te responde o te cambia algo.</p>
           <button type="button" onClick={activar} disabled={ocupado} style={{ width: '100%', height: 46, border: 'none', borderRadius: 999, background: TEXT, color: '#fff', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer', opacity: ocupado ? 0.6 : 1 }}>
-            {ocupado ? 'Activando…' : 'Activar notificaciones'}
+            {ocupado ? 'Activando…' : sinPregunta ? 'Intentar de nuevo' : 'Activar notificaciones'}
           </button>
+          {sinPregunta && <SinPregunta />}
         </>)}
         {estado === 'denied' && <p style={{ fontSize: 13.5, color: TEXT_MUTED, lineHeight: 1.45, margin: '8px 0 0' }}>Están bloqueadas en los ajustes del teléfono.</p>}
         {estado === 'unsupported' && (
