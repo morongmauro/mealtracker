@@ -44,6 +44,20 @@ ok('cliente de hace meses: el servidor no manda primeros pasos', !!r.semanas && 
 montar(hace(5), [hace(100), hace(3)]);
 r = await llamar(handler, { accion: 'dash', name: 'Ana Pérez' });
 ok('quien volvió con fecha nueva pero entrenó hace meses: tampoco', !r.primeros);
+// Entra antes de su día de inicio: ve todo, pero no se le pide nada.
+montar(hace(-1));
+r = await llamar(handler, { accion: 'dash', name: 'Ana Pérez' });
+ok('empieza mañana (fecha de su ficha): hoy no sale ninguna ventana y el Dash llega completo', !!r.semanas && !r.primeros, JSON.stringify(r.primeros));
+montar(hace(0));
+r = await llamar(handler, { accion: 'dash', name: 'Ana Pérez' });
+ok('el día que empieza: sí', !!r.primeros);
+const fase = (n) => ({ id: 'f1', cliente_id: 'c1', nombre: 'Ciclo 1', semanas: 6, fecha_inicio: hace(n), dias_semana: ['L', 'X', 'V'], orden: 1, estado: 'activa', visible_cliente: true });
+montar(hace(3)).db.fases.push(fase(-1));
+r = await llamar(handler, { accion: 'dash', name: 'Ana Pérez' });
+ok('su ficha ya empezó pero su primer ciclo es mañana: hoy tampoco', !!r.semanas && !r.primeros, JSON.stringify(r.primeros));
+montar(hace(3)).db.fases.push(fase(0));
+r = await llamar(handler, { accion: 'dash', name: 'Ana Pérez' });
+ok('el día que empieza su primer ciclo: sí', !!r.primeros);
 const sb = montar(hace(8), [hace(5), hace(3)]);
 r = await llamar(handler, { accion: 'dash', name: 'Ana Pérez' });
 ok('cliente nuevo: sus entrenos y el ejercicio para el video', r.primeros && r.primeros.entrenos === 2 && r.primeros.ejercicio?.nombre === 'Hip thrust', JSON.stringify(r.primeros));
