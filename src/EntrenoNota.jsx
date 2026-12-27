@@ -10,10 +10,10 @@ import { ChatCircleText, PushPin } from '@phosphor-icons/react';
 import { lote25 } from './vistaApp.js';
 import { api, miniatura } from './entrenoDatos.js';
 import { v2Activa, nombresEj } from './v2.js';
-import { Hoja, Boton, TEXT, TEXT_MUTED, TEXT_LIGHT, BORDER, SURFACE_2 } from './entrenoUI.jsx';
+import { Hoja, Boton, TEXT, TEXT_MUTED, TEXT_LIGHT, SURFACE_2 } from './entrenoUI.jsx';
 
 const SUGERENCIAS = {
-  ejercicio: ['Me molesta al hacerlo', 'No tengo esta máquina', 'Me quedó muy fácil', 'No entiendo la técnica'],
+  ejercicio: ['Me molesta al hacerlo', 'Me quedó muy fácil', 'Me quedó muy pesado', 'No entiendo la técnica', 'No tengo esta máquina'],
   rutina: ['Me quedó larga', 'Me quedó corta', 'Esta semana viajo', 'Me siento muy cansado'],
 };
 
@@ -92,19 +92,21 @@ export default function HojaNota({ abierta, nombre, contexto, alCerrar, alLeer, 
   const mias = [...((coach && coach.notas) || []), ...enviadas];
   const hayHilo = lote25() && (delCoach || mias.length > 0);
 
-  const enviar = async () => {
-    if (!texto.trim()) return;
+  // Un toque en una respuesta rápida la envía; escribir es opcional.
+  const enviar = async (rapida) => {
+    const loQue = (typeof rapida === 'string' ? rapida : texto).trim();
+    if (!loQue || estado === 'enviando') return;
     setEstado('enviando');
     const r = await api.nota(nombre, {
-      texto: texto.trim(), rutina_id: contexto.rutina_id,
+      texto: loQue, rutina_id: contexto.rutina_id,
       rutina_ejercicio_id: contexto.rutina_ejercicio_id || null, sesion_id: contexto.sesion_id || null,
     });
     if (r && r.ok) {
       // Se queda abierta: tu mensaje aparece en la conversación y el campo
       // queda listo por si quieres añadir algo.
-      const n = { id: (r.nota && r.nota.id) || `local-${Date.now()}`, texto: texto.trim(), creado_en: (r.nota && r.nota.creado_en) || new Date().toISOString(), recien: true };
+      const n = { id: (r.nota && r.nota.id) || `local-${Date.now()}`, texto: loQue, creado_en: (r.nota && r.nota.creado_en) || new Date().toISOString(), recien: true };
       setEnviadas(v => [...v, n]);
-      setTexto('');
+      if (typeof rapida !== 'string') setTexto('');
       setEstado('ok');
       setTimeout(() => setEstado(e => (e === 'ok' ? null : e)), 1600);
       if (alEnviar && contexto.ejercicio_id) alEnviar(contexto.ejercicio_id, n);
@@ -120,16 +122,22 @@ export default function HojaNota({ abierta, nombre, contexto, alCerrar, alLeer, 
       marca={v2Activa() ? { etiqueta: delCoach ? 'Comentario del coach' : hayHilo ? 'Conversación con tu coach' : 'Nota al coach', nombre: contexto.ejercicio ? nombresEj(contexto.ejercicio).grande : contexto.titulo, foto: contexto.ejercicio ? miniatura(contexto.ejercicio) : null, Icono: ChatCircleText } : null}>
       {hayHilo && <Conversacion coach={coach || { puntuales: [] }} siempre={siempre} mias={mias} />}
       {hayHilo && !delCoach && <div data-espera-coach style={{ fontSize: 12.5, color: TEXT_LIGHT, margin: '-6px 0 12px', textAlign: 'center' }}>Tu coach te responde aquí mismo; te avisamos con un circulito.</div>}
-      {!hayHilo && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-        {SUGERENCIAS[tipo].map(s => (
-          <button key={s} onClick={() => setTexto(t => (t ? `${t} ${s}` : s))} style={{
-            border: `1px solid ${BORDER}`, background: 'transparent', borderRadius: 999,
-            padding: '6px 11px', fontSize: 12.5, color: TEXT_MUTED, cursor: 'pointer', fontFamily: 'inherit',
-          }}>{s}</button>
-        ))}
-      </div>}
-      <textarea value={texto} onChange={e => setTexto(e.target.value)} rows={hayHilo ? 2 : 4}
-        placeholder={hayHilo ? 'Responder a tu coach…' : tipo === 'ejercicio' ? '¿Qué le quieres contar de este ejercicio?' : '¿Qué le quieres contar de esta rutina?'}
+      <div data-respuestas-rapidas style={{ marginBottom: 12 }}>
+        <div style={{ fontSize: 14, color: TEXT_MUTED, margin: '0 2px 8px' }}>Un toque y le llega a tu coach</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {SUGERENCIAS[tipo].map(s => {
+            const ya = enviadas.some(x => x.texto === s);
+            return (
+              <button key={s} data-respuesta-rapida={s} disabled={ya || estado === 'enviando'} onClick={() => enviar(s)} style={{
+                border: 'none', background: ya ? '#E1F0E4' : 'rgba(118,118,128,0.12)', borderRadius: 999, minHeight: 44,
+                padding: '0 16px', fontSize: 15, fontWeight: 650, color: ya ? '#24663A' : TEXT, cursor: ya ? 'default' : 'pointer', fontFamily: 'inherit',
+              }}>{ya ? `Enviado: ${s}` : s}</button>
+            );
+          })}
+        </div>
+      </div>
+      <textarea value={texto} onChange={e => setTexto(e.target.value)} rows={2}
+        placeholder={hayHilo ? 'O respóndele aquí' : 'O escríbele aquí'}
         style={{
           width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 20,
           border: 'none', background: 'rgba(118,118,128,0.12)', fontSize: 16, color: TEXT,

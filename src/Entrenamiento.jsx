@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { vibrar as vibrarL25 } from './vibrar.js';
 import { createPortal } from 'react-dom';
 import EntrenoMes, { HoySemana, precargarMeses, AvisoFlotante, ACTUALIZANDO } from './EntrenoMes.jsx';
@@ -34,7 +34,7 @@ import Reconocimiento, { COLOR_MODULO } from './Reconocimiento.jsx';
 import { diasConComida } from './resumenMes.js';
 import { motivoTexto } from './Ausencias.jsx';
 import { prepararSonido, sonarInicioDescanso, programarFinDescanso, programarAviso, sonarFinDescanso } from './sonidoDescanso.js';
-import { EjercicioV2, CircuitoV2, PAUSA_HECHO_MS, PLIEGUE_MS, SeparadorMomento, fasesDeTramos, claseMomento, CuentaEjercicio, porLado, TipIconos, AvisoComentarios, textoSerieAnterior } from './EntrenoEjercicioV2.jsx';
+import { EjercicioV2, CircuitoV2, PAUSA_HECHO_MS, PLIEGUE_MS, SeparadorMomento, fasesDeTramos, claseMomento, CuentaEjercicio, porLado, TipIconos, AvisoComentarios, textoSerieAnterior, siempreCoach, SIN_CARGA } from './EntrenoEjercicioV2.jsx';
 import { rutinaLigera, enPrueba, COLORES_MODULO, aclarar, fondoBlanco } from './vistaApp.js';
 import { Trophy as TrophyV2 } from '@phosphor-icons/react';
 import { Dumbbell, Calendar, ChevronLeft, Check, Play, Loader2, Info, Timer, CloudOff } from 'lucide-react';
@@ -894,6 +894,26 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   const [descanso, setDescanso] = useState(() => (relojGuardado.current && relojGuardado.current.descanso) || null);
   // Vista compacta: el ejercicio que la persona abrió a mano (ver abajo).
   const [abiertoCompacta, setAbiertoCompacta] = useState(null);
+  // «¿Está ocupada?»: el ejercicio que dejó esperando mientras hace otro de la
+  // MISMA rutina. Queda marcado hasta que vuelve a él.
+  const [enEspera, setEnEspera] = useState(null);
+  const [ocupada, setOcupada] = useState(null);
+  // Al abrir otro, el que se cierra arriba no debe correr la pantalla: lo que
+  // tocó se queda donde estaba su dedo.
+  const anclaRef = useRef(null);
+  useLayoutEffect(() => {
+    const a = anclaRef.current; anclaRef.current = null;
+    if (!a) return;
+    const el = document.querySelector(`[data-re-id="${a.clave}"]`);
+    if (!el) return;
+    const barra = document.querySelector('[data-avance-rutina]');
+    const tope = (barra ? barra.getBoundingClientRect().bottom : 60) + 14;
+    const d = el.getBoundingClientRect().top - Math.max(tope, Math.min(a.top, window.innerHeight * 0.45));
+    if (Math.abs(d) < 2) return;
+    let sc = el.parentElement;
+    while (sc && sc !== document.body && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight + 1)) sc = sc.parentElement;
+    if (sc && sc !== document.body) sc.scrollTop += d; else window.scrollBy(0, d);
+  }, [abiertoCompacta]);
   // Al terminar un ejercicio, la pantalla baja sola al siguiente sin
   // terminar (vista compacta y la normal más liviana). Solo cuando se acaba
   // de terminar UNO, no al abrir la rutina ni al recuperar lo guardado.
@@ -1144,7 +1164,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
       // Y una nota corta avisa que empezó el descanso.
       prepararSonido();
       if (!silencio) sonarInicioDescanso();
-      setDescanso({ segundos: seg, fin: Date.now() + seg * 1000, sigue: loQueSigue(datosRef.current, marcadasRef.current, re, serie, unidad) });
+      setDescanso({ segundos: seg, fin: Date.now() + seg * 1000, sigue: loQueSigue(datosRef.current, marcadasRef.current, re, serie, unidad), coach: indicacionDe(datosRef.current, marcadasRef.current, re, serie) });
     }
     // La hora del toque viaja con la serie: si espera en la cola sin señal,
     // el coach igual ve cuánto tardó de verdad entre una serie y otra.
@@ -1503,7 +1523,30 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   const abrirCompacta = (clave) => setAbiertoCompacta({ clave, yaHecho: itemsRutina.some(x => x.clave === clave && x.completo) });
   const abiertaClave = elegidoVivo || (itemsRutina.find(x => !x.completo) || {}).clave || null;
 
-  siguienteRef.current = { items: itemsRutina, activo: compactaRutina || ligera, abierta: compactaRutina ? abiertaClave : null };
+  // UNO A LA VEZ (la vista de todos): abierto solo lo que toca, en las tres
+  // partes de la rutina. Toca lo que dejó esperando si ya terminó lo que hizo
+  // mientras tanto; si no, el AHORA de siempre.
+  const uno = ligera && prueba;
+  const vivo = (clave) => itemsRutina.some(x => x.clave === clave && !x.completo);
+  const claveAhora = ahoraId || (ahoraCircuito && (tramos.find(tr => tr.vueltas.length > 1 && tr.vueltas[0].some(re => ahoraCircuito.startsWith(`${re.id}:`))) || {}).clave) || null;
+  const esperaVivo = enEspera && vivo(enEspera) ? enEspera : null;
+  const abiertaUno = uno ? (elegidoVivo || esperaVivo || claveAhora) : null;
+  const abrirUno = (clave) => {
+    const el = document.querySelector(`[data-re-id="${clave}"]`);
+    if (el) anclaRef.current = { clave, top: el.getBoundingClientRect().top };
+    if (clave === enEspera) setEnEspera(null);
+    clearTimeout(bajarRef.current);
+    abrirCompacta(clave);
+  };
+  // Qué hacer mientras tanto: el siguiente de fuerza sin empezar o, si no hay,
+  // cualquiera suelto que falte. Nunca un ejercicio de fuera de la rutina.
+  const mientras = (re) => {
+    const sueltos = tramos.flatMap(tr => (tr.vueltas.length > 1 ? [] : tr.vueltas[0])).filter(x => x.id !== re.id && vivo(x.id) && !SIN_CARGA.has(x.ejercicio?.tipo));
+    const i = datos.ejercicios.findIndex(x => x.id === re.id);
+    return sueltos.find(x => datos.ejercicios.findIndex(y => y.id === x.id) > i) || sueltos[0] || null;
+  };
+
+  siguienteRef.current = { items: itemsRutina, activo: compactaRutina || ligera, abierta: compactaRutina ? abiertaClave : abiertaUno };
 
   const marcarCardio = (id) => setCardio(c => c.map(x => (x.id === id ? { ...x, hecho: true } : x)));
   const tarjetasCardio = cardio.length ? cardio.map(ev => (
@@ -1754,7 +1797,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
           {v2 && tramo.vueltas.length > 1 ? (
             <CircuitoV2 tramo={tramo} marcadas={marcadas} onMarcar={marcar} onDesmarcar={desmarcar}
               unidadDe={unidadDe} onUnidad={cambiarUnidad}
-              compacta={compactaRutina} cerrado={compactaRutina && abiertaClave !== tramo.clave} alAbrir={() => abrirCompacta(tramo.clave)} ligera={ligera} ahora={ahoraCircuito}
+              compacta={compactaRutina} uno={uno} cerrado={uno ? abiertaUno !== tramo.clave : compactaRutina && abiertaClave !== tramo.clave} alAbrir={() => (uno ? abrirUno : abrirCompacta)(tramo.clave)} ligera={ligera} ahora={ahoraCircuito}
               onNota={(re) => setNota({ titulo: re.ejercicio.nombre, ejercicio: re.ejercicio, rutina_id: rutinaId, rutina_ejercicio_id: re.id, sesion_id: sesion?.id, coach: re.coach || null, notas_rutina: re.notas || null, ejercicio_id: re.ejercicio && re.ejercicio.id })} />
           ) : (<>
           {tramo.bloque && <CabeceraBloque b={tramo.bloque} v2={v2} />}
@@ -1779,7 +1822,10 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
                   unidad={unidadDe(re)} onUnidad={() => cambiarUnidad(re)}
                   onNota={() => setNota({ titulo: re.ejercicio.nombre, ejercicio: re.ejercicio, rutina_id: rutinaId, rutina_ejercicio_id: re.id, sesion_id: sesion?.id, coach: re.coach || null, notas_rutina: re.notas || null, ejercicio_id: re.ejercicio && re.ejercicio.id })}
                   ahora={re.id === ahoraId}
-                  {...(compactaRutina ? { compacta: true, cerrado: abiertaClave !== re.id, alAbrir: () => abrirCompacta(re.id) } : ligera ? { ligera: true } : {})}
+                  {...(compactaRutina ? { compacta: true, cerrado: abiertaClave !== re.id, alAbrir: () => abrirCompacta(re.id) }
+                    : uno ? { ligera: true, uno: true, cerrado: abiertaUno !== re.id, alAbrir: () => abrirUno(re.id), espera: esperaVivo === re.id,
+                      alOcupada: !SIN_CARGA.has(re.ejercicio?.tipo) && mientras(re) ? () => setOcupada(re) : null }
+                    : ligera ? { ligera: true } : {})}
                   marcadas={marcadas} onMarcar={marcar} onDesmarcar={desmarcar} />
               ))}
             </React.Fragment>
@@ -1789,6 +1835,28 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
       ))}
 
       </CuentaEjercicio.Provider>
+      {uno && (() => {
+        const otro = ocupada ? mientras(ocupada) : null;
+        const foto = otro ? miniatura(otro.ejercicio) : null;
+        const cerrar = () => setOcupada(null);
+        return (
+          <Hoja abierta={!!(ocupada && otro)} alCerrar={cerrar} titulo="¿Está ocupada?" alto="80vh"
+            marca={ocupada ? { etiqueta: nombresEj(ocupada.ejercicio).grande, nombre: '¿Está ocupada?', foto: null } : undefined}>
+            {otro && <div data-hoja-ocupada>
+              <div style={{ fontSize: 16, lineHeight: 1.45, color: TEXT, marginBottom: 14 }}>Haz primero otro de tu rutina de hoy y vuelve a este. No pierdes nada.</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 10, borderRadius: 20, background: 'rgba(118,118,128,0.10)', marginBottom: 14 }}>
+                <span style={{ width: 72, height: 54, borderRadius: 14, overflow: 'hidden', background: '#E9E6DE', flex: 'none' }}>{foto && <img src={foto} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}</span>
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 14, color: TEXT_MUTED }}>Mientras tanto</span>
+                  <span style={{ display: 'block', fontSize: 17, fontWeight: 750, color: TEXT, lineHeight: 1.2 }}>{nombresEj(otro.ejercicio).grande}</span>
+                </span>
+              </div>
+              <Boton ancho data-hacer-primero onClick={() => { cerrar(); abrirUno(otro.id); setEnEspera(ocupada.id); }}>Hacer este primero</Boton>
+              <Boton ancho variante="suave" onClick={cerrar} style={{ marginTop: 8, border: 'none', background: 'rgba(118,118,128,0.12)' }}>Espero la máquina</Boton>
+            </div>}
+          </Hoja>
+        );
+      })()}
 
       {/* Sin enfriamiento en la rutina: el cardio va al final, antes de terminar. */}
       {!fases.includes('enfriamiento') && tarjetasCardio}
@@ -1798,7 +1866,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
       )}
       {descanso && !cuenta && (
         <BarraDescanso v2={v2}
-          segundos={descanso.segundos} sigue={descanso.sigue}
+          segundos={descanso.segundos} sigue={descanso.sigue} coach={descanso.coach}
           restante={restante}
           onSaltar={() => setDescanso(null)}
           onMas={() => setDescanso(d => d && { ...d, segundos: d.segundos + 15, fin: d.fin + 15000 })}
@@ -2702,7 +2770,18 @@ export function loQueSigue(datos, marcadas, re, serie, unidad = 'kg') {
   return falta ? `Sigue: ${nombre(falta)}` : null;
 }
 
-function BarraDescanso({ segundos, restante, onSaltar, onMas, sigue = null, v2 = false }) {
+// Lo que el coach dejó para la serie que viene: sale en el descanso, cuando
+// se mira el reloj (no mientras se levanta). Lo nuevo manda sobre lo fijo.
+export function indicacionDe(datos, marcadas, re, serie) {
+  const ejs = (datos && datos.ejercicios) || [], i = ejs.findIndex(x => x.id === re.id);
+  const quedan = !re.bloque_id && serie < (Number(re.series) || 1);
+  const x = quedan ? re : ejs.slice(i + 1).find(y => !marcadas[`${y.id}:1`]);
+  if (!x || !lote25()) return null;
+  const nueva = ((x.coach && x.coach.puntuales) || []).filter(p => !p.leido_en).pop();
+  return (nueva && nueva.texto) || siempreCoach(x) || null;
+}
+
+function BarraDescanso({ segundos, restante, onSaltar, onMas, sigue = null, coach = null, v2 = false }) {
   const listo = restante <= 0;
   const mm = Math.floor(Math.max(0, restante) / 60);
   const ss = String(Math.max(0, restante) % 60).padStart(2, '0');
@@ -2713,8 +2792,8 @@ function BarraDescanso({ segundos, restante, onSaltar, onMas, sigue = null, v2 =
     return (
       <EncimaDeTodo>
       <style>{RELOJ_CON_HOJA}</style>
-      <div data-descanso={listo ? 'listo' : 'contando'} style={{ ...CAJA_RELOJ }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
+      <div data-descanso={listo ? 'listo' : 'contando'} style={{ ...CAJA_RELOJ, flexWrap: 'wrap' }}>
+        <div style={{ flex: '1 1 0', minWidth: 0 }}>
           <div data-letra-fija style={{ fontSize: listo ? 24 : 38, fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1, letterSpacing: '-0.03em', color: listo ? '#F2C94C' : '#fff' }}>
             {listo ? 'A la siguiente' : `${mm}:${ss}`}
           </div>
@@ -2722,6 +2801,7 @@ function BarraDescanso({ segundos, restante, onSaltar, onMas, sigue = null, v2 =
         </div>
         {!listo && <button onClick={onMas} aria-label="15 segundos más" style={btnDescansoV2}>+15 s</button>}
         <button onClick={onSaltar} style={{ ...btnDescansoV2, background: '#F2C94C', color: '#1F1F1F' }}>{listo ? 'Cerrar' : 'Saltar'}</button>
+        {coach && <div data-descanso-coach style={{ flex: '1 0 100%', borderTop: '1px solid rgba(255,255,255,0.16)', marginTop: 4, paddingTop: 10, fontSize: 15, lineHeight: 1.35, color: '#fff', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}><b style={{ fontWeight: 750, color: '#F2C94C' }}>Tu coach:</b> {coach}</div>}
         <div aria-hidden="true" style={{ position: 'absolute', left: 0, bottom: 0, height: 4, width: `${pct}%`, background: '#F2C94C', transition: 'width 1s linear' }} />
       </div>
       </EncimaDeTodo>

@@ -110,7 +110,10 @@ await Promise.all([
   const una = p.getByRole('button', { name: 'Marcar serie 1' });
   const n0 = await una.count();
   await una.first().click({ timeout: 5000 }); await p.waitForTimeout(900);
-  ok(await una.count() === n0 - 1, 'se marca una serie y queda hecha', [n0, await una.count()]);
+  // Uno a la vez: al marcar el primero del calentamiento, se pliega con su
+  // check y se abre el siguiente.
+  ok(n0 === 1 && await p.locator('[data-estacion-hecha]').count() === 1 && await p.locator('[data-uno="1"] [data-activa="1"]').count() === 1,
+    'se marca una serie, queda hecha y se abre la siguiente', [n0, await p.locator('[data-estacion-hecha]').count()]);
   await p.getByText('Barbell Hip Thrust').first().scrollIntoViewIfNeeded(); await p.waitForTimeout(500);
   await m.foto('5-rutina-pesos');
   ok(!m.fugas.length && !m.errores.length, 'rutina: nada llegó al servidor y sin errores', [m.fugas, m.errores]);

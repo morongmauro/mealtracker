@@ -100,6 +100,10 @@ function usePliegue(completo) {
 
 const CSS_RUTINA = `
 .rv2-campo:focus { background: #FFFFFF !important; box-shadow: inset 0 0 0 2px ${'#1D1D1F'} !important; }
+.rv2-activa .rv2-campo:not(:focus) { background: #FFFFFF !important; }
+@keyframes rv2Entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.rv2-entra { animation: rv2Entra .24s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .rv2-entra { animation: none; } }
 .rv2-campo::placeholder { color: #66666B; opacity: 1; -webkit-text-fill-color: #66666B; font-weight: 600; }
 `;
 
@@ -441,6 +445,57 @@ function FilaCerrada({ e, texto, alAbrir, attr = {} }) {
     </button>
   );
 }
+
+// ── UNO A LA VEZ ──────────────────────────────────────────────────────────
+// La misma mecánica en calentamiento, fuerza y enfriamiento: abierto solo lo
+// que toca; lo que falta, en una fila con su foto; lo hecho, en una línea.
+// Tocar una fila la abre. Nada cambia de sitio ni de orden.
+export const FONDO_ACTIVA = '#FBF1D2';
+function FilaSiguiente({ e, texto, alAbrir, espera = null, attr = {} }) {
+  const thumb = miniatura(e);
+  return (
+    <button onClick={alAbrir} {...attr} data-espera={espera ? '1' : undefined} style={{
+      ...TARJETA, width: '100%', border: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
+      display: 'flex', alignItems: 'center', gap: 12, padding: '9px 14px 9px 10px', marginBottom: 9, minHeight: 64,
+      ...(espera ? { boxShadow: `inset 0 0 0 2px ${AMARILLO}` } : {}),
+    }}>
+      <span style={{ width: 62, height: 46, borderRadius: 14, overflow: 'hidden', background: CREMA, flex: 'none', display: 'grid', placeItems: 'center', color: GRIS }}>
+        {thumb ? <img src={thumb} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : <Barbell size={18} />}
+      </span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 16, fontWeight: 750, color: TEXT, lineHeight: 1.2, letterSpacing: '-0.01em' }}>{nombresEj(e).grande}</span>
+        <span style={{ display: 'block', fontSize: 14, color: GRIS, marginTop: 2 }}>{espera || texto}</span>
+      </span>
+      {espera ? <span style={{ fontSize: 15, fontWeight: 750, color: '#2F6CC4', flex: 'none' }}>Volver</span> : <CaretDown size={16} color="#6E6E73" />}
+    </button>
+  );
+}
+function FilaHecha({ texto, detalle = null, alAbrir, attr = {} }) {
+  return (
+    <button onClick={alAbrir} {...attr} className="rv2-entra" style={{
+      ...TARJETA, background: 'rgba(255,255,255,0.55)', boxShadow: 'none', width: '100%', border: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
+      display: 'flex', alignItems: 'center', gap: 12, padding: '9px 14px', marginBottom: 9, minHeight: 46,
+    }}>
+      <span style={{ width: 26, height: 26, borderRadius: 99, background: VERDE_HECHO, color: '#FFFFFF', display: 'grid', placeItems: 'center', flex: 'none' }}><Check size={14} weight="bold" /></span>
+      <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{texto}</span>
+      {detalle && <span style={{ fontSize: 14, color: GRIS, flex: 'none' }}>{detalle}</span>}
+    </button>
+  );
+}
+
+// «Hoy busca…»: qué intentar frente a la última vez. Si la última vez ya
+// llegó arriba del rango en todas las series, lo que toca es subir el peso
+// (la misma regla de la cápsula «Cuándo subir el peso»); si no, una rep más.
+export function metaDeHoy(re) {
+  if (!re || SIN_CARGA.has(re.ejercicio?.tipo) || segundosDeTiempo(re.reps)) return null;
+  const series = (re.ultima_vez?.series || []).filter(x => x.reps != null);
+  if (!series.length) return null;
+  const nums = String(re.reps || '').match(/\d+/g);
+  const tope = nums ? Number(nums[Math.min(1, nums.length - 1)]) : null;
+  const llego = !!tope && series.length >= Math.max(1, Number(re.series) || 1) && series.every(x => Number(x.reps) >= tope);
+  if (llego && !sinPeso(re.ejercicio) && series.some(x => Number(x.peso) > 0)) return { tipo: 'peso', texto: `subir un poco el peso: ya llegas a ${tope} reps` };
+  return { tipo: 'reps', texto: 'una rep más que la última vez' };
+}
 const cajaHoja = { marginTop: 14, padding: '14px 15px', borderRadius: 20, background: '#F7F5F0' };
 
 // TU RÉCORD: el peso más alto que ha levantado en este ejercicio (y con ese
@@ -674,7 +729,7 @@ function CabeceraMeta() {
   );
 }
 
-function CabeceraCajitas({ lado, unidad, onUnidad, soloReps = false, ultima = null }) {
+function CabeceraCajitas({ lado, unidad, onUnidad, soloReps = false, ultima = null, grande = false }) {
   return (
     <div style={{
       display: 'flex', alignItems: 'center', gap: 8, marginTop: 9, marginBottom: 1,
@@ -697,12 +752,12 @@ function CabeceraCajitas({ lado, unidad, onUnidad, soloReps = false, ultima = nu
           Última<br />{fechaCorta(ultima.fecha)}
         </div>
       )}
-      <div style={{ width: 30, flex: 'none' }} />
+      <div style={{ width: grande ? 48 : 30, flex: 'none' }} />
     </div>
   );
 }
 
-export function EjercicioV2({ re, marcadas, onMarcar, onDesmarcar, unidad = 'kg', onUnidad, onNota, ahora = false, compacta = false, cerrado = false, alAbrir, ligera = false }) {
+export function EjercicioV2({ re, marcadas, onMarcar, onDesmarcar, unidad = 'kg', onUnidad, onNota, ahora = false, compacta = false, cerrado = false, alAbrir, ligera = false, uno = false, espera = false, alOcupada = null }) {
   const prueba = enPrueba();
   const e = re.ejercicio;
   const n = nombresEj(e);
@@ -757,8 +812,17 @@ export function EjercicioV2({ re, marcadas, onMarcar, onDesmarcar, unidad = 'kg'
     return <FilaCerrada e={e} texto={recetado} alAbrir={alAbrir} attr={{ 'data-cerrado': '1', 'data-ejercicio-cerrado': e?.alias || e?.nombre, 'data-re-id': re.id }} />;
   }
 
+  const hechasN = series.filter(s => marcadas[`${re.id}:${s}`]).length;
+  if (uno && cerrado && !completo) {
+    const van = hechasN ? `van ${hechasN} de ${series.length}` : null;
+    return <FilaSiguiente e={e} texto={van ? `${recetado}, ${van}` : recetado} espera={espera ? `Te espera, van ${hechasN} de ${series.length}` : null} alAbrir={alAbrir}
+      attr={{ 'data-cerrado': '1', 'data-ejercicio-cerrado': e?.alias || e?.nombre, 'data-re-id': re.id }} />;
+  }
+  const activaN = uno ? series.find(s => !marcadas[`${re.id}:${s}`]) || null : null;
+  const hoyBusca = uno && !completo ? metaDeHoy(re) : null;
+
   return (
-    <div ref={abiertaRef} data-ejercicio={e?.alias || e?.nombre} data-re-id={re.id} data-ahora={ahora ? '1' : undefined} data-compacta={compacta ? '1' : undefined} data-ligera={ligera && !compacta ? '1' : undefined} style={{ ...TARJETA, padding: compacta ? '10px 12px 8px' : '11px 13px 9px', scrollMarginTop: 96 }}>
+    <div ref={abiertaRef} data-uno={uno ? '1' : undefined} data-ejercicio={e?.alias || e?.nombre} data-re-id={re.id} data-ahora={ahora ? '1' : undefined} data-compacta={compacta ? '1' : undefined} data-ligera={ligera && !compacta ? '1' : undefined} style={{ ...TARJETA, padding: compacta ? '10px 12px 8px' : '11px 13px 9px', scrollMarginTop: 96 }}>
       <style>{CSS_RUTINA}</style>
       {compacta ? (
         // Compacta: foto chica, el nombre en inglés, lo recetado en una línea
@@ -784,7 +848,7 @@ export function EjercicioV2({ re, marcadas, onMarcar, onDesmarcar, unidad = 'kg'
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
         {/* El video al centro del bloque de texto (de «Ahora» a lo recetado). */}
         <div style={{ alignSelf: 'center', flex: 'none', display: 'flex' }}>
-          <Miniatura e={e} alTocar={() => setFicha(true)} enVivo={prueba && ahora && !ficha} />
+          <Miniatura e={e} alTocar={() => setFicha(true)} {...(uno ? { ancho: 92, alto: 70 } : {})} enVivo={prueba && (uno || ahora) && !completo && !ficha} />
         </div>
         {/* Terminado y abierto: la flechita para volver a plegarlo. */}
         {completo && (
@@ -794,7 +858,7 @@ export function EjercicioV2({ re, marcadas, onMarcar, onDesmarcar, unidad = 'kg'
           }}><CaretUp size={16} weight="bold" /></button>
         )}
         <div style={{ flex: 1, minWidth: 0 }}>
-          {ahora && <span data-ahora-etiqueta style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 800, letterSpacing: '0.01em', color: '#8A6A12', marginBottom: 4 }}><span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 99, background: AMARILLO, flex: 'none' }} />Ahora</span>}
+          {ahora && !uno && <span data-ahora-etiqueta style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 800, letterSpacing: '0.01em', color: '#8A6A12', marginBottom: 4 }}><span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 99, background: AMARILLO, flex: 'none' }} />Ahora</span>}
           {/* Vista en prueba: Ficha · Historial · Nota arriba a la derecha, a la
               altura del nombre; el texto les da la vuelta (si el nombre no
               cabe, sigue en la línea de abajo) y nada queda detrás. */}
@@ -843,7 +907,8 @@ export function EjercicioV2({ re, marcadas, onMarcar, onDesmarcar, unidad = 'kg'
         </div>
       )}
 
-      {sinCarga ? <CabeceraMeta /> : <CabeceraCajitas lado={lado} unidad={unidad} onUnidad={onUnidad} soloReps={soloReps} ultima={re.ultima_vez} />}
+      {hoyBusca && <div data-hoy-busca={hoyBusca.tipo} style={{ fontSize: 14.5, color: TEXT, lineHeight: 1.35, marginTop: 10 }}><b style={{ fontWeight: 750 }}>Hoy busca</b> {hoyBusca.texto}</div>}
+      {sinCarga ? (uno ? <div style={{ height: 8 }} /> : <CabeceraMeta />) : <CabeceraCajitas grande={uno} lado={lado} unidad={unidad} onUnidad={onUnidad} soloReps={soloReps} ultima={re.ultima_vez} />}
       {!sinCarga && !soloReps && pesoAsumido(re, 1, unidad) != null && <AvisoPesoIgual id={re.id} />}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {series.map(s => (
@@ -852,10 +917,14 @@ export function EjercicioV2({ re, marcadas, onMarcar, onDesmarcar, unidad = 'kg'
             // El descanso arranca tras CADA serie (también la última, antes del
             // siguiente ejercicio, y aunque se marquen en otro orden): antes
             // solo salía entre series y parecía que a veces fallaba.
-            descansoSeg={re.descanso_seg}
+            descansoSeg={re.descanso_seg} grande={uno} activa={s === activaN} sinNumero={uno && sinCarga && series.length === 1}
             onMarcar={onMarcar} onDesmarcar={onDesmarcar} />
         ))}
       </div>
+      {/* La máquina ocupada no cambia el ejercicio: cambia el orden. */}
+      {uno && alOcupada && hechasN === 0 && (
+        <button data-ocupada onClick={alOcupada} style={{ display: 'block', margin: '4px auto -2px', minHeight: 44, padding: '0 16px', border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14.5, fontWeight: 700, color: '#2F6CC4' }}>¿Está ocupada?</button>
+      )}
 
       <EntrenoFicha item={re} abierto={ficha} alCerrar={() => setFicha(false)} />
       {video && <HojaVideo re={re} alCerrar={() => setVideo(false)} />}
@@ -869,7 +938,7 @@ export function EjercicioV2({ re, marcadas, onMarcar, onDesmarcar, unidad = 'kg'
 // Todas las vueltas juntas, y cada vez que aparece un ejercicio va con su
 // foto y su nombre: la gente se guía por la imagen, no solo por el nombre.
 // Tras cada estación, el descanso que toca (o «Sin descanso»).
-export function CircuitoV2({ tramo, marcadas, onMarcar, onDesmarcar, unidadDe, onUnidad, onNota, compacta = false, cerrado = false, alAbrir, ligera = false, ahora = null }) {
+export function CircuitoV2({ tramo, marcadas, onMarcar, onDesmarcar, unidadDe, onUnidad, onNota, compacta = false, cerrado = false, alAbrir, ligera = false, ahora = null, uno = false }) {
   const prueba = enPrueba();
   const b = tramo.bloque || {};
   const vueltas = tramo.vueltas;
@@ -908,6 +977,13 @@ export function CircuitoV2({ tramo, marcadas, onMarcar, onDesmarcar, unidadDe, o
         <CaretDown size={15} color="#8E8E93" />
       </button>
       </div>
+    );
+  }
+
+  if (uno) {
+    return (
+      <CircuitoUno {...{ tramo, b, tipo, vueltas, marcadas, onMarcar, onDesmarcar, unidadDe, onUnidad, onNota, cerrado: cerrado && !completo, alAbrir, ahora, completo, hechas, total, abiertaRef }}
+        alPlegar={() => setPlegado(true)} />
     );
   }
 
@@ -1015,7 +1091,89 @@ export function CircuitoV2({ tramo, marcadas, onMarcar, onDesmarcar, unidadDe, o
   );
 }
 
-function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarcar, sinCarga, soloReps = false }) {
+// El circuito con la misma mecánica: la vuelta que va, abierta, y en ella un
+// solo ejercicio abierto. Las otras vueltas, en una línea que se abre al tocar.
+function CircuitoUno({ tramo, b, tipo, vueltas, marcadas, onMarcar, onDesmarcar, unidadDe, onUnidad, onNota, cerrado, alAbrir, ahora, completo, hechas, total, abiertaRef, alPlegar }) {
+  const [ficha, setFicha] = useState(null);
+  const [verUltima, setVerUltima] = useState(null);
+  const [video, setVideo] = useState(null);
+  const [elegida, setElegida] = useState(null);   // la estación que abrió a mano
+  const [vueltaAbierta, setVueltaAbierta] = useState(null);
+  const lista = (vi) => vueltas[vi].every(re => marcadas[`${re.id}:${vi + 1}`]);
+  const claves = vueltas.flatMap((v, vi) => v.map(re => `${re.id}:${vi + 1}`));
+  const toca = claves.includes(ahora) ? ahora : claves.find(k => !marcadas[k]) || null;
+  // Lo abierto a mano manda hasta que se marca (o se desmarca): luego, lo que toca.
+  useEffect(() => { setElegida(null); setVueltaAbierta(null); }, [hechas]);
+  const actual = elegida || toca;
+  const viActual = vueltaAbierta != null ? vueltaAbierta : Math.max(0, vueltas.findIndex((v, vi) => v.some(re => `${re.id}:${vi + 1}` === toca)));
+  const n = (vueltas[0] || []).length;
+  if (cerrado) {
+    const e0 = vueltas[0][0].ejercicio;
+    return <FilaSiguiente e={e0} texto={`${n} ejercicios, ${vueltas.length} vueltas${hechas ? `, van ${hechas} de ${total}` : ''}`} alAbrir={alAbrir}
+      attr={{ 'data-cerrado': '1', 'data-circuito-cerrado': '1', 'data-re-id': tramo.clave, 'aria-label': `Abrir ${tipo.toLowerCase()}` }} />;
+  }
+  const entre = Number(b.descanso_entre_seg) > 0 ? `${b.descanso_entre_seg} s entre ejercicios` : 'Uno tras otro';
+  const alFinal = Number(b.descanso_seg) > 0 ? `${b.descanso_seg} s al terminar la vuelta` : null;
+  return (
+    <div ref={abiertaRef} data-circuito data-uno="1" data-re-id={tramo.clave} style={{ scrollMarginTop: 96, marginBottom: 10 }}>
+      <style>{CSS_RUTINA}</style>
+      <div data-vuelta-actual={viActual + 1} style={{ display: 'flex', alignItems: 'baseline', gap: 10, margin: '0 4px 9px' }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ fontSize: 16, fontWeight: 750, color: TEXT }}>{tipo}, vuelta {viActual + 1} de {vueltas.length}</span>
+          <span style={{ display: 'block', fontSize: 14, color: GRIS, marginTop: 1 }}>{entre}{alFinal ? `, ${alFinal}` : ''}</span>
+        </div>
+        {completo && <button data-plegar onClick={alPlegar} aria-label="Plegar circuito" style={{ flex: 'none', width: 44, height: 44, borderRadius: 99, border: 'none', cursor: 'pointer', background: CAMPO, color: GRAFITO, display: 'grid', placeItems: 'center' }}><CaretUp size={16} weight="bold" /></button>}
+      </div>
+      {vueltas.map((vuelta, vi) => {
+        if (vi !== viActual) {
+          const l = lista(vi), abrir = () => { setVueltaAbierta(vi); setElegida(null); };
+          return l
+            ? <FilaHecha key={vi} texto={`Vuelta ${vi + 1} hecha`} detalle={`${vuelta.length}/${vuelta.length}`} alAbrir={abrir} attr={{ 'data-vuelta': vi + 1, 'data-vuelta-hecha': '1' }} />
+            : <button key={vi} data-vuelta={vi + 1} onClick={abrir} style={{ width: '100%', minHeight: 44, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14.5, fontWeight: 600, color: GRIS, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>Vuelta {vi + 1} de {vueltas.length} <CaretDown size={14} /></button>;
+        }
+        return (
+          <div key={vi} data-vuelta={vi + 1} data-vuelta-abierta="1">
+            {vuelta.map((re, k) => {
+              const clave = `${re.id}:${vi + 1}`, e = re.ejercicio, hecha = !!marcadas[clave];
+              const sinCarga = SIN_CARGA.has(e?.tipo), soloReps = !sinCarga && sinPeso(e);
+              const unidad = unidadDe(re), desc = descansoEnCircuito(b, k, vuelta.length, vi, vueltas.length);
+              if (clave !== actual) {
+                return hecha
+                  ? <FilaHecha key={re.id} texto={nombresEj(e).grande} alAbrir={() => setElegida(clave)} attr={{ 'data-estacion-hecha': clave }} />
+                  : <FilaSiguiente key={re.id} e={e} texto={textoReps(re)} alAbrir={() => setElegida(clave)} attr={{ 'data-estacion-cerrada': clave }} />;
+              }
+              const hoyBusca = hecha ? null : metaDeHoy(re);
+              return (
+                <div key={re.id} data-ejercicio-circuito data-estacion={clave} className="rv2-entra" style={{ ...TARJETA, padding: '11px 13px 12px', marginBottom: 9 }}>
+                  <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                    <Miniatura e={e} ancho={92} alto={70} alTocar={() => setFicha(re)} enVivo={!hecha && !ficha} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div data-botones-arriba style={{ float: 'right', margin: '-2px -4px 4px 8px' }}><Botones soloIconos chicos items={botonesDe({
+                        sinCarga, onNota: onNota ? () => onNota(re) : null, re,
+                        abrirFicha: () => setFicha(re), abrirRecord: () => setVerUltima(re), abrirUltima: () => setVerUltima(re), abrirVideo: () => setVideo(re),
+                      })} /></div>
+                      <Nombres e={e} alTocar={() => setFicha(re)} />
+                      {!sinCarga && <div style={{ fontSize: 13, color: '#3A3A3C', fontWeight: 600, marginTop: 6 }}>{textoReps(re)}{re.rir != null ? ` · RIR ${re.rir}` : ''}</div>}
+                    </div>
+                  </div>
+                  {hoyBusca && <div data-hoy-busca={hoyBusca.tipo} style={{ fontSize: 14.5, color: TEXT, lineHeight: 1.35, marginTop: 10 }}><b style={{ fontWeight: 750 }}>Hoy busca</b> {hoyBusca.texto}</div>}
+                  {sinCarga ? <div style={{ height: 8 }} /> : <CabeceraCajitas grande lado={porLado(re)} unidad={unidad} onUnidad={() => onUnidad(re)} soloReps={soloReps} ultima={re.ultima_vez} />}
+                  <SerieFilaV2 key={clave} n={vi + 1} re={re} unidad={unidad} sinCarga={sinCarga} soloReps={soloReps} grande activa={!hecha} sinNumero={sinCarga}
+                    marcada={marcadas[clave]} descansoSeg={desc} onMarcar={onMarcar} onDesmarcar={onDesmarcar} />
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+      <EntrenoFicha item={ficha} abierto={!!ficha} alCerrar={() => setFicha(null)} />
+      {video && <HojaVideo re={video} alCerrar={() => setVideo(null)} />}
+      <HojaUltimaV2 re={verUltima} unidad={verUltima ? unidadDe(verUltima) : 'kg'} abierto={!!verUltima} alCerrar={() => setVerUltima(null)} />
+    </div>
+  );
+}
+
+function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarcar, sinCarga, soloReps = false, grande = false, activa = false, sinNumero = false }) {
   const cuenta = useContext(CuentaEjercicio);
   // Lo tecleado sin marcar vuelve si la página se recargó a mitad del entreno.
   const idSerie = `${re.id}:${n}`;
@@ -1143,6 +1301,12 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
   const alEnter = (ev) => { if (ev.key === 'Enter') ev.currentTarget.blur(); };
   const brillo = pop > 0 && hecha ? <span key={pop} className="mt-barrido" aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', pointerEvents: 'none' }} /> : null;
 
+  // Uno a la vez: la serie que toca va resaltada y su botón, lleno y de 48;
+  // las demás de 44. El dedo cansado no falla y se sabe cuál sigue.
+  const lado48 = activa && !hecha;
+  const filaUno = grande ? { padding: lado48 ? '6px 6px 6px 4px' : '2px 6px 2px 4px', margin: '0 -4px', borderRadius: 18, background: lado48 ? FONDO_ACTIVA : 'transparent', transition: 'background .2s ease' } : {};
+  const botonUno = grande ? { width: lado48 ? 48 : 44, height: lado48 ? 48 : 44, margin: lado48 ? 0 : '0 2px', ...(lado48 ? { background: GRAFITO, color: '#FFFFFF', boxShadow: 'none' } : {}) } : {};
+
   // Movilidad, estiramiento y cardio: la misma fila que fuerza (número de
   // serie, lo de la serie y el círculo a la derecha), sin nada que escribir:
   // la meta en negrita. Por tiempo («30 s»), además «▶ 30 s»: arranca la
@@ -1155,11 +1319,11 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
     return (
       <div data-serie={idSerie} data-serie-meta={segTiempo ? 'tiempo' : 'reps'} style={{
         display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0', minHeight: 44,
-        borderRadius: 12, position: 'relative', overflow: 'hidden',
-      }}>
+        borderRadius: 12, position: 'relative', overflow: 'hidden', ...filaUno,
+      }} data-activa={lado48 ? '1' : undefined}>
         {brillo}
-        <div style={{ width: 22, flex: 'none', textAlign: 'center', fontSize: 14, fontWeight: 700, color: hecha ? TEXT : '#68686D' }}>{n}</div>
-        <div data-meta style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{meta}</div>
+        <div style={{ display: sinNumero ? 'none' : undefined, width: 22, flex: 'none', textAlign: 'center', fontSize: 14, fontWeight: 700, color: hecha ? TEXT : '#68686D' }}>{n}</div>
+        <div data-meta style={{ flex: 1, minWidth: 0, paddingLeft: sinNumero ? 12 : 0, fontSize: grande ? 18 : 16, fontWeight: 700, color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{meta}</div>
         {segTiempo && cuenta && !hecha && (
           <button data-empezar-tiempo onClick={() => cuenta.empezar(re, n, segTiempo, descansoSeg, unidad)} disabled={enCurso}
             aria-label={enCurso ? `Serie ${n} en curso` : `Empezar ${textoTiempo(segTiempo)}, serie ${n}`} style={{
@@ -1173,8 +1337,8 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
         <button key={pop} className={pop && hecha ? 'mt-pop' : undefined} onClick={marcar} aria-label={hecha ? `Deshacer serie ${n}` : `Marcar serie ${n}`} style={{
           flex: 'none', width: 38, height: 38, borderRadius: 99, cursor: 'pointer', border: 'none',
           background: hecha ? VERDE_HECHO : '#FFFFFF', boxShadow: hecha ? 'none' : 'inset 0 0 0 1.8px #8E8E93',
-          color: hecha ? '#FFFFFF' : '#5F5F64', display: 'grid', placeItems: 'center',
-        }}><Check size={18} weight="bold" /></button>
+          color: hecha ? '#FFFFFF' : '#5F5F64', display: 'grid', placeItems: 'center', ...botonUno,
+        }}><Check size={grande ? 20 : 18} weight="bold" /></button>
       </div>
     );
   }
@@ -1193,8 +1357,8 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
   return (
     <div data-serie={idSerie} data-escrita={escrita ? '1' : undefined} style={{
       display: 'flex', alignItems: 'center', gap: 8, padding: '2px 0',
-      borderRadius: 12, position: 'relative', overflow: 'hidden',
-    }}>
+      borderRadius: 12, position: 'relative', overflow: 'hidden', ...filaUno,
+    }} data-activa={lado48 ? '1' : undefined} className={lado48 ? 'rv2-activa' : undefined}>
       {brillo}
       <div style={{ width: 22, flex: 'none', textAlign: 'center', fontSize: 14, fontWeight: 700, color: hecha ? TEXT : '#68686D' }}>{n}</div>
       <div style={CAJA}>
@@ -1234,8 +1398,8 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
         data-marca={esMarca ? '1' : undefined} title={escrita ? 'Falta marcar esta serie' : esMarca ? 'Tu mejor marca' : undefined} style={{
         flex: 'none', width: 38, height: 38, borderRadius: 99, cursor: 'pointer', border: 'none',
         background: esMarca ? AMARILLO : hecha ? VERDE_HECHO : '#FFFFFF', boxShadow: hecha ? 'none' : 'inset 0 0 0 1.8px #8E8E93',
-        color: esMarca ? GRAFITO : hecha ? '#FFFFFF' : '#5F5F64', display: 'grid', placeItems: 'center',
-      }}><Check size={18} weight="bold" /></button>
+        color: esMarca ? GRAFITO : hecha ? '#FFFFFF' : '#5F5F64', display: 'grid', placeItems: 'center', ...botonUno,
+      }}><Check size={grande ? 20 : 18} weight="bold" /></button>
     </div>
   );
 }
