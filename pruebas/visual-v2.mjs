@@ -238,6 +238,10 @@ async function abrir(nombre, { ancho = 390, pago = null, aviso = false, nube = n
   await ctx.addInitScript(() => sessionStorage.setItem('mt:booted', '1'));
   // Composición, aprendizaje y el mes vienen plegados en el Dash: aquí se abren.
   await ctx.addInitScript(() => { window.__mtDashAbierto = true; });
+  // «Tu semana» (Entreno › Hoy) es una fila de siete círculos; los renglones
+  // de cada día salen con «Ver los siete días». Aquí se abren solos: lo que
+  // se prueba abajo es cada renglón. (La fila se prueba en semana-fila.mjs.)
+  await ctx.addInitScript(() => setInterval(() => { const x = document.querySelector('[data-ver-siete][aria-expanded="false"]'); if (x) x.click(); }, 60));
   if (instalable) await ctx.addInitScript(() => { window.__pwaPrompt = { prompt() { window.__pwaPrompted = true; }, userChoice: new Promise(() => {}) }; });
   await ctx.clock.setFixedTime(new DateReal(FIJO));
   // Con la hora fija, los cronómetros de la página (setTimeout, setInterval) no

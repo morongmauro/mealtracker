@@ -149,7 +149,7 @@ export default function TarjetaSemana({ semanas, history, goals, hoy, alIr }) {
     <section data-tarjeta-semana="filas" style={caja}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
         <h3 style={{ margin: 0, fontSize: 20, fontWeight: 750, color: TXT, letterSpacing: '-0.02em', lineHeight: 1.2 }}>{S.titularActual}</h3>
-        <div data-semana-cifra style={{ fontSize: 15, color: MUT, whiteSpace: 'nowrap' }}><b style={{ fontSize: 22, fontWeight: 750, color: TXT, letterSpacing: '-0.02em' }}>{S.cifraActual.num}</b> {S.cifraActual.de}</div>
+        <div data-semana-cifra role="img" aria-label={`Esta semana, ${S.filas.rutinas ? 'rutinas' : 'días de comida'}: ${S.cifraActual.num}${S.cifraActual.de.replace(/ /g, '')}`} style={{ fontSize: 15, color: MUT, whiteSpace: 'nowrap' }}><b style={{ fontSize: 22, fontWeight: 750, color: TXT, letterSpacing: '-0.02em' }}>{S.cifraActual.num}</b> {S.cifraActual.de}</div>
       </div>
       <Filas filas={S.filas} hoyIdx={S.dow} />
     </section>

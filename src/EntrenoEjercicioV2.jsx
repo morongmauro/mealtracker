@@ -1222,6 +1222,11 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
         const repsC = dr > 0
           ? { texto: `▲ +${rep(dr)}`, ...VERDE, leido: `${rep(dr)} más que la última vez`, tipo: 'reps' }
           : { texto: `▼ −${rep(-dr)}`, ...NARANJA, leido: `${rep(-dr)} menos que la última vez`, tipo: 'reps' };
+        // Bajó el peso y subió las reps: solo es progreso si el conjunto
+        // rinde igual o más (peso × (1 + reps/30)). De 42,5 a 12 kg con dos
+        // reps más no se celebra.
+        const rinde = (kg, r) => Number(kg) * (1 + Number(r) / 30);
+        if (d < 0 && dr > 0 && rinde(marcada.peso, marcada.reps) < rinde(asumido, repsAsumidas)) return pesoC;
         if ((d > 0) !== (dr > 0)) return d > 0 ? pesoC : repsC;
         return Math.abs(dr) / Number(repsAsumidas) > Math.abs(d) / Number(asumido) ? repsC : pesoC;
       }
