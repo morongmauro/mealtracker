@@ -29,7 +29,7 @@ import { lote25 } from './vistaApp.js';
 import { vibrar as vibrarL25 } from './vibrar.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle, CaretRight, CaretLeft, ArrowsLeftRight, Plus, Check, Flag, FlagCheckered, CurrencyCircleDollar, CurrencyDollar, PersonSimpleRun, Moon, Info, Wind, Stack, VideoCamera, ArrowsClockwise, House } from '@phosphor-icons/react';
+import { CheckCircle, CaretRight, CaretLeft, ArrowsLeftRight, Plus, Check, Flag, FlagCheckered, CurrencyCircleDollar, CurrencyDollar, PersonSimpleRun, Moon, Info, Wind, Stack, VideoCamera, ArrowsClockwise, House, CalendarBlank, X } from '@phosphor-icons/react';
 import { Bascula } from './iconosEntreno.jsx';
 import Respira from './Respira.jsx';
 import { api, hoyLocal, MESES, DIAS_CORTO, fechaLarga, CATALOGO_MINIMO, sumarDias, aFecha, nombreCorto, useAlVolverRed, guardado } from './entrenoDatos.js';
@@ -581,7 +581,7 @@ function HojaDia({ dia, P, v2, nombre, catalogo, porFecha, puedeMover, alCerrar,
             </button>
           ) : (
             <div>
-              <div style={{ fontSize: t.chico, color: TEXT_MUTED, marginBottom: 8 }}>¿A qué día? Si ese día ya tiene rutina, se intercambian.</div>
+              <div style={{ fontSize: t.chico, color: TEXT_MUTED, marginBottom: 8 }}>¿A qué día? Si ese día ya tiene rutina, eliges si las intercambias o haces las dos.</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {destinos.map(f => (
                   <button key={f} onClick={() => alMover(f)} style={{
@@ -1112,6 +1112,7 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
   const [confirmar, setConfirmar] = useState(null);     // { texto, si, accion }
   const [eligiendo, setEligiendo] = useState(null);     // fecha a la que se le añade rutina
   const [anadiendo, setAnadiendo] = useState(null);     // «¿Qué vas a añadir?» (fecha)
+  const [soltada, setSoltada] = useState(null);         // arrastró una rutina a un día que ya tiene: { desde, hasta, choque }
   const [cambiando, setCambiando] = useState(null);     // «Cambiar o añadir» / «¿Qué hiciste ese día?» (fecha)
   // El calendario: «Mes» o «Semana». Siempre empieza en Mes (al entrar o al
   // volver de otra sección): es la vista que ordena el resto.
@@ -1264,15 +1265,17 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
     if (porFecha[hasta] && !porFecha[hasta].semana) { setAviso('Ese día está fuera de tu ciclo.'); return; }
     const destino = porFecha[hasta]?.rutina?.id || null;
     const c = choque(hasta, d.rutina.id, { [desde]: destino, [hasta]: d.rutina.id });
-    // El destino ya tiene fuerza: se intercambian, pero se pregunta antes.
+    // El destino ya tiene fuerza: las mismas opciones que al tocar el día
+    // (intercambiarlas, hacer las dos o dejar solo la que llega).
     // (Lo complementario, el cardio o un deporte de ese día no preguntan nada:
     // conviven con la fuerza que llega.)
-    const otra = porFecha[hasta]?.rutina;
-    if (otra && !porFecha[hasta].extra) {
-      setConfirmar({
-        texto: `El ${fechaLarga(hasta)} tiene ${corto(otra)}. Si mueves ${corto(d.rutina)} ahí, ${corto(otra)} pasa al ${fechaLarga(desde)}.${c ? ` ${textoChoque(c, 'Moverla')}` : ''}`,
-        titulo: '¿Las intercambias?', si: 'Intercambiar', accion: () => hacerMover(desde, hasta),
-      });
+    const dest = porFecha[hasta];
+    if (dest?.rutina) {
+      if (dest.extra) { setAviso(`Ese día añadiste ${corto(dest.rutina)}. Quítala primero o elige otro día.`); return; }
+      if (dest.rutina.id === d.rutina.id) { setAviso(`El ${diaDe(hasta)} ya tiene ${corto(d.rutina)}.`); return; }
+      if (dest.estado === 'completada' && dest.segunda) { setAviso('Ese día ya tiene dos rutinas.'); return; }
+      setAbierto(null);
+      setSoltada({ desde, hasta, choque: c });
       return;
     }
     if (c) { setConfirmar({ texto: textoChoque(c, 'Moverla'), si: 'Moverla igual', accion: () => hacerMover(desde, hasta) }); return; }
@@ -1330,17 +1333,17 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
     sin_tabla: 'Aún no disponible. Avísale a tu coach.',
   };
   const recargarTodo = () => recargar(unicos([...necesarios.map(m => `${m}-01`)]));
-  const hacerCambio = async (f, rutinaId, despues, destino) => {
+  const hacerCambio = async (f, rutinaId, despues, destino, desde) => {
     setCambiando(null); setAbierto(null); setAviso(ACTUALIZANDO);
-    const r = await api.cambiarRutina(nombre, { fecha: f, rutina_id: rutinaId, despues, destino });
+    const r = await api.cambiarRutina(nombre, { fecha: f, rutina_id: rutinaId, despues, destino, desde });
     if (!r.ok) { setAviso(MOTIVOS_CAMBIO[r.motivo] || 'No se cambió. Inténtalo en un momento.'); return; }
     setAviso(f < hoy ? `Listo: ${diaDe(f)} hiciste ${corto(r.nueva)}` : `${corto(r.nueva)} ${f === hoy ? 'hoy' : `el ${diaDe(f)}`}${r.vieja?.a ? ` · ${corto(r.vieja)} → ${diaDe(r.vieja.a)}` : despues === 'quitar' ? ` · ${corto(r.vieja)} no va esta semana` : ''}`);
     recargarTodo();
     if (f < hoy) entrenarEl(rutinaId, f);
   };
-  const hacerSumar = async (f, rutinaId, traer) => {
+  const hacerSumar = async (f, rutinaId, traer, desde) => {
     setCambiando(null); setAbierto(null); setAviso(ACTUALIZANDO);
-    const r = await api.agregarRutina(nombre, { fecha: f, rutina_id: rutinaId, ademas: true, traer });
+    const r = await api.agregarRutina(nombre, { fecha: f, rutina_id: rutinaId, ademas: true, traer, desde });
     if (!r.ok) { setAviso(MOTIVOS_CAMBIO[r.motivo] || 'No se sumó. Inténtalo en un momento.'); return; }
     setAviso(`${corto(r.agregada)} sumada ${f === hoy ? 'a hoy' : `al ${diaDe(f)}`}${r.traida ? ` · el ${diaDe(r.traida)} queda libre` : ''}`);
     recargarTodo();
@@ -1551,6 +1554,13 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
         alAtrasada={() => { const f = cambiando; setCambiando(null); entrenarEl(porFecha[f].rutina.id, f); }}
         alCardio={() => { const f = cambiando; setCambiando(null); setRegistrando(f); }}
         alMover={(hasta) => { const f = cambiando; setCambiando(null); moverRutina(f, hasta); }} />
+
+      <HojaSoltar de={soltada} P={P} hoy={hoy} porFecha={porFecha} musculosDe={musculosDe}
+        libres={soltada ? Array.from({ length: 7 }, (_, i) => sumarDias(lunesDeLocal(soltada.hasta), i)).filter(f => f !== soltada.hasta && f !== soltada.desde && f >= hoy && editable(f) && porFecha[f]?.semana && !porFecha[f].rutina && !porFecha[f].hecho && !porFecha[f].ausencia) : []}
+        alCerrar={() => setSoltada(null)}
+        alIntercambiar={() => { const s = soltada; setSoltada(null); hacerMover(s.desde, s.hasta); }}
+        alLasDos={() => { const s = soltada; setSoltada(null); hacerSumar(s.hasta, porFecha[s.desde].rutina.id, true, s.desde); }}
+        alSolo={(destino) => { const s = soltada; setSoltada(null); hacerCambio(s.hasta, porFecha[s.desde].rutina.id, destino ? 'otro_dia' : 'quitar', destino || undefined, s.desde); }} />
 
       <HojaAnadir fecha={anadiendo} dia={anadiendo ? porFecha[anadiendo] : null} P={P}
         opciones={anadiendo ? opcionesAnadir(porFecha[anadiendo], anadiendo) : null} respaldos={respaldos}
@@ -2149,7 +2159,7 @@ function HojaCambiar({ fecha, dia, P, hoy, rutinas = [], musculosDe = {}, respal
 
         {paso === 'mover' && (<>
           {atras('menu')}
-          <div style={{ fontSize: 14, color: TEXT_MUTED }}>¿A qué día? Si ese día ya tiene rutina, se intercambian.</div>
+          <div style={{ fontSize: 14, color: TEXT_MUTED }}>¿A qué día? Si ese día ya tiene rutina, eliges si las intercambias o haces las dos.</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {destinos.map(f => (
               <button key={f} data-destino={f} onClick={() => alMover(f)} style={{ border: `1px solid ${BORDER}`, background: SURFACE, borderRadius: 12, padding: '8px 11px', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}>
@@ -2200,6 +2210,63 @@ function HojaCambiar({ fecha, dia, P, hoy, rutinas = [], musculosDe = {}, respal
   );
 }
 
+// ── Soltó una rutina sobre un día que ya tiene la suya ────────────────────
+// Lo mismo que se puede al tocar el día, en un toque: intercambiarlas, hacer
+// las dos ese día, o dejar solo la que llega (y decir qué pasa con la otra).
+function HojaSoltar({ de, P, hoy, porFecha = {}, musculosDe = {}, libres = [], alCerrar, alIntercambiar, alLasDos, alSolo }) {
+  const [paso, setPaso] = useState('menu');       // menu | otra
+  useEffect(() => { setPaso('menu'); }, [de]);
+  const origen = de ? porFecha[de.desde] : null, dest = de ? porFecha[de.hasta] : null;
+  if (!origen?.rutina || !dest?.rutina) return null;
+  // «Lower» y «Upper» bastan si son distintas; si las dos son Lower, el nombre entero.
+  const [nLlega, nEsta] = [corto(origen.rutina), corto(dest.rutina)];
+  const [aL, aE] = [nLlega, nEsta].map(n => n.split(' · ')[0]);
+  const [llega, esta] = aL !== aE ? [aL, aE] : [nLlega, nEsta];
+  const { desde, hasta } = de;
+  const pasado = hasta < hoy;
+  const dia = hasta === hoy ? 'Hoy' : `El ${diaDe(hasta)}`;
+  const deDonde = desde === hoy ? 'Hoy' : `El ${diaDe(desde)} ${Number(desde.slice(8))}`;
+  const aDonde = desde === hoy ? 'pasa a hoy' : `pasa al ${diaDe(desde)} ${Number(desde.slice(8))}`;
+  const hecha = dest.estado === 'completada', reemplazo = !!dest.hecho?.reemplazo;
+  const mias = new Set(musculosDe[dest.rutina.id] || []);
+  const iguales = (musculosDe[origen.rutina.id] || []).filter(m => mias.has(m)).length >= 2;
+  const opcion = (k, I, fondo, color, titulo, sub, onClick, ojo = null) => (
+    <button key={k} data-soltar={k} onClick={onClick} style={{
+      display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '13px 14px', borderRadius: 20, border: '1px solid rgba(31,31,31,0.10)',
+      background: '#fff', color: TEXT, fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
+    }}>
+      <span style={{ width: 42, height: 42, borderRadius: 12, background: fondo, color, display: 'grid', placeItems: 'center', flex: 'none' }}><I size={20} weight="bold" /></span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: 16, fontWeight: 750 }}>{titulo}</span>
+        <span style={{ display: 'block', fontSize: 14, color: TEXT_MUTED, marginTop: 2, lineHeight: 1.35 }}>{sub}</span>
+        {ojo && <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: '#8A4B08', marginTop: 4, lineHeight: 1.35 }}>{ojo}</span>}
+      </span>
+      <CaretRight size={16} weight="bold" color={TEXT_LIGHT} />
+    </button>
+  );
+  const c = de.choque;
+  return (
+    <Hoja abierta alCerrar={alCerrar} titulo={paso === 'otra' ? `¿Qué pasa con la otra? · ${nEsta.replace(' · ', ': ')}` : `${dia} ya ${pasado ? 'tenía' : 'tiene'} · ${nEsta.replace(' · ', ': ')}`} alto="80vh">
+      <div data-hoja-soltar={paso} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {paso === 'menu' && (<>
+          <div style={{ fontSize: 14.5, color: TEXT_MUTED, marginTop: -4, lineHeight: 1.45 }}>¿Qué hacemos con {nLlega}?</div>
+          {!hecha && opcion('intercambiar', ArrowsLeftRight, '#EFF0F2', '#454B54', 'Intercambiarlas', `${esta} ${aDonde}. Tu semana queda con las mismas rutinas.`, alIntercambiar)}
+          {!dest.segunda && !reemplazo && opcion('las_dos', Plus, '#E2F1E5', '#2F6B3C', 'Hacer las dos', `${dia}: ${esta} + ${llega}. ${deDonde} queda libre.`, alLasDos, iguales ? 'Trabajan los mismos músculos: va a ser pesado.' : null)}
+          {!hecha && !dest.segunda && !reemplazo && opcion('solo', ArrowsClockwise, '#EFF0F2', '#454B54', `Solo ${llega}`, `${esta} pasa a otro día, o no la haces esta semana.`, () => setPaso('otra'))}
+          {c && <div data-soltar-ojo style={{ fontSize: 14, color: TEXT_MUTED, lineHeight: 1.45, padding: '2px 4px' }}><b style={{ color: TEXT }}>Ten en cuenta:</b> el {c.dia} haces {c.rutina}, que trabaja lo mismo que {llega}. Lo ideal es dejar un día de descanso entre las dos.</div>}
+        </>)}
+        {paso === 'otra' && (<>
+          <button onClick={() => setPaso('menu')} style={{ alignSelf: 'flex-start', border: 'none', background: 'none', padding: '6px 0', marginTop: -10, fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: TEXT, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+            <CaretLeft size={14} weight="bold" /> Atrás
+          </button>
+          {libres.map(f => opcion(f, CalendarBlank, '#E2F1E5', '#2F6B3C', `Pasarla ${f === hoy ? 'a hoy' : `al ${diaDe(f)} ${Number(f.slice(8))}`}`, 'Ese día está libre.', () => alSolo(f)))}
+          {opcion('quitar', X, '#EFF0F2', '#454B54', 'Esta semana no la hago', 'La quitas de esta semana. Tu coach lo ve.', () => alSolo(null))}
+        </>)}
+      </div>
+    </Hoja>
+  );
+}
+
 const cajaDia = {
   display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderRadius: 20, background: '#fff', color: TEXT_MUTED,
   fontSize: 15, lineHeight: 1.4, boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
@@ -2209,7 +2276,7 @@ const cajaDia = {
 function TenEnCuenta() {
   const P = paleta(true);
   const items = [
-    ['Mover', 'Mantén el dedo sobre una rutina y arrástrala a otro día de esta semana. También la de un día que ya pasó: si lo perdiste, la mueves para compensar.'],
+    ['Mover', 'Mantén el dedo sobre una rutina y arrástrala a otro día. Si ese día ya tiene rutina, eliges: intercambiarlas, hacer las dos o dejar solo una. También la de un día que ya pasó: si lo perdiste, la mueves para compensar.'],
     ['Añadir', 'Toca un día: en uno libre de esta semana añades una rutina, y en cualquier día que ya llegó, cardio o deporte. Hoy también puedes hacer una de tus rutinas de respaldo en lugar de la del día.'],
     ['Tu plan no cambia', 'Mover o añadir solo cambia esos días. El plan que armó tu coach sigue igual.'],
     ['Descanso', 'No repitas los mismos músculos dos días seguidos: deja al menos un día entre rutinas que trabajan lo mismo (por ejemplo, dos días de pierna seguidos). Si pasa, la app te avisa.'],

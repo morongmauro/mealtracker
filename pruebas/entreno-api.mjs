@@ -1062,6 +1062,32 @@ await caso('cambiar por otra: hoy Push en vez de Lower (intercambiar, a otro dí
   igual((await llamar(handler, { accion: 'cambiar_rutina', name: yo, fecha: M, rutina_id: 'r1' })).motivo, 'misma', 'ya es Push');
 });
 
+await caso('arrastrar a un día que ya tiene: las dos, o solo la que llega, desde el día exacto que arrastró', async () => {
+  let sb = base(); globalThis.fetch = sb.fetch;
+  const M = hoy, X = mas(lunes, 2), J = mas(lunes, 3), V = mas(lunes, 4), L2 = mas(lunes, 7), M2 = mas(lunes, 8);
+  // Lower del martes que viene, al jueves de esta semana (Push): el que queda
+  // libre es ese martes, no el viernes de esta semana.
+  let r = await llamar(handler, { accion: 'agregar_rutina', name: yo, fecha: J, rutina_id: 'r2', ademas: true, traer: true, desde: M2 });
+  igual([r.ok, r.traida], [true, M2], 'viene del martes que arrastró');
+  igual([(await diaMes(J)).segunda.nombre, (await diaMes(V)).rutina.nombre, (await diaMes(M2)).rutina], ['Lower', 'Lower', null], 'jueves las dos; viernes igual; ese martes, libre');
+  igual((await llamar(handler, { accion: 'quitar_rutina', name: yo, fecha: J })).ok, true, 'la quita del jueves');
+  igual((await diaMes(M2)).rutina?.nombre, 'Lower', 'y vuelve a su martes, aunque sea de otra semana');
+
+  sb = base(); globalThis.fetch = sb.fetch;
+  r = await llamar(handler, { accion: 'cambiar_rutina', name: yo, fecha: M, rutina_id: 'r1', despues: 'quitar', desde: L2 });
+  igual(r.ok, true, 'solo Push hoy, traída del lunes que viene');
+  igual([(await diaMes(M)).rutina.nombre, (await diaMes(J)).rutina.nombre, (await diaMes(L2)).rutina], ['Push', 'Push', null], 'el jueves sigue con Push y ese lunes queda libre');
+
+  sb = base(); globalThis.fetch = sb.fetch;
+  r = await llamar(handler, { accion: 'cambiar_rutina', name: yo, fecha: M, rutina_id: 'r1', despues: 'otro_dia', destino: X, desde: J });
+  igual([r.ok, (await diaMes(M)).rutina.nombre, (await diaMes(X)).rutina.nombre, (await diaMes(J)).rutina], [true, 'Push', 'Lower', null], 'la de hoy a otro día');
+
+  // Un día en que esa rutina no está: no hace nada a medias.
+  sb = base(); globalThis.fetch = sb.fetch;
+  r = await llamar(handler, { accion: 'agregar_rutina', name: yo, fecha: J, rutina_id: 'r2', ademas: true, traer: true, desde: X });
+  igual([r.ok, r.motivo, (await diaMes(J)).segunda || null], [false, 'sin_dia', null], 'si ya no está en ese día, avisa y no toca nada');
+});
+
 await caso('lo que hizo y no anotó: hasta 7 días atrás se abre en su fecha; más atrás, hoy', async () => {
   const sb = base(); globalThis.fetch = sb.fetch;
   const hace3 = mas(hoy, -5);   // el jueves pasado (Push)

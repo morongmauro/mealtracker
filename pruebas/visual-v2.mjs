@@ -4679,13 +4679,14 @@ try {
     ok('lote 29: mover a un día con otro entreno hecho ya no se bloquea (se guardó el movimiento)', (l.db.db.rutina_movimientos || []).length === movsAntes + 1
       && (await cal.locator(`[data-vista="mes"] [data-fecha="${d(1)}"]`).innerText()).includes('Lower'), (await p.locator('[data-aviso]').innerText().catch(() => '')));
     await p.screenshot({ path: `${DIR}/movida.png` });
-    // Mover el Pull del viernes al martes, que ahora tiene el Lower: pregunta si intercambiar.
+    // Mover el Pull del viernes al martes, que ahora tiene el Lower: ofrece las tres salidas.
     await arrastrar(d(4), d(1));
     await espera(400);
     const dialogo = p.getByRole('dialog');
-    ok('lote 29: al soltar sobre un día con fuerza pregunta antes de intercambiar', (await dialogo.count()) === 1 && /¿Las intercambias\?/.test(await dialogo.innerText()) && /Lower/.test(await dialogo.innerText()) && !/Deja descansar/.test(await dialogo.innerText()));
+    ok('lote 29: al soltar sobre un día con fuerza ofrece intercambiar, hacer las dos o dejar una', (await dialogo.count()) === 1
+      && (await dialogo.locator('[data-soltar]').evaluateAll(e => e.map(x => x.dataset.soltar).join())) === 'intercambiar,las_dos,solo' && /ya (tiene|tenía)\s*Lower/.test(await dialogo.innerText()), await dialogo.innerText().catch(() => ''));
     await p.screenshot({ path: `${DIR}/intercambio.png` });
-    await dialogo.getByRole('button', { name: 'Intercambiar' }).click(); await espera(1500);
+    await dialogo.locator('[data-soltar="intercambiar"]').click(); await espera(1500);
     ok('lote 29: al aceptar se intercambian (Pull al martes, Lower al viernes)', (await cal.locator(`[data-vista="mes"] [data-fecha="${d(1)}"]`).innerText()).includes('Pull')
       && (await cal.locator(`[data-vista="mes"] [data-fecha="${d(4)}"]`).innerText()).includes('Lower'));
     // Semana: cada actividad con su ícono y su nombre.

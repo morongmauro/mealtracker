@@ -1775,6 +1775,9 @@ async function agregarRutina(cliente, cuerpo, hoy) {
   if (ya && !cuerpo.ademas) return { ok: false, motivo: 'ocupado' };
   if (ya && ya.id === r.id) return { ok: false, motivo: 'misma' };
   if (ya && (rutinaDe.segunda(fecha) || rutinaDe.extra(fecha))) return { ok: false, motivo: 'ya_doble' };
+  // Arrastrada desde un día en concreto: si ya no se puede traer de ahí (la
+  // hizo mientras tanto), no se añade a medias.
+  if (cuerpo.traer && cuerpo.desde && !(await origenDe(cliente, ctx, r.id, fecha, hoy, cuerpo.desde))) return { ok: false, motivo: 'sin_dia' };
   try {
     const ins = await sb('rutina_extras', {
       method: 'POST', headers: { Prefer: 'return=representation' },
@@ -1787,7 +1790,7 @@ async function agregarRutina(cliente, cuerpo, hoy) {
   // «Traerla del jueves»: ese día queda libre (la semana sigue con las mismas).
   let traida = null;
   if (ya && cuerpo.traer) {
-    const d = await diaDeLaRutina(cliente, ctx, r.id, fecha, hoy);
+    const d = await origenDe(cliente, ctx, r.id, fecha, hoy, cuerpo.desde);
     if (d) {
       const q = await quitarDiaCliente(cliente, fase, d, r.id);
       if (q) traida = d;
@@ -1814,6 +1817,16 @@ function diasDeLaRutina(ctx, rutinaId, fecha, hoy) {
 async function diaDeLaRutina(cliente, ctx, rutinaId, fecha, hoy) {
   for (const d of diasDeLaRutina(ctx, rutinaId, fecha, hoy)) if (!(await hechaEse(cliente.id, rutinaId, d))) return d;
   return null;
+}
+// De qué día viene: el que él arrastró (`desde`, también de otra semana) o,
+// si solo eligió la rutina, el más cercano de esa semana.
+async function origenDe(cliente, ctx, rutinaId, fecha, hoy, desde) {
+  if (!desde) return diaDeLaRutina(cliente, ctx, rutinaId, fecha, hoy);
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(desde)) ? String(desde) : null;
+  const { fase, rutinaDe } = ctx;
+  if (!d || d === fecha || d < fase.fecha_inicio || d > finDeFase(fase) || !desdeEstaSemana(hoy)(d)) return null;
+  if (rutinaDe(d)?.id !== rutinaId || rutinaDe.extra(d)) return null;
+  return (await hechaEse(cliente.id, rutinaId, d)) ? null : d;
 }
 async function hechaEse(clienteId, rutinaId, fecha) {
   const h = await sb(`sesiones?select=id&cliente_id=eq.${clienteId}&rutina_id=eq.${rutinaId}&fecha=eq.${fecha}&estado=eq.completada&limit=1`).catch(() => []);
@@ -1866,7 +1879,8 @@ async function cambiarRutina(cliente, cuerpo, hoy) {
   if (nueva.id === vieja.id) return { ok: false, motivo: 'misma' };
   if (rutinaDe.extra(fecha)) return { ok: false, motivo: 'es_extra' };
   if (await hechaEse(cliente.id, vieja.id, fecha)) return { ok: false, motivo: 'ya_entrenada', rutina: vieja.nombre, fecha };
-  const d = await diaDeLaRutina(cliente, ctx, nueva.id, fecha, hoy);
+  const d = await origenDe(cliente, ctx, nueva.id, fecha, hoy, cuerpo.desde);
+  if (cuerpo.desde && !d) return { ok: false, motivo: 'sin_dia' };
   // Un día con dos (doble) no admite otra añadida: solo se cambia trayendo
   // la nueva de su día. Se frena ANTES de tocar nada.
   if (!d && rutinaDe.segunda(fecha)) return { ok: false, motivo: 'ya_doble' };
@@ -1912,6 +1926,12 @@ async function quitarRutina(cliente, cuerpo, hoy) {
     // Si la había traído de otro día de esa semana, vuelve a su día.
     const rid = del[0].rutina_id, lunes = lunesDe(fecha);
     if (rid) await sb(`rutina_dias_quitados?cliente_id=eq.${cliente.id}&rutina_id=eq.${rid}&origen=eq.cliente&fecha=gte.${lunes}&fecha=lte.${sumarDiasISO(lunes, 6)}`,
+      { method: 'DELETE' }).catch(() => null);
+    // Y si la arrastró desde otra semana: el día que quedó libre en ese mismo
+    // momento (se guardan juntos) también la recupera.
+    const t = Date.parse(del[0].created_at || '');
+    if (rid && t) await sb(`rutina_dias_quitados?cliente_id=eq.${cliente.id}&rutina_id=eq.${rid}&origen=eq.cliente`
+      + `&created_at=gte.${encodeURIComponent(new Date(t - 5000).toISOString())}&created_at=lte.${encodeURIComponent(new Date(t + 20000).toISOString())}`,
       { method: 'DELETE' }).catch(() => null);
   } catch (e) {
     return { ok: false, motivo: 'sin_tabla' };
