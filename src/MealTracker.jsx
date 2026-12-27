@@ -73,7 +73,7 @@ import { aroComida, progresoComida } from './aros.js';
 import ExplicacionAro from './ExplicacionAro.jsx';
 import { sumarDias, api as apiEntreno, pedirAbrirRutina } from './entrenoDatos.js';
 import { encuestaPospuesta } from './encuestaLuego.js';
-import { enVerComo as enVerComoEncuesta } from './verComo.js';
+import { enVerComo as enVerComoEncuesta, enMuestra } from './verComo.js';
 import { pasosInstalar } from './InstalarApp.jsx';
 import { pedirInstalarPrimero } from './instalarPrimeroEstado.js';
 import { leerAprendizajeConCache } from './aprendizaje.js';
@@ -3445,7 +3445,7 @@ export default function MealTracker() {
   useEffect(() => {
     if (view !== 'main') return;
     const { id, text, cta } = APP_UPDATE_ANNOUNCEMENT || {};
-    if (!id || !text) return;
+    if (!id || !text || enMuestra()) return;
     let acked = null;
     try { acked = localStorage.getItem('updateAnnouncementAck'); } catch (e) {}
     if (acked === id) return;
@@ -3469,7 +3469,7 @@ export default function MealTracker() {
   //  · NORMAL (después del reto): uno por semana, en la primera apertura de
   //    la semana, como siempre.
   useEffect(() => {
-    if (view !== 'main' || !learningUrl) return;
+    if (view !== 'main' || !learningUrl || enMuestra()) return;
     const t = setTimeout(() => {
       const now = new Date();
       const firstName = name ? name.split(' ')[0] : '';

@@ -72,6 +72,9 @@
         try {
           var m = /[?&]ver_como=([^&]+)/.exec(location.search);
           if (m) { sessionStorage.setItem('mt:verComo', decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname); }
+          // «Muestra» (?muestra=1): la app con un cliente inventado, para
+          // enseñársela a un interesado. Mismo almacén en memoria (src/muestra/).
+          if (/[?&]muestra=1\b/.test(location.search)) { sessionStorage.setItem('mt:verComo', 'muestra'); history.replaceState(null, '', location.pathname); }
           if (!sessionStorage.getItem('mt:verComo')) return;
           var mem = {};
           // Solo las marcas de la visual nueva pasan al almacén en memoria
@@ -95,6 +98,17 @@
           Object.defineProperty(st, 'length', { get: function () { return Object.keys(mem).length; } });
           Object.defineProperty(window, 'localStorage', { value: st, configurable: true });
           document.documentElement.classList.add('ver-como');
+          // La muestra se ve igual cualquier día: siempre es el jueves de esta
+          // semana, a media tarde (dos entrenos hechos, el de hoy por hacer y
+          // tres comidas anotadas). El reloj corre normal desde ahí.
+          if (sessionStorage.getItem('mt:verComo') === 'muestra') {
+            var R = Date, d = new R();
+            var corre = new R(d.getFullYear(), d.getMonth(), d.getDate() + 3 - ((d.getDay() + 6) % 7), 14, 20).getTime() - d.getTime();
+            window.Date = class extends R {
+              constructor() { if (arguments.length) super(...arguments); else super(R.now() + corre); }
+              static now() { return R.now() + corre; }
+            };
+          }
         } catch (e) {}
       })();
     </script>

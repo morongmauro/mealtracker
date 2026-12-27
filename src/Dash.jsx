@@ -19,7 +19,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { PauseCircle, Briefcase, Bell, CaretDown, Barbell, Stack, ForkKnife, Mountains, WhatsappLogo, ChatCircle, CaretRight, CaretLeft, CalendarBlank, Heartbeat, CalendarCheck, Sparkle, CheckCircle, BookOpenText, UsersThree, GearSix, Gauge, VideoCamera, CaretUp } from '@phosphor-icons/react';
+import { PauseCircle, SignOut, Briefcase, Presentation, Bell, CaretDown, Barbell, Stack, ForkKnife, Mountains, WhatsappLogo, ChatCircle, CaretRight, CaretLeft, CalendarBlank, Heartbeat, CalendarCheck, Sparkle, CheckCircle, BookOpenText, UsersThree, GearSix, Gauge, VideoCamera, CaretUp } from '@phosphor-icons/react';
 import Comunidad, { leerComunidad, firmaComunidad } from './Comunidad.jsx';
 import RespuestaCoach from './RespuestaCoach.jsx';
 import { publicarAvisos, useAvisosCoach } from './avisosCoach.js';
@@ -52,7 +52,7 @@ import { etiquetaDia } from './vozCoach.js';
 import { resumenVistoEnServidor, marcarResumenEnServidor } from './resumenMes.js';
 import { cierreDelCiclo, balanceDe, vistoLocal, marcarLocal, fechaCortaC, num as numC, conSigno } from './cierreCiclo.js';
 import { PantallaCierre, PantallaBalance } from './CierreBalance.jsx';
-import { enVerComo } from './verComo.js';
+import { enVerComo, abrirMuestra, enMuestra, salirDeMuestra } from './verComo.js';
 import { usoSeccion } from './usoApp.js';
 import { reportarRecordatorios, reportarToque } from './recordatoriosReporte.js';
 import { useAncho, Tarjeta as TarjetaBase, Leyenda, Globo, Columnas, niceTope, REJILLA, AnilloMarca, rielDe } from './GraficasV2.jsx';
@@ -635,6 +635,9 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
         <BotonCristal tono={TONO_ATAJOS.dash} icono={GearSix} color="#636366" ancho={66} data-abrir-config rotulo="Ajustes" onClick={() => setVista('config')}>Configuración</BotonCristal>
         {/* Solo el coach: el CRM dentro de la app (vistaCoach.js). */}
         {esCoach(name) && <BotonCristal tono={TONO_ATAJOS.dash} icono={Briefcase} color="#1F1F1F" ancho={66} data-vista-coach-btn rotulo="CRM" aria-label="Vista coach (CRM)" onClick={() => abrirVistaCoach(name)}>Vista coach</BotonCristal>}
+        {/* Y al lado, la app en uso con un cliente inventado, para enseñársela a un interesado. */}
+        {esCoach(name) && <BotonCristal tono={TONO_ATAJOS.dash} icono={Presentation} color="#1F1F1F" ancho={66} data-abrir-muestra rotulo="Muestra" aria-label="Muestra de la app para un interesado" onClick={abrirMuestra}>Muestra</BotonCristal>}
+        {enMuestra() && <BotonCristal tono={TONO_ATAJOS.dash} icono={SignOut} color="#1F1F1F" ancho={66} data-salir-muestra rotulo="Salir" aria-label="Salir de la muestra y volver a mi cuenta" onClick={salirDeMuestra}>Salir</BotonCristal>}
       </FilaCristal>
 
       {/* El coach respondió una nota suya (Bandeja del CRM): arriba, hasta «Entendido». */}

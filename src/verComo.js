@@ -12,6 +12,15 @@
 // Al cerrar la pestaña no queda nada: el almacén vive en memoria.
 // ─────────────────────────────────────────────────────────────────────────
 
+// La muestra para un interesado (?muestra=1, src/muestra/) usa este mismo modo:
+// almacén en memoria y sin avisos de primera vez. Ahí sí se puede tocar todo.
+export const enMuestra = () => { try { return sessionStorage.getItem('mt:verComo') === 'muestra'; } catch (e) { return false; } };
+export const abrirMuestra = () => { window.location.assign('/?muestra=1'); };
+export function salirDeMuestra() {
+  try { sessionStorage.clear(); sessionStorage.setItem('mt:booted', '1'); } catch (e) { /* nada */ }
+  window.location.replace('/');
+}
+
 export const enVerComo = () => { try { return !!sessionStorage.getItem('mt:verComo'); } catch (e) { return false; } };
 
 // Lo que SÍ puede pedir la app en este modo: lecturas de /api/training.
@@ -98,6 +107,8 @@ function pantallaVencido() {
 // pase venció (ya se pintó el aviso).
 export function prepararVerComo({ novedades = [] } = {}) {
   if (!enVerComo()) return null;
+  // Aparte y solo al entrar: los clientes no descargan nada de la muestra.
+  if (enMuestra()) return import('./muestra/muestra.js').then(m => m.prepararMuestra({ novedades }));
   const token = sessionStorage.getItem('mt:verComo');
   instalarGuardia();
   return fetch(`/api/ver-como?token=${encodeURIComponent(token)}`)

@@ -39,6 +39,24 @@ function estiloAppPlugin() {
   };
 }
 
+// LA MUESTRA corre en el teléfono la misma lógica de api/training.js. Lo que no
+// debe salir del servidor (la lista de clientes, las cuentas, los relojes, los
+// avisos push, las llaves) se cambia aquí por piezas vacías.
+function muestraPlugin() {
+  const VACIO = new URL('./src/muestra/vacio.js', import.meta.url).pathname;
+  const deApi = (f) => /\/api\/[\w-]+\.js$/.test(String(f || '').split('?')[0]);
+  const FUERA = /^(web-push|node:crypto|crypto|\.\/(_clients|authorize|_verComo|_ver-como|_relojes|_bitacora|_recordatorios|_uso|_alerta|_whatsapp)\.js)$/;
+  return {
+    name: 'muestra',
+    enforce: 'pre',
+    resolveId(id, quien) { return deApi(quien) && FUERA.test(id) ? VACIO : null; },
+    transform(codigo, id) {
+      if (!deApi(id)) return null;
+      return { code: `const __env = { CRM_SUPABASE_URL: 'https://muestra.local', CRM_SUPABASE_SERVICE_KEY: 'muestra', ENCUESTA_DESDE: '2999-01-01' };\n${codigo.replace(/\bprocess\.env\b/g, '__env')}`, map: null };
+    },
+  };
+}
+
 function buildVersionPlugin() {
   return {
     name: 'build-version-json',
@@ -104,7 +122,7 @@ function entradaSinTrabasPlugin() {
 }
 
 export default defineConfig({
-  plugins: [react(), manifestAppPlugin(), estiloAppPlugin(), buildVersionPlugin(), entradaSinTrabasPlugin()],
+  plugins: [react(), muestraPlugin(), manifestAppPlugin(), estiloAppPlugin(), buildVersionPlugin(), entradaSinTrabasPlugin()],
   define: {
     __BUILD_VERSION__: JSON.stringify(buildVersion),
   },
