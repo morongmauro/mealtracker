@@ -2990,16 +2990,21 @@ async function pedidosDelCoach(cliente, medidas) {
 // demás no se les manda nada, y sin esto la app no muestra ninguna tarea.
 // Nuevo = empezó hace 30 días o menos Y no tiene entrenos más viejos que eso
 // (quien vuelve con una fecha de inicio nueva no es nuevo).
+// Antes de su día de inicio no se le pide nada: puede entrar y ver todo. Ese
+// día es el de su ficha o, si es después, el de su primer ciclo.
 export const PRIMEROS_DIAS = 30;
 async function primerosPasos(cliente, hoy) {
   const inicio = String(await inicioCliente(cliente) || '').slice(0, 10);
   const limite = sumarDiasISO(hoy, -PRIMEROS_DIAS);
-  if (!inicio || inicio < limite) return null;
-  const [hechas, videos] = await Promise.all([
+  if (!inicio || inicio < limite || inicio > hoy) return null;
+  const [hechas, videos, ciclos] = await Promise.all([
     todas(`sesiones?select=id,fecha&cliente_id=eq.${cliente.id}&estado=eq.completada&order=fecha.asc`),
     sb(`videos_tecnica?select=id&cliente_id=eq.${cliente.id}&limit=1`).catch(() => []),
+    sb(`fases?select=fecha_inicio&cliente_id=eq.${cliente.id}&fecha_inicio=not.is.null&order=fecha_inicio.asc&limit=1`).catch(() => []),
   ]);
   if (hechas.length && hechas[0].fecha < limite) return null;
+  const ciclo = Array.isArray(ciclos) && ciclos[0] ? String(ciclos[0].fecha_inicio).slice(0, 10) : '';
+  if (!hechas.length && ciclo > hoy) return null;
   // El ejercicio para el primer video: el primero de fuerza de su último entreno.
   let ejercicio = null;
   if (hechas.length >= 2 && !(Array.isArray(videos) && videos.length)) {

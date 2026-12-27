@@ -42,7 +42,7 @@ export default function PrimerosPasos({ name, primeros, hoy, history, detalle, m
     const dias = Object.keys(detalle || {}).map(f => { const x = detalle[f]; return Array.isArray(x) ? x.length : Array.isArray(x && x.entries) ? x.entries.length : 0; });
     const dia = plan && Array.isArray(plan.dias) ? plan.dias.find(x => x.es_hoy || x.fecha === hoy) : null;
     return {
-      esNuevo: !!primeros && !enVerComo(), hora: new Date().getHours(),
+      esNuevo: !!primeros && !(primeros.desde > hoy) && !enVerComo(), hora: new Date().getHours(),
       medidas: (medidas || []).length, comidas: dias.reduce((a, b) => a + b, 0) || Object.values(history || {}).filter(h => Number(h && h.kcal) > 0).length,
       diaCompleto: dias.some(n => n >= 3), entrenos: (primeros && primeros.entrenos) || 0, tocaRutina: !!(dia && dia.rutina && !dia.hecha),
       capsulas: caps ? caps.piezas.filter(p => p.vista).length : 0, video: !!(primeros && primeros.video), puedeVideo: !!(primeros && primeros.ejercicio),
