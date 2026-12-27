@@ -503,8 +503,11 @@ async function verRutina(cliente, rutinaId, hoy) {
     + `&rutina_id=eq.${rutina.id}&order=orden.asc`)
     .catch(() => sb(`rutina_bloques?select=id,nombre,tipo,vueltas,descanso_seg,orden,notas`
       + `&rutina_id=eq.${rutina.id}&order=orden.asc`));
-  const res = await sb(`rutina_ejercicios?select=id,bloque_id,ejercicio_id,orden,series,reps,peso_objetivo,rir,tempo,descanso_seg,notas`
-    + `&rutina_id=eq.${rutina.id}&order=orden.asc`);
+  // `momento`: la parte de la rutina que eligió el coach (calentamiento,
+  // principal, enfriamiento). Sin la columna todavía, se decide por el tipo.
+  const camposRE = 'id,bloque_id,ejercicio_id,orden,series,reps,peso_objetivo,rir,tempo,descanso_seg,notas';
+  const res = await sb(`rutina_ejercicios?select=${camposRE},momento&rutina_id=eq.${rutina.id}&order=orden.asc`)
+    .catch(() => sb(`rutina_ejercicios?select=${camposRE}&rutina_id=eq.${rutina.id}&order=orden.asc`));
   const lista = Array.isArray(res) ? res : [];
   if (!lista.length) {
     return { ok: true, rutina: { ...limpiarRutina(rutina), bloques: [], ejercicios: [] } };
@@ -566,7 +569,7 @@ async function verRutina(cliente, rutinaId, hoy) {
         notas: b.notas,
       })),
       ejercicios: lista.map(x => ({
-        id: x.id, bloque_id: x.bloque_id, orden: x.orden,
+        id: x.id, bloque_id: x.bloque_id, orden: x.orden, ...(x.momento ? { momento: x.momento } : {}),
         series: x.series, reps: x.reps, peso_objetivo: x.peso_objetivo,
         rir: x.rir, tempo: x.tempo, descanso_seg: x.descanso_seg, notas: x.notas,
         ejercicio: porId[x.ejercicio_id] || { id: x.ejercicio_id, nombre: 'Ejercicio' },

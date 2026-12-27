@@ -34,7 +34,8 @@ import Reconocimiento, { COLOR_MODULO } from './Reconocimiento.jsx';
 import { diasConComida } from './resumenMes.js';
 import { motivoTexto } from './Ausencias.jsx';
 import { prepararSonido, sonarInicioDescanso, programarFinDescanso, programarAviso, sonarFinDescanso } from './sonidoDescanso.js';
-import { EjercicioV2, CircuitoV2, PAUSA_HECHO_MS, PLIEGUE_MS, SeparadorMomento, fasesDeTramos, claseMomento, CuentaEjercicio, porLado, TipIconos, AvisoComentarios, textoSerieAnterior, siempreCoach, SIN_CARGA } from './EntrenoEjercicioV2.jsx';
+import { partesDelCoach, clasePorPartes, fasesDeTramos, tituloPrincipal } from './momentos.js';
+import { EjercicioV2, CircuitoV2, PAUSA_HECHO_MS, PLIEGUE_MS, SeparadorMomento, CuentaEjercicio, porLado, TipIconos, AvisoComentarios, textoSerieAnterior, siempreCoach, SIN_CARGA } from './EntrenoEjercicioV2.jsx';
 import { rutinaLigera, enPrueba, COLORES_MODULO, aclarar, fondoBlanco } from './vistaApp.js';
 import { Trophy as TrophyV2 } from '@phosphor-icons/react';
 import { Dumbbell, Calendar, ChevronLeft, Check, Play, Loader2, Info, Timer, CloudOff } from 'lucide-react';
@@ -1418,7 +1419,9 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   const bloqueDe = {};
   (datos.bloques || []).forEach(b => { bloqueDe[b.id] = b; });
   const v2 = v2Activa();
-  const tramos = agruparEnTramos(datos.ejercicios, bloqueDe, v2 ? claseMomento : null);
+  // Calentamiento, principal y enfriamiento: los que eligió el coach.
+  const partes = v2 ? partesDelCoach(datos.ejercicios) : null;
+  const tramos = agruparEnTramos(datos.ejercicios, bloqueDe, v2 ? clasePorPartes(partes) : null);
   // En un circuito cada vuelta es UNA serie de cada ejercicio; fuera de un
   // circuito, las series del ejercicio. Contar `series` a secas daba cosas
   // como "5 de 3 series" en cuanto había un circuito.
@@ -1454,7 +1457,8 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   };
   const EjercicioX = v2 ? EjercicioV2 : Ejercicio;
   // Los tres momentos de la rutina y cuánto va hecho de cada uno.
-  const fases = v2 ? fasesDeTramos(tramos) : tramos.map(() => null);
+  const fases = v2 ? fasesDeTramos(tramos, partes) : tramos.map(() => null);
+  const tituloFuerza = tituloPrincipal(tramos.flatMap((t, i) => (fases[i] === 'fuerza' ? t.vueltas[0] : [])));
   // Visual nueva: el avance se cuenta por EJERCICIOS terminados (todas sus
   // series, o todas sus vueltas en un circuito), no por series.
   const conteo = {};
@@ -1791,7 +1795,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
       {tramos.map((tramo, ti) => (
         <React.Fragment key={tramo.clave}>
           {fases[ti] && fases[ti] !== fases[ti - 1] && (
-            <SeparadorMomento fase={fases[ti]} hechos={conteo[fases[ti]]?.hechos || 0} total={conteo[fases[ti]]?.total || 0} />
+            <SeparadorMomento fase={fases[ti]} titulo={fases[ti] === 'fuerza' ? tituloFuerza : undefined} hechos={conteo[fases[ti]]?.hechos || 0} total={conteo[fases[ti]]?.total || 0} />
           )}
           {/* El cardio de después de entrenar: terminada la fuerza, ANTES del
               estiramiento (el estiramiento pasivo va al final). */}

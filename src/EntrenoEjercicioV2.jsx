@@ -113,27 +113,7 @@ const CSS_RUTINA = `
 // calentamiento; lo de cierre DESPUÉS de la última, enfriamiento. Un bloque
 // cuenta como preparación si la mayoría de sus ejercicios lo son (un circuito
 // de movilidad con una plancha sigue siendo el calentamiento).
-const PREPARA = new Set(['cardio', 'movilidad', 'pliometrico', 'agilidad', 'estiramiento_pasivo']);
-const CIERRA = new Set(['cardio', 'movilidad', 'estiramiento_pasivo']);
-const mayoria = (lista, set) => lista.filter(re => set.has(re.ejercicio?.tipo)).length * 2 >= lista.length;
-
-// Para partir los ejercicios sueltos: preparación/cierre por un lado, fuerza
-// por otro.
-export const claseMomento = (re) => (PREPARA.has(re.ejercicio?.tipo) ? 'prep' : 'fuerza');
-
-export function fasesDeTramos(tramos) {
-  const esFuerza = tramos.map(t => !mayoria(t.vueltas[0] || [], PREPARA));
-  const primera = esFuerza.indexOf(true);
-  const ultima = esFuerza.lastIndexOf(true);
-  // Sin nada de fuerza (una rutina de movilidad) no hay momentos que separar.
-  if (primera === -1) return tramos.map(() => null);
-  return tramos.map((t, i) => {
-    if (i < primera) return 'calentamiento';
-    if (i > ultima && mayoria(t.vueltas[0] || [], CIERRA)) return 'enfriamiento';
-    return 'fuerza';
-  });
-}
-
+// La regla vive en momentos.js (gemela de entreno-secciones.js en el CRM).
 // Cada momento con su tono, para distinguirlos de un vistazo: el
 // calentamiento cálido, la fuerza en el azul de Entreno y el cierre en verde.
 const MOMENTO = {
@@ -142,7 +122,7 @@ const MOMENTO = {
   enfriamiento:  { titulo: 'Enfriamiento', bajada: 'Cardio de cierre y estiramientos', Icono: Wind, color: '#2A6A3A', tinte: '#E3F1E6' },
 };
 
-export function SeparadorMomento({ fase, hechos, total }) {
+export function SeparadorMomento({ fase, hechos, total, titulo }) {
   const m = MOMENTO[fase];
   if (!m) return null;
   const listo = total > 0 && hechos >= total;
@@ -152,7 +132,7 @@ export function SeparadorMomento({ fase, hechos, total }) {
         width: 26, height: 26, borderRadius: 999, flex: 'none', display: 'grid', placeItems: 'center',
         background: listo ? VERDE_HECHO : m.tinte, color: listo ? '#FFFFFF' : m.color,
       }}>{listo ? <Check size={14} weight="bold" /> : <m.Icono size={14} weight="fill" />}</span>
-      <div style={{ flex: 1, minWidth: 0, fontSize: 22, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', lineHeight: 1.15 }}>{m.titulo}</div>
+      <div style={{ flex: 1, minWidth: 0, fontSize: 22, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', lineHeight: 1.15 }}>{titulo || m.titulo}</div>
       {total > 0 && (
         <div style={{ fontSize: 15, fontWeight: 600, color: GRIS, fontVariantNumeric: 'tabular-nums', flex: 'none' }}>{listo ? 'Hecho ✓' : `${hechos} de ${total}`}</div>
       )}
