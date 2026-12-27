@@ -1866,10 +1866,10 @@ try {
     const ref = q.locator('[data-referencia-grasa]');
     await ref.waitFor({ timeout: 8000 });
     await espera(600);
-    ok('composición: la tabla de ISSA de su sexo (hombre), con su categoría marcada', (await ref.locator('[data-tabla-issa]').count()) === 1
-      && (await ref.locator('[data-tabla-issa="M"]').count()) === 1 && (await ref.locator('[data-tu-fila]').getAttribute('data-fila-issa')) === 'average'
-      && /18,4/.test(await ref.innerText()) && (await ref.locator('[data-marca-issa]').count()) === 1, await ref.innerText());
-    ok('composición: la fuente completa, sin abreviar', /Fuente: International Sports Sciences Association \(ISSA\)\./.test(await ref.locator('[data-fuente-issa]').innerText()));
+    const grasa = q.locator('[data-tarjeta="Tu % de grasa, en referencia"]');
+    ok('composición: la regla de ISSA de su sexo (hombre), con dónde está hoy y su categoría', (await grasa.locator('[data-tabla-issa="M"]').count()) === 1
+      && /18,4/.test(await grasa.innerText()) && /Average:/.test(await grasa.innerText()) && /Rangos para hombres/.test(await grasa.innerText()), await grasa.innerText());
+    ok('composición: la fuente completa, sin abreviar', /Fuente: International Sports Sciences Association \(ISSA\)\./.test(await q.locator('[data-fuente-issa]').innerText()));
     ok('composición: debajo siguen sus gráficas de peso y % de grasa', (await q.locator('[data-linea-peso] svg').count()) === 1
       && await (async () => { await q.getByRole('button', { name: '% de grasa' }).click(); await espera(300); return (await q.locator('[data-linea-grasa] svg').count()) === 1; })());
     ok('composición: cada cuadro es un kilo (81 de hoy y 3 que ya no están)', await q.locator('[data-kilos]').evaluate(e => `${e.dataset.kilos}+${e.dataset.kilosMenos}`) === '81+3');
