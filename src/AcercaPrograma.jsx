@@ -134,7 +134,7 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, arriba }) {
     <div ref={raiz} data-acerca-programa style={{ maxWidth: 560, margin: '0 auto', padding: '0 20px', paddingTop: arriba, paddingBottom: 'calc(110px + env(safe-area-inset-bottom, 0px))' }}>
       {/* Sin curva, como Videos: la cabecera curva es de Lecturas. */}
       <CabeceraHoy tema="aprende" fondo={false} tituloComoSeccion voz={{
-        etiqueta: 'Acerca del programa', a: 'Tu progreso,', b: 'con método.', tag: 'Indispensable',
+        etiqueta: 'Acerca del programa', a: 'Tu progreso,', b: 'con método.',
         sub: 'Cómo funciona tu proceso: qué hacemos, en qué orden y qué te toca a ti.',
       }} />
 

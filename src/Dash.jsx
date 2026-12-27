@@ -43,6 +43,7 @@ const CLAVE_BIENVENIDA = 'mt:bienvenidaComunidad';
 const bienvenidaVista = () => { try { return !!localStorage.getItem(CLAVE_BIENVENIDA); } catch (e) { return true; } };
 const marcarBienvenida = () => { try { localStorage.setItem(CLAVE_BIENVENIDA, new Date().toISOString()); } catch (e) {} };
 import Firma from './Firma.jsx';
+import PrimerosPasos from './PrimerosPasos.jsx';
 import CabeceraHoy from './CabeceraHoy.jsx';
 import TarjetaBienestar from './Bienestar.jsx';
 import { mejorAvance, fraseAvance, GraficaAvance, diasDeMeta, fraseMeta, GraficaMeta } from './DashGraficas.jsx';
@@ -655,6 +656,12 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
         coach={acciones.recordatoriosCoach || []} alMarcarCoach={acciones.marcarRecordatorio}
         alPrograma={acciones.programa} alMedir={() => setMidiendo(true)} alAbrir={acciones.abrirAprendizaje}
         plan={entrenoOn ? plan : null} coachHoy={entrenoOn ? (ent?.semana?.hoy || []) : []} pedidosCoach={entrenoOn ? (ent?.pedidos_coach || []) : []} lecturasCoach={entrenoOn ? (ent?.lecturas_coach || []) : []} pausas={ent?.pausas || []} kcalHoy={kcalHoy} alIr={alIr} />
+
+      {entrenoOn && ent && ent.primeros && enPrueba() && (
+        <PrimerosPasos name={name} primeros={ent.primeros} hoy={hoy} history={history} detalle={detalle} medidas={ent.medidas} plan={plan} aprende={aprende}
+          libre={vista === 'inicio' && acciones.ventanaLibre !== false && !bienvenida && !verResumen && !midiendo}
+          alMedir={() => setMidiendo(true)} alIr={alIr} alAbrir={acciones.abrirAprendizaje} />
+      )}
 
       {explicar && (
         <ExplicacionSemana semana={semana} history={history} goals={goals} hoy={hoy} alCerrar={() => setExplicar(false)} />

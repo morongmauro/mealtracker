@@ -184,6 +184,7 @@ export default async function handler(req, res) {
     if (accion === 'ciclo') return res.status(200).json(await verCiclo(sb, cliente, { desde: cuerpo.desde, hasta: cuerpo.hasta }, hoy));
     if (!esGet && accion === 'ciclo_activar') return res.status(200).json(await activarCiclo(sb, cliente, cuerpo));
     if (!esGet && accion === 'ciclo_guardar') return res.status(200).json(await guardarCiclo(sb, cliente, cuerpo, hoy));
+    if (!esGet && accion === 'primer_video') return res.status(200).json(await pedirPrimerVideo(cliente, cuerpo, hoy));
     if (accion === 'medidas') return res.status(200).json(await verMedidas(cliente));
     if (accion === 'aprende_datos') return res.status(200).json(await datosAprende(cliente));
     if (!esGet && accion === 'medida') return res.status(200).json(await guardarMedida(cliente, cuerpo, hoy));
@@ -2985,6 +2986,43 @@ async function pedidosDelCoach(cliente, medidas) {
   return out;
 }
 
+// PRIMEROS PASOS · solo para clientes nuevos (sus primeros 30 días). A los
+// demás no se les manda nada, y sin esto la app no muestra ninguna tarea.
+// Nuevo = empezó hace 30 días o menos Y no tiene entrenos más viejos que eso
+// (quien vuelve con una fecha de inicio nueva no es nuevo).
+export const PRIMEROS_DIAS = 30;
+async function primerosPasos(cliente, hoy) {
+  const inicio = String(await inicioCliente(cliente) || '').slice(0, 10);
+  const limite = sumarDiasISO(hoy, -PRIMEROS_DIAS);
+  if (!inicio || inicio < limite) return null;
+  const [hechas, videos] = await Promise.all([
+    todas(`sesiones?select=id,fecha&cliente_id=eq.${cliente.id}&estado=eq.completada&order=fecha.asc`),
+    sb(`videos_tecnica?select=id&cliente_id=eq.${cliente.id}&limit=1`).catch(() => []),
+  ]);
+  if (hechas.length && hechas[0].fecha < limite) return null;
+  // El ejercicio para el primer video: el primero de fuerza de su último entreno.
+  let ejercicio = null;
+  if (hechas.length >= 2 && !(Array.isArray(videos) && videos.length)) {
+    const s = await sb(`series_log?select=ejercicio_id&sesion_id=eq.${hechas[hechas.length - 1].id}&completada=is.true&peso=gt.0&order=id.asc&limit=1`).catch(() => []);
+    const id = Array.isArray(s) && s[0] && s[0].ejercicio_id;
+    const e = id ? await sb(`ejercicios?select=id,nombre&id=eq.${id}&limit=1`).catch(() => []) : [];
+    if (Array.isArray(e) && e[0]) ejercicio = { id: e[0].id, nombre: e[0].nombre };
+  }
+  return { desde: inicio, entrenos: hechas.length, video: !!(Array.isArray(videos) && videos.length), ejercicio };
+}
+
+// «Graba un video de técnica» (primeros pasos): deja el pedido puesto, igual
+// que si lo pidiera el coach, para que salga en ese ejercicio la próxima vez.
+async function pedirPrimerVideo(cliente, cuerpo, hoy) {
+  const p = await primerosPasos(cliente, hoy);
+  if (!p) return { ok: false, motivo: 'no_es_nuevo' };
+  if (p.video) return { ok: true, ya: true };
+  if (!p.ejercicio) return { ok: false, motivo: 'sin_ejercicio' };
+  await sb('videos_tecnica', { method: 'POST', headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify({ user_id: cliente.user_id, cliente_id: cliente.id, ejercicio_id: p.ejercicio.id, ejercicio_nombre: p.ejercicio.nombre, estado: 'pedido', pedido_en: hoy }) });
+  return { ok: true, ejercicio: p.ejercicio.nombre };
+}
+
 async function verDash(cliente, hoy) {
   const desde = sumarDiasISO(lunesDe(hoy), -7 * (DASH_SEMANAS - 1));
   const lunes = lunesDe(hoy), domingo = sumarDiasISO(lunesDe(hoy), 6);
@@ -3063,7 +3101,8 @@ async function verDash(cliente, hoy) {
   const pausas = (await leerAusencias(sb, cliente.id, sumarDiasISO(hoy, -7), sumarDiasISO(hoy, 400)).catch(() => []))
     .filter(a => a.pausa === 'aprobada' && a.pausa_resuelta_en && String(a.pausa_resuelta_en).slice(0, 10) >= sumarDiasISO(hoy, -21))
     .map(a => ({ id: a.id, desde: a.desde, hasta: a.hasta, dias: a.pausa_dias || diasDe(a), restantes: restantesAlVolver(a), aprobada_en: a.pausa_resuelta_en }));
-  return { cierre, sexo, pedidos_coach: pedidosCoach, lecturas_coach: lecturasCoach, pausas, ...armarDash({
+  const primeros = await primerosPasos(cliente, hoy).catch(() => null);
+  return { ...(primeros ? { primeros } : {}), cierre, sexo, pedidos_coach: pedidosCoach, lecturas_coach: lecturasCoach, pausas, ...armarDash({
     hoy, fases: listaFases, sesiones: sesiones.map(x => (bloques.has(x.rutina_id) ? { ...x, bloque: true } : x)), series, nombres, alias, programa,
     actividades: Array.isArray(actividades) ? actividades : [],
     medidas: Array.isArray(medidas) ? medidas : [],

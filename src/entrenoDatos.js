@@ -144,6 +144,8 @@ export const api = {
   // «Esta semana no la hago».
   cambiarRutina: (name, datos) => pedir({ accion: 'cambiar_rutina', name, ...datos }),
   quitarDia:     (name, datos) => pedir({ accion: 'quitar_dia', name, ...datos }),
+  // Primeros pasos: dejar pedido el primer video de técnica.
+  primerVideo:   (name) => pedir({ accion: 'primer_video', name }),
   // Medición corporal, peso y fotos que puso el coach: «ya lo hice».
   registrar: (name, datos) => pedir({ accion: 'registrar', name, ...datos }),
 

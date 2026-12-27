@@ -1,0 +1,60 @@
+// ─────────────────────────────────────────────────────────────────────────
+// PRIMEROS PASOS · qué tarea toca (pura, para poder probarla)
+//
+// Siete tareas para quien empieza. No van por día sino por momento: la comida
+// sale a la hora de comer, el entreno el día que toca rutina, la cápsula el
+// día de descanso. Una ventana al día (y otra solo si ya hizo la anterior).
+// Nada se acumula: si no entró varios días, ve lo más útil para hoy. Lo que
+// hace por su cuenta se marca solo. Con dos «Ahora no», esa ventana no insiste.
+// ─────────────────────────────────────────────────────────────────────────
+export const PASOS = ['peso', 'comida', 'entreno', 'capsula', 'dia', 'video', 'logro'];
+
+// d: { esNuevo, hora, medidas, comidas, diasRegistrados, diaCompleto, entrenos,
+//      tocaRutina, capsulas, video, puedeVideo }
+export function hechas(d, e = {}) {
+  const m = e.hechas || {};
+  return {
+    peso: d.medidas > 0 || !!m.peso, comida: d.comidas > 0 || !!m.comida, entreno: d.entrenos > 0 || !!m.entreno,
+    capsula: d.capsulas > 0 || !!m.capsula, dia: !!d.diaCompleto || !!m.dia, video: !!d.video || !!m.video, logro: !!m.logro,
+  };
+}
+// Las que tienen sentido AHORA, la más útil primero.
+export function posibles(d, e = {}) {
+  const h = hechas(d, e), l = [];
+  if (!h.entreno && d.tocaRutina) l.push('entreno');
+  if (!h.comida && d.hora >= 7) l.push('comida');
+  if (!h.peso) l.push('peso');
+  if (!h.capsula && !d.tocaRutina) l.push('capsula');
+  if (!h.dia && h.comida && d.comidas >= 3) l.push('dia');
+  if (!h.video && d.entrenos >= 2 && d.puedeVideo) l.push('video');
+  if (!h.logro && PASOS.slice(0, 6).every(k => h[k])) l.push('logro');
+  // El primer día empieza por su punto de partida.
+  if (!Object.keys(e.vistas || {}).length && l.includes('peso')) return ['peso', ...l.filter(x => x !== 'peso')];
+  return l;
+}
+// Qué mostrar: { ventana } la tarea, { listo } el reconocimiento, { linea } la
+// línea del Dash. `e` es lo guardado: vistas {tarea: fecha}, no {tarea: veces},
+// hechas, celebradas, dia y cuántas ventanas van hoy.
+export function decidir(d, e = {}, hoy) {
+  if (!d.esNuevo) return null;
+  const h = hechas(d, e), n = PASOS.filter(k => h[k]).length;
+  if (n === PASOS.length) return null;
+  // Lo que se le mostró como tarea y ya hizo: se reconoce una sola vez.
+  const listo = PASOS.slice(0, 6).find(k => h[k] && (e.vistas || {})[k] && !(e.celebradas || {})[k]);
+  if (listo) return { listo, n };
+  const l = posibles(d, e);
+  if (!l.length) return null;
+  const van = e.dia === hoy ? e.van || 0 : 0;
+  // La segunda del día, solo si la primera ya quedó hecha.
+  const libre = van === 0 || (van === 1 && h[e.ultima]);
+  const t = l.find(k => ((e.no || {})[k] || 0) < 2 && (e.noHoy || {})[k] !== hoy);
+  return { ventana: libre && t ? t : null, linea: t || l[0], n };
+}
+export function anotar(e = {}, tipo, k, hoy) {
+  const x = { ...e, vistas: { ...e.vistas }, no: { ...e.no }, noHoy: { ...e.noHoy }, hechas: { ...e.hechas }, celebradas: { ...e.celebradas } };
+  if (tipo === 'vista') { x.vistas[k] = x.vistas[k] || hoy; x.van = (e.dia === hoy ? e.van || 0 : 0) + 1; x.dia = hoy; x.ultima = k; }
+  if (tipo === 'no') { x.no[k] = (x.no[k] || 0) + 1; x.noHoy[k] = hoy; }
+  if (tipo === 'hecha') x.hechas[k] = hoy;
+  if (tipo === 'celebrada') x.celebradas[k] = hoy;
+  return x;
+}

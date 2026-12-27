@@ -81,11 +81,11 @@ if (typeof window !== 'undefined') {
   const raiz = document.documentElement;
   const splashV2 = raiz.classList.contains('splash-v2');
   const conEntrada = raiz.classList.contains('intro-completa');
-  // Completa en la primera apertura del día (~3,2 s); corta (la misma
-  // secuencia más corta, ~1,8 s) en las demás de ese día (index.html ›
+  // Completa en la primera apertura del día (~2,8 s); corta (la misma
+  // secuencia más corta, ~1,5 s) en las demás de ese día (index.html ›
   // intro-corta). En las dos el blob es de vidrio casi todo el tiempo.
-  const ENTRADA_MS = 3200;
-  const ENTRADA_CORTA_MS = 1800;
+  const ENTRADA_MS = 2800;
+  const ENTRADA_CORTA_MS = 1500;
   const esPrimeraDelDia = () => {
     try {
       const d = new Date(), dia = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
