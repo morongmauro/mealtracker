@@ -25,7 +25,8 @@
 // en las casillas, íconos de línea y, debajo, «Lo que viene»: los próximos
 // días con el nombre completo de cada cosa, que en una casilla no se lee.
 // ─────────────────────────────────────────────────────────────────────────
-import { lote25 } from './vistaApp.js';
+import { fotoRutina } from './fotoRutina.js';
+import { lote25, enPrueba } from './vistaApp.js';
 import { vibrar as vibrarL25 } from './vibrar.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -1106,6 +1107,8 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
   const [error, setError] = useState(null);
   const [abierto, setAbierto] = useState(null);
   const [registrando, setRegistrando] = useState(null);
+  const [diaSemana, setDiaSemana] = useState(null);     // el día abierto en «Tu semana»
+  const [verSemana, setVerSemana] = useState(false);    // los siete días, uno por uno
   const [directo, setDirecto] = useState(null);        // { ev, fecha }: lo que se tocó en «Tu semana»
   const [catalogo, setCatalogo] = useState(() => cacheCatalogo.get(nombre) || null);
   const [aviso, setAviso] = useState(null);
@@ -1408,9 +1411,12 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
         <>
           {/* Sin línea: lo separa el título y el espacio, como en el Dash. */}
           <h2 style={{ fontSize: 22, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em', margin: '18px 2px 12px' }}>Tu semana</h2>
-          <div data-vista="semana" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {enPrueba() && <SemanaEnFila semana={semana} porFecha={porFecha} hoy={hoy} elegido={diaSemana} alElegir={(f) => setDiaSemana(x => (x === f ? null : f))}
+            abierta={verSemana} alAbrir={() => { setVerSemana(v => !v); setDiaSemana(null); }} />}
+          <div data-vista="semana" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: enPrueba() ? 8 : 0 }}>
             {semana.map((f, i) => {
               const d = porFecha[f];
+              if (enPrueba() && !verSemana && diaSemana !== f) return null;
               return <FilaDiaV2 key={f} fecha={f} etiqueta={DIAS_V2[i]} dia={d} P={P} hoy={hoy} fase={fase} sinRegistrosHoy
                 sobre={arrastre && arrastre.sobre === f && arrastre.desde !== f} origen={arrastre && arrastre.desde === f}
                 arrastrable={arrastrable(d)}
@@ -1654,6 +1660,7 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
   const registros = (dia?.eventos || []).filter(e => e.registra && !e.saltado);
   const otros = (dia?.eventos || []).filter(e => !e.registra);
   const n = r ? ejerciciosDe[r.id] : null;
+  const foto = enPrueba() && r ? fotoRutina(r.nombre) : null;
   const bloques = bloquesDe(dia);
   const [respira, setRespira] = useState(false);
   const delCoachFilas = filasDelCoach(delCoach, registros, pendientes);
@@ -1680,8 +1687,12 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
             width: '100%', textAlign: 'left', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
             background: P.base, color: '#fff', borderRadius: 20, padding: '16px 18px',
             boxShadow: '0 8px 22px color-mix(in srgb, var(--ent-accent, #5F6670) 28%, transparent)',
-          }}>
-            <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.85 }}>
+            // La foto de su tipo de rutina (Upper, Lower, Push, Pull, Leg): se
+            // elige sola por el nombre. Sin tipo, queda en su color.
+            ...(foto ? { backgroundColor: '#24262A', backgroundImage: `linear-gradient(180deg, rgba(15,15,17,0.12) 0%, rgba(15,15,17,0.55) 38%, rgba(15,15,17,0.90) 100%), url(${foto})`, backgroundSize: 'cover', backgroundPosition: 'center 28%',
+              borderRadius: 28, minHeight: 236, padding: 18, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' } : {}),
+          }} data-foto={foto || undefined}>
+            <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.85, display: foto && !hecha && dia.estado !== 'en_curso' && !dia.extra ? 'none' : undefined }}>
               {hecha ? 'Fuerza · ya la hiciste' : dia.estado === 'en_curso' ? 'Fuerza · a medias' : dia.extra ? 'Fuerza · la añadiste tú' : 'Fuerza'}
             </div>
             <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.15, marginTop: 2 }}>{r.nombre}</div>
@@ -1694,6 +1705,7 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
             <span data-hoy-empezar style={{
               marginTop: 10, display: 'inline-flex', alignItems: 'center', gap: 6, background: '#fff', color: P.ink,
               borderRadius: 999, padding: '9px 14px 9px 16px', fontSize: 15, fontWeight: 800,
+              ...(foto ? { marginTop: 14, justifyContent: 'center', height: 52, fontSize: 16.5, color: '#1F1F1F' } : {}),
             }}>
               {hecha && <CheckCircle size={17} weight="fill" color={P.base} />}
               {hecha ? 'Ver lo que hiciste' : dia.estado === 'en_curso' ? 'Seguir la rutina' : 'Empezar la rutina'}
@@ -2572,6 +2584,35 @@ function LeyendaCal({ ciclo = false }) {
   </>);
 }
 
+// «Tu semana» de un vistazo: los siete días en una fila. Tocar un día abre lo
+// suyo debajo; «Ver los siete días» los muestra todos (y ahí se arrastran).
+function SemanaEnFila({ semana, porFecha, hoy, elegido, alElegir, abierta, alAbrir }) {
+  return (
+    <div data-semana-fila style={{ background: '#fff', borderRadius: 28, padding: '14px 8px 6px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)' }}>
+        {semana.map((f, i) => {
+          const d = porFecha[f], est = estadoCal(d, hoy), esHoy = f === hoy;
+          const toca = !!(d && (d.rutina || d.hecho)), hecha = est === 'hecha' || !!(d && d.hecho && d.hecho.reemplazo);
+          const algoMas = !!(d && ((d.actividades || []).length || (d.eventos || []).length || bloquesDe(d).length || d.corte_pago || d.ausencia));
+          const nombre = d && (d.hecho || d.rutina) ? corto(d.hecho && d.hecho.reemplazo ? d.hecho : d.rutina || d.hecho) : d && d.ausencia ? motivoTexto(d.ausencia) : 'descanso';
+          return (
+            <button key={f} data-dia-fila={f} data-estado={hecha ? 'hecha' : toca ? est || 'pendiente' : 'libre'} aria-pressed={elegido === f} aria-label={`${DIAS_V2[i]} ${Number(f.slice(8))}: ${nombre}${hecha ? ', hecha' : ''}`} onClick={() => alElegir(f)}
+              style={{ border: 0, background: elegido === f ? 'rgba(118,118,128,0.10)' : 'transparent', borderRadius: 16, padding: '6px 0 7px', minHeight: 68, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+              <span style={{ fontSize: 14, fontWeight: esHoy ? 800 : 600, color: esHoy ? TEXT : '#5F5F64' }}>{esHoy ? 'Hoy' : 'LMXJVSD'[i]}</span>
+              <span style={{ width: 34, height: 34, borderRadius: 99, display: 'grid', placeItems: 'center', boxSizing: 'border-box',
+                background: hecha ? AMARILLO_CAL : toca && !esHoy ? '#EFECE5' : 'transparent', border: esHoy && !hecha ? `2.5px solid ${TEXT}` : 'none', color: TEXT }}>
+                {hecha ? <Check size={17} weight="bold" /> : !toca && !esHoy ? <i style={{ width: 5, height: 5, borderRadius: 9, background: '#C9C4B8' }} /> : null}
+              </span>
+              <i aria-hidden="true" style={{ width: 5, height: 5, borderRadius: 9, background: algoMas ? '#46965A' : 'transparent' }} />
+            </button>
+          );
+        })}
+      </div>
+      <button data-ver-siete onClick={alAbrir} aria-expanded={abierta} style={{ width: '100%', minHeight: 44, border: 0, background: 'none', fontFamily: 'inherit', fontSize: 14.5, fontWeight: 700, color: '#2F6CC4', cursor: 'pointer' }}>{abierta ? 'Ver menos' : 'Ver los siete días'}</button>
+    </div>
+  );
+}
+
 function FilaSemanaCal({ primera, fecha, etiqueta, dia, P, hoy, fase, ejerciciosDe, sobre, origen, arrastrable, alTocar, alAgregar }) {
   const esHoy = fecha === hoy;
   const est = estadoCal(dia, hoy);
@@ -2587,32 +2628,36 @@ function FilaSemanaCal({ primera, fecha, etiqueta, dia, P, hoy, fase, ejercicios
     ...(dia?.corte_pago ? [{ k: 'pago', c: AMBAR_PAGO, I: CurrencyDollar, t: 'Corte de tu mensualidad' }] : []),
     ...(dia?.inicio_ciclo ? [{ k: 'ini', c: TEXT_MUTED, I: Flag, t: 'Empieza tu ciclo nuevo' }] : []),
   ];
-  const estilo = est === 'hecha' ? { background: GRAFITO_CAL, color: '#fff' }
+  // Menos cosas a la vez: los siete días iguales y solo resalta hoy. Lo hecho
+  // lleva su chulo amarillo; lo que falta, nada (se ve en el nombre).
+  const calma = enPrueba();
+  const estilo = calma ? (esHoy ? { padding: 0 } : { padding: 0 }) : est === 'hecha' ? { background: GRAFITO_CAL, color: '#fff' }
     : est === 'movida' ? { outline: `1.5px dashed ${GRAFITO_CAL}`, outlineOffset: -1.5, background: 'rgba(255,255,255,0.7)', color: GRAFITO_CAL }
     : est === 'perdida' ? { background: '#fff', boxShadow: 'inset 0 0 0 1.5px #D5D2CA', color: '#6E6E73' } : { background: '#fff', boxShadow: `inset 0 0 0 1.5px ${GRAFITO_CAL}`, color: GRAFITO_CAL };
   return (
     <div data-fecha={fecha} role="button" tabIndex={0} onClick={alTocar} style={{
       display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', cursor: dia ? 'pointer' : 'default',
-      borderTop: primera ? 'none' : '0.5px solid rgba(60,60,67,0.12)', background: sobre ? P.tint : 'transparent', opacity: origen ? 0.5 : 1,
-    }}>
+      borderTop: primera || (calma && esHoy) ? 'none' : '0.5px solid rgba(60,60,67,0.12)', background: sobre ? P.tint : calma && esHoy ? GRAFITO_CAL : 'transparent', opacity: origen ? 0.5 : 1,
+      ...(calma ? { minHeight: 64, ...(esHoy ? { color: '#fff', borderRadius: 20, margin: '0 6px', padding: '10px 10px' } : {}) } : {}),
+    }} data-hoy-cal={esHoy ? '1' : undefined}>
       <div style={{ width: 40, flex: 'none', textAlign: 'center' }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: TEXT_MUTED, letterSpacing: '0.01em', }}>{etiqueta}</div>
+        <div style={{ fontSize: calma ? 14 : 12, fontWeight: calma ? 600 : 700, color: calma && esHoy ? 'rgba(255,255,255,0.8)' : TEXT_MUTED, letterSpacing: '0.01em', }}>{etiqueta}</div>
         <div style={{ width: 30, height: 30, margin: '2px auto 0', borderRadius: 99, display: 'grid', placeItems: 'center', fontSize: 16, fontWeight: 750,
-          background: esHoy ? GRAFITO_CAL : 'transparent', color: esHoy ? '#fff' : TEXT }}>{Number(fecha.slice(8))}</div>
+          background: esHoy && !calma ? GRAFITO_CAL : 'transparent', color: esHoy ? (calma ? AMARILLO_CAL : '#fff') : TEXT }}>{Number(fecha.slice(8))}</div>
       </div>
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: calma ? 3 : 5 }}>
         {r ? (
           <div {...(dia?.rutina ? (arrastrable || {}) : {})} data-chip={est === 'hecha' ? 'hecha' : est || 'pendiente'} data-reemplazo={rem ? '1' : undefined} onContextMenu={e => e.preventDefault()} style={{
             padding: '9px 12px', borderRadius: 12, WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none', ...estilo,
           }}>
             <div style={{ fontSize: 16, fontWeight: 750 }}>
-              {est === 'hecha' && <span style={{ color: AMARILLO_CAL }}>✓ </span>}{corto(r)}
+              {est === 'hecha' && !calma && <span style={{ color: AMARILLO_CAL }}>✓ </span>}{corto(r)}
             </div>
-            {sub && <div style={{ fontSize: 12.5, opacity: est === 'hecha' ? 0.7 : 0.62, marginTop: 1 }}>{sub}</div>}
+            {sub && !(calma && est === 'hecha') && <div style={{ fontSize: calma ? 14 : 12.5, opacity: calma ? 0.75 : est === 'hecha' ? 0.7 : 0.62, marginTop: 1 }}>{sub}</div>}
           </div>
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 30 }}>
-            <span style={{ fontSize: 15, fontWeight: 600, color: dia && dia.ausencia ? '#2F6CC4' : '#68686D' }}>{dia ? (dia.ausencia ? `${motivoTexto(dia.ausencia)} · no cuenta` : 'Descanso') : '—'}</span>
+            <span style={{ fontSize: 15, fontWeight: 600, color: calma && esHoy ? '#fff' : dia && dia.ausencia ? '#2F6CC4' : '#68686D' }}>{dia ? (dia.ausencia ? `${motivoTexto(dia.ausencia)} · no cuenta` : 'Descanso') : '—'}</span>
             {alAgregar && <button onClick={(e) => { e.stopPropagation(); alAgregar(); }} style={{ border: 'none', background: 'none', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 650, color: TEXT_MUTED, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}><Plus size={13} weight="bold" /> Añadir</button>}
           </div>
         )}
@@ -2624,13 +2669,14 @@ function FilaSemanaCal({ primera, fecha, etiqueta, dia, P, hoy, fase, ejercicios
         )}
         {bloquesDe(dia).map(b => <ChipBloque key={b.id} b={b} />)}
         {extras.map(x => (
-          <div key={x.k} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: TEXT_MUTED }}>
+          <div key={x.k} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: calma ? 14 : 13, color: calma && esHoy ? 'rgba(255,255,255,0.8)' : TEXT_MUTED }}>
             {x.I ? <span style={{ display: 'inline-flex', flex: 'none' }}><x.I size={14} weight="bold" color={x.c} /></span>
               : <i style={{ width: 6, height: 6, borderRadius: 99, background: x.c, flex: 'none', margin: '0 4px' }} />}
             <span style={{ minWidth: 0 }}>{x.t}</span>
           </div>
         ))}
       </div>
+      {calma && r && (est === 'hecha' || rem) && <span aria-hidden="true" data-hecha-cal style={{ width: 28, height: 28, borderRadius: 99, background: AMARILLO_CAL, color: GRAFITO_CAL, display: 'grid', placeItems: 'center', flex: 'none' }}><Check size={15} weight="bold" /></span>}
     </div>
   );
 }

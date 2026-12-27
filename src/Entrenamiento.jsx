@@ -323,12 +323,12 @@ export default function Entrenamiento({ name, seccionV2 = null, alSeccionV2, rec
       <Envoltorio>
         {/* Marca para la app: con una rutina abierta no se sube al volver a Entreno. */}
         <span data-rutina-abierta hidden />
-        <VistaRutina
+        <div data-pantalla><VistaRutina
           key={`${rutinaId}:${rutinaFecha || ''}`}
           name={name} rutinaId={rutinaId} plan={plan} compacta={compacta} planeada={rutinaPlan}
           fechaSesion={rutinaFecha} atrasada={rutinaAtrasada} onRetomar={(f) => { setRutinaAtrasada(false); setRutinaFecha(f); }}
           onVolver={() => { setRutinaId(null); setRutinaFecha(null); setRutinaAtrasada(false); borrarRutinaAbierta(); cargarPlan(); }}
-        />
+        /></div>
       </Envoltorio>
     );
   }
@@ -1904,6 +1904,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
 
       {cerrandoHoja && (
         <HojaCierre
+          fue={prueba ? comoLeFue(datos, marcadas) : null} conteo={conteoRef.current}
           hechas={hechas} total={totalSeries} guardando={cerrando} error={errorCierre}
           escritas={escritas} onMarcarEscritas={marcarEscritas} onRevisar={revisarEscritas}
           onCancelar={() => { if (!cerrando) setCerrandoHoja(false); }}
@@ -2482,9 +2483,11 @@ const tintaIntensidad = (n) => {
 const SIGNIFICADO_INTENSIDAD = (n) => n <= 2 ? 'Muy suave' : n <= 4 ? 'Suave' : n === 5 ? 'Moderado'
   : n <= 7 ? 'Exigente' : n === 8 ? 'Muy exigente' : n === 9 ? 'Casi al límite' : 'Al límite';
 
-function HojaCierre({ hechas, total, onCerrar, onSaltar, onCancelar, guardando, error, escritas = [], onMarcarEscritas, onRevisar }) {
+function HojaCierre({ fue = null, conteo = null, hechas, total, onCerrar, onSaltar, onCancelar, guardando, error, escritas = [], onMarcarEscritas, onRevisar }) {
   const [rpe, setRpe] = useState(null);
   const [nota, setNota] = useState('');
+  const nuevo = !!fue && hechas > 0;
+  const [conNota, setConNota] = useState(false);
   // Lo escrito sin marcar: se resuelve aquí (marcar, revisar o dejar sin contar).
   const [resueltas, setResueltas] = useState(false);
   const conReps = escritas.filter(e => e.reps != null).length;
@@ -2518,21 +2521,43 @@ function HojaCierre({ hechas, total, onCerrar, onSaltar, onCancelar, guardando, 
           margin: '0 auto 16px',
         }} />
 
-        {hechas > 0 && (
+        {hechas > 0 && !nuevo && (
           <div data-cierre-check style={{
             width: 50, height: 50, borderRadius: '50%', display: 'grid', placeItems: 'center', marginBottom: 12,
             background: '#1F1F1F',
           }}><Check size={26} strokeWidth={3} color="#F2C94C" /></div>
         )}
         {/* Sin «x de y series»: lo que cuenta es que entrenó, no lo que faltó. */}
-        <div style={{ fontSize: hechas > 0 ? 27 : 19, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+        {nuevo && (() => {
+          const completo = conteo && conteo.total && conteo.hechos >= conteo.total;
+          const lista = fue.caso === 'pesado' && conteo ? [{ nombre: 'Ejercicios hechos', texto: `${conteo.hechos} de ${conteo.total}` }] : fue.lista;
+          return (
+            <div data-como-le-fue={fue.caso}>
+              <div style={{ fontSize: 28, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.12, textWrap: 'balance' }}>{fue.titulo || (completo ? 'Viniste y terminaste' : 'Viniste y entrenaste')}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
+                <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 99, background: '#1F1F1F', color: '#F2C94C', display: 'grid', placeItems: 'center', fontSize: 16, fontWeight: 800, flex: 'none' }}>M</span>
+                <span style={{ fontSize: 16, color: TEXT, lineHeight: 1.35 }}>{fue.frase}</span>
+              </div>
+              {lista.length > 0 && <div style={{ marginTop: 16, background: '#FFFFFF', borderRadius: 20, padding: '4px 16px' }}>
+                {lista.slice(0, 4).map((x, i) => (
+                  <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: '11px 0', borderTop: i ? '1px solid rgba(31,31,31,0.09)' : 0, fontSize: 16 }}>
+                    <span style={{ flex: 1, minWidth: 0, fontWeight: 600, color: TEXT }}>{x.nombre}</span>
+                    <b style={{ fontWeight: 750, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: fue.verde ? '#2A6A3A' : TEXT }}>{x.texto}</b>
+                  </div>
+                ))}
+                {lista.length > 4 && <div style={{ padding: '10px 0', borderTop: '1px solid rgba(31,31,31,0.09)', fontSize: 15, color: TEXT_MUTED }}>y {lista.length - 4} más</div>}
+              </div>}
+            </div>
+          );
+        })()}
+        {!nuevo && <><div style={{ fontSize: hechas > 0 ? 27 : 19, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
           {hechas > 0 ? 'Entreno terminado' : 'Aún no marcas ninguna serie'}
         </div>
         <div style={{ fontSize: hechas > 0 ? 15 : 13, color: TEXT_MUTED, marginTop: 4 }}>
           {hechas > 0
             ? 'Buen trabajo. Cuéntale a tu coach cómo te fue.'
             : 'Si hoy no pudiste entrenar, díselo a tu coach. Cuenta como día saltado, no como entreno.'}
-        </div>
+        </div></>}
 
         {escritas.length > 0 && !resueltas && (
           <div data-escritas style={{ marginTop: 16, padding: '12px 13px', borderRadius: 12, background: '#FFF6E0' }}>
@@ -2591,13 +2616,14 @@ function HojaCierre({ hechas, total, onCerrar, onSaltar, onCancelar, guardando, 
           </div>
           {/* Del 6 al 9: la zona donde se progresa. */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8, marginTop: 7 }}>
-            <div data-zona-progreso style={{ gridColumn: '1 / 5', textAlign: 'center' }}>
+            <div data-zona-progreso style={{ gridColumn: '1 / 5', textAlign: nuevo ? 'left' : 'center' }}>
               <div style={{ height: 7, border: '2px solid #46965A', borderTop: 0, borderRadius: '0 0 8px 8px' }} />
               <div style={{ fontSize: 13, fontWeight: 800, color: '#2A6A3A', marginTop: 4, whiteSpace: 'nowrap' }}>Zona de progreso</div>
             </div>
+            {nuevo && rpe && <div data-significado-intensidad className="mt-pop" style={{ gridColumn: '1 / 6', textAlign: 'right', marginTop: -31, fontSize: 16, fontWeight: 750, color: TEXT }}>{rpe}, {SIGNIFICADO_INTENSIDAD(rpe).toLowerCase()}</div>}
           </div>
         </div>
-        {rpe && (() => {
+        {!nuevo && rpe && (() => {
           const nombre = SIGNIFICADO_INTENSIDAD(rpe);
           return (
             <div data-significado-intensidad style={{ marginTop: 12, padding: '11px 14px', borderRadius: 12, background: SURFACE_2, display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -2608,14 +2634,17 @@ function HojaCierre({ hechas, total, onCerrar, onSaltar, onCancelar, guardando, 
         })()}
         </>}
 
-        <textarea
+        {nuevo && !conNota && <button data-dejar-nota onClick={() => setConNota(true)} style={{
+          width: '100%', marginTop: 18, height: 50, borderRadius: 999, border: 0, background: '#FFFFFF', color: TEXT, fontFamily: 'inherit', fontSize: 16, fontWeight: 700, cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9 }}><ChatCircle size={20} /> Dejarle una nota</button>}
+        {(!nuevo || conNota) && <textarea autoFocus={nuevo}
           value={nota} onChange={e => setNota(e.target.value)} rows={2}
           placeholder={hechas > 0 ? '¿Algo que deba saber tu coach? (opcional)' : '¿Qué pasó? (opcional)'}
           style={{
             width: '100%', marginTop: 16, padding: '11px 12px', borderRadius: 12,
             border: `1px solid ${BORDER}`, background: SURFACE_2,
-            fontSize: 14, color: TEXT, fontFamily: 'inherit', resize: 'none', outline: 'none',
-          }} />
+            fontSize: nuevo ? 16 : 14, color: TEXT, fontFamily: 'inherit', resize: 'none', outline: 'none',
+          }} />}
 
         {error && (
           <div role="alert" style={{
@@ -2722,6 +2751,35 @@ function BarraCuenta({ cuenta, queda, onPausa, onListo }) {
 
 // Sin récord, lo mejor de hoy contra la última vez: la serie que más subió (en
 // proporción), en peso o en reps. Es con lo que abre el cierre.
+// Cómo le fue hoy frente a la última vez, ejercicio por ejercicio: el peso más
+// alto de sus series (y, con el mismo peso, las reps). De aquí sale lo que le
+// dice el cierre. Solo compara lo que de verdad se puede comparar.
+export function comoLeFue(datos, marcadas) {
+  const sube = [], igual = [], baja = [], reps = [];
+  ((datos && datos.ejercicios) || []).forEach(re => {
+    const ult = ((re.ultima_vez && re.ultima_vez.series) || []).filter(a => Number(a.reps) > 0);
+    const hoy = Object.keys(marcadas).filter(k => k.startsWith(`${re.id}:`)).map(k => marcadas[k]).filter(m => m && Number(m.reps) > 0);
+    if (!ult.length || !hoy.length) return;
+    const u = hoy[0].unidad || 'kg', nombre = nombresEj(re.ejercicio).grande;
+    const pa = Math.max(...ult.map(a => Number(convertir(a.peso, a.unidad || 'kg', u)) || 0)), pm = Math.max(...hoy.map(m => Number(convertir(m.peso, m.unidad || 'kg', u)) || 0));
+    if (pa > 0 && pm > 0) {
+      const d = Math.round((pm - pa) * 100) / 100;
+      // Menos de 0,3 es redondeo entre kg y libras, no un cambio.
+      if (d > 0.3) return sube.push({ nombre, texto: `+${String(d).replace(".", ",")} ${u}` });
+      if (d < -0.3) return baja.push({ nombre });
+    } else if (pa > 0 || pm > 0) return;
+    const ra = Math.max(...ult.map(a => Number(a.reps))), rm = Math.max(...hoy.map(m => Number(m.reps)));
+    if (rm > ra) reps.push({ nombre, texto: `+${rm - ra} ${rm - ra === 1 ? 'rep' : 'reps'}` });
+    else igual.push({ nombre, texto: pm > 0 ? `${String(Math.round(pm * 100) / 100).replace(".", ",")} ${u}` : `${rm} reps` });
+  });
+  const n = (l) => `${l.length} ${l.length === 1 ? 'ejercicio' : 'ejercicios'}`;
+  if (sube.length) return { caso: 'subio', titulo: `Hoy moviste más peso en ${n(sube)}`, frase: 'Así se construye, serie a serie.', lista: sube, verde: true };
+  if (reps.length) return { caso: 'reps', titulo: `Hoy hiciste más reps en ${n(reps)}`, frase: 'Así se construye, serie a serie.', lista: reps, verde: true };
+  if (baja.length) return { caso: 'pesado', titulo: null, frase: 'Hay días pesados. Este también suma.', lista: [] };
+  if (igual.length) return { caso: 'igual', titulo: 'Mantuviste tus pesos', frase: 'Mantener también cuenta. La próxima buscamos una rep más.', lista: igual };
+  return { caso: 'primera', titulo: 'Entreno terminado', frase: 'Lo de hoy queda guardado. La próxima vez vas a ver contra qué comparar.', lista: [] };
+}
+
 export function mejoraDeHoy(datos, marcadas) {
   let top = null;
   ((datos && datos.ejercicios) || []).forEach(re => {

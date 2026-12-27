@@ -5814,6 +5814,18 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
     setActiveModal(null);
   };
 
+  // «Anotar» en una opción del chat: la registra tal cual, con sus cantidades.
+  const anotarOpcion = useCallback((opt, tipo) => {
+    const sub = opt.subtotal || {}, items = opt.items || [];
+    if (!items.length) return;
+    haptic(12);
+    const suma = (k) => (sub[k] != null ? Number(sub[k]) : items.reduce((a, x) => a + (Number(x[k]) || 0), 0));
+    const ne = { id: Date.now(), meal: tipo || predictMealType(), items, kcal: suma('kcal'), p: suma('p'), c: suma('c'), g: suma('g'),
+      time: new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }), rawInput: nombreOpcion(items) };
+    setEntries(e => [...e, ne]);
+    setMessages(m => [...m, { role: 'assistant', content: 'logged', isLogged: true, entryId: ne.id, ts: Date.now() }]);
+  }, []);
+
   // Memoize the rendered chat messages list so unrelated state changes
   // (opening/closing sheets, modals, animations) don't trigger re-iteration
   // of N messages. On mobile this is the difference between snappy and
@@ -5837,6 +5849,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
         favSignature={favSignature}
         onOpenLearning={openLearning}
         onOpenRecetario={abrirRecetarioEn}
+        onAnotarOpcion={anotarOpcion}
         v2={v2}
       />
     </div>
@@ -8748,6 +8761,38 @@ function AvisoCalculo({ texto }) {
 // Con la visual nueva, la explicación larga sale solo la PRIMERA vez (se
 // lee una vez y luego estorba en el chat); después, una línea y los botones.
 const NOTA_RECETARIO_VISTA = 'mt:notaRecetarioVista';
+// Las opciones del chat: nombre, dos datos y «Anotar». Al tocar el nombre
+// salen las cantidades. (Antes: cada alimento con su cifra y cuatro macros.)
+function nombreOpcion(items) {
+  const n = items.map(it => String(it.name || '').split(/[,(]/)[0].trim()).filter(Boolean).slice(0, 3).map((x, i) => (i ? x.toLowerCase() : x));
+  return n.length < 2 ? (n[0] || 'Opción') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`;
+}
+function OpcionesChat({ options, titulo, tipo = null, onAnotar, onAbrir, query }) {
+  const [abierta, setAbierta] = useState(null);
+  const [puestas, setPuestas] = useState({});
+  return (
+    <div data-opciones-chat>
+      <div style={{ fontSize: 16, fontWeight: 750, color: TEXT, marginBottom: 2 }}>{titulo}</div>
+      {options.map((opt, i) => (
+        <div key={i} data-opcion={i} style={{ padding: '12px 0', borderBottom: '1px solid rgba(31,31,31,0.09)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <button type="button" aria-expanded={abierta === i} onClick={() => setAbierta(a => (a === i ? null : i))} style={{ flex: 1, minWidth: 0, minHeight: 44, border: 0, background: 'none', padding: 0, textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer' }}>
+              <span style={{ display: 'block', fontSize: 16, fontWeight: 700, color: TEXT, lineHeight: 1.25 }}>{nombreOpcion(opt.items)}</span>
+              {opt.subtotal && <span className="num" style={{ display: 'block', fontSize: 14.5, color: TEXT_MUTED, marginTop: 2 }}>{Math.round(opt.subtotal.kcal || 0)} kcal, {Math.round(opt.subtotal.p || 0)} g de proteína</span>}
+            </button>
+            {onAnotar && <button type="button" data-anotar-opcion disabled={!!puestas[i]} onClick={() => { setPuestas(p => ({ ...p, [i]: true })); onAnotar(opt, tipo); }}
+              style={{ flex: 'none', height: 44, padding: '0 18px', borderRadius: 999, border: 0, background: puestas[i] ? '#E1F0E4' : '#1F1F1F', color: puestas[i] ? '#24663A' : '#fff', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>{puestas[i] ? 'Anotada' : 'Anotar'}</button>}
+          </div>
+          {abierta === i && <div data-opcion-cantidades style={{ marginTop: 8 }}>{opt.items.map((it, j) => (
+            <div key={j} className="num" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14.5, color: TEXT_MUTED, padding: '3px 0' }}><span>{it.name}{it.amount ? `, ${it.amount}` : ''}</span><span>{Math.round(it.kcal || 0)} kcal</span></div>
+          ))}</div>}
+        </div>
+      ))}
+      {typeof onAbrir === 'function' && <button type="button" onClick={() => onAbrir(query ? { query } : {})} style={{ width: '100%', minHeight: 48, border: 0, background: 'none', padding: 0, display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'inherit', fontSize: 15.5, fontWeight: 650, color: TEXT, cursor: 'pointer' }}><ChefHat size={19} strokeWidth={1.9} /> {query ? 'Recetas con esto' : 'Ver el recetario'}</button>}
+    </div>
+  );
+}
+
 function NotaRecetario({ onAbrir, query = '', v2 = v2Activa() }) {
   const [larga] = useState(() => { try { return !(v2 && localStorage.getItem(NOTA_RECETARIO_VISTA)); } catch (e) { return true; } });
   useEffect(() => { if (v2 && larga) { try { localStorage.setItem(NOTA_RECETARIO_VISTA, '1'); } catch (e) { /* nada */ } } }, [v2, larga]);
@@ -8915,7 +8960,7 @@ function TextoChatV2({ texto }) {
   });
 }
 
-const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, goals, totals, entries, historyDetail, onEdit, onDelete, onFavorite, onAcceptFavSuggestion, onDismissFavSuggestion, onAcceptAutoFav, onDismissAutoFav, favoriteIngredients = [], onOpenPerformance, onSeparateAppended, favoriteSignatures, favSignature, onOpenLearning, onOpenRecetario, v2 = false }) {
+const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, onAnotarOpcion, goals, totals, entries, historyDetail, onEdit, onDelete, onFavorite, onAcceptFavSuggestion, onDismissFavSuggestion, onAcceptAutoFav, onDismissAutoFav, favoriteIngredients = [], onOpenPerformance, onSeparateAppended, favoriteSignatures, favSignature, onOpenLearning, onOpenRecetario, v2 = false }) {
   const message = v2 ? limpiarEmojis(mensajeOriginal) : mensajeOriginal;
   const { ACCENT, ACCENT_DARK, ACCENT_PASTEL, ACCENT_LIGHT, BORDER } = v2 ? PALETA_CHAT_V2 : PALETA_CHAT;
   // ── PROPUESTAS DEL RECETARIO ─────────────────────────────────────────
@@ -9618,6 +9663,20 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, go
               })()}
             </div>
           )}
+        </div>
+      </div>
+    );
+  }
+
+  if (v2 && (message.isMealSuggestion || message.isGapSuggestions) && message.data && !message.data.missingFavorites && (message.data.options || []).length) {
+    const { options, mealType, gaps = [] } = message.data;
+    const falta = message.isGapSuggestions ? gaps.filter(g => g.remaining > 0 && g.goal > 0 && g.remaining / g.goal >= 0.1).slice(0, 2).map(g => `${Math.round(g.remaining)} ${g.unit} de ${g.label}`) : [];
+    return (
+      <div className="flex justify-start fade-up">
+        <div className="max-w-[94%] w-full" style={{ background: '#FFFFFF', borderRadius: 24, borderBottomLeftRadius: 8, padding: '16px 16px 8px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
+          {falta.length > 0 && <div style={{ fontSize: 15, color: TEXT, marginBottom: 10 }}>Hoy te faltan <b>{falta.join(' y ')}</b>.</div>}
+          <OpcionesChat options={options} titulo="Con lo que sueles comer" tipo={mealType || null} onAnotar={onAnotarOpcion} onAbrir={onOpenRecetario} query={queryDeItems(options)} />
+          <AvisoCalculo texto="Es un cálculo con los ingredientes que registraste como habituales. Para criterio personalizado, consulta con tu coach." />
         </div>
       </div>
     );

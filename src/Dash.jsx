@@ -45,6 +45,7 @@ const marcarBienvenida = () => { try { localStorage.setItem(CLAVE_BIENVENIDA, ne
 import Firma from './Firma.jsx';
 import CabeceraHoy from './CabeceraHoy.jsx';
 import TarjetaBienestar from './Bienestar.jsx';
+import { mejorAvance, fraseAvance, GraficaAvance, diasDeMeta, fraseMeta, GraficaMeta } from './DashGraficas.jsx';
 import TarjetaSemana from './TarjetaSemana.jsx';
 import { TarjetaCiclo } from './MiCiclo.jsx';
 import { enPrueba, lote25, DESVANECIDO_BORDE, verComposicion } from './vistaApp.js';
@@ -450,7 +451,7 @@ const CSS_DASH_COMPACTO = `
 [data-dash-inicio] section [style*="padding: 7px 0px"]{padding-top:4px!important;padding-bottom:4px!important}
 `;
 const Marco = React.forwardRef(({ children, inicio = false }, ref) => (
-  <div ref={ref} {...(inicio ? { 'data-dash-inicio': '' } : {})} style={{
+  <div ref={ref} {...(inicio ? { 'data-dash-inicio': '' } : { 'data-pantalla': '' })} style={{
     // Vista en prueba: 20 px a los lados, como Entrenamiento y Alimentación.
     position: 'relative', maxWidth: 560, margin: '0 auto', padding: enPrueba() ? '0 20px' : '0 16px',
     paddingTop: 'calc(62px + env(safe-area-inset-top, 0px))',
@@ -611,6 +612,8 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
     .map(w => ({ v: Math.min(100, Math.round((w.hechos / w.planeados) * 100)), fecha: w.desde,
       ...(ent?.semana?.desde && w.desde === ent.semana.desde && w.hechos < w.planeados ? { curso: { texto: `va ${w.hechos} de ${w.planeados}` } } : {}) }));
   const promedio8 = ochoSemanas.length ? Math.round(ochoSemanas.reduce((a, p) => a + p.v, 0) / ochoSemanas.length) : null;
+  const avance = enPrueba() ? mejorAvance(ent?.pesos) : null;
+  const metaSemana = enPrueba() && comida.metaK && comida.registrados7 ? (() => { const d = diasDeMeta(history, comida.metaK, hoy); return d.some(x => x.kcal != null) ? d : null; })() : null;
   const kcal14 = comida.ultimos.filter(d => d.kcal != null).map(d => ({ v: d.kcal, fecha: d.fecha }));
 
   return (
@@ -679,7 +682,12 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
       <TarjetaSemana semanas={ent?.semanas} history={history} goals={goals} hoy={hoy} alIr={alIr} />
 
       {/* Protagonista 1: entrenamiento */}
-      {entrenoOn && (
+      {entrenoOn && avance && !falloEnt && (
+        <Tarjeta titulo="Entrenamiento" accion={<VerMas que="entreno" onClick={() => setVista('entreno')} />} detalle={fraseAvance(avance)}>
+          <GraficaAvance e={avance} hoy={hoy} />
+        </Tarjeta>
+      )}
+      {entrenoOn && !(avance && !falloEnt) && (
         <Tarjeta titulo="Entrenamiento" accion={<VerMas que="entreno" onClick={() => setVista('entreno')} />}
           detalle={ent?.semana ? `Esta semana · ${fechaCorta(ent.semana.desde)} al ${fechaCorta(ent.semana.hasta)}` : 'Esta semana'}>
           {falloEnt ? (
@@ -735,8 +743,13 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
       )}
 
       {/* Protagonista 2: alimentación */}
-      <Tarjeta titulo="Alimentación" accion={<VerMas que="comida" onClick={() => setVista('comida')} />} detalle={comida.metaK && comida.registrados7 ? 'Tu promedio de los últimos 7 días registrados, contra tu meta.' : null}>
-        {!comida.metaK ? (
+      <Tarjeta titulo="Alimentación" accion={<VerMas que="comida" onClick={() => setVista('comida')} />} detalle={metaSemana ? fraseMeta(metaSemana) : comida.metaK && comida.registrados7 ? 'Tu promedio de los últimos 7 días registrados, contra tu meta.' : null}>
+        {metaSemana && <GraficaMeta dias={metaSemana} metaK={comida.metaK} />}
+        {metaSemana ? (
+          <div style={{ marginTop: 4 }}>
+            <BarraPct etiqueta="Proteína" pct={comida.promedio.p?.pct} valor={comida.promedio.p?.valor} meta={comida.meta.p} color={C_PROTEIN} />
+          </div>
+        ) : !comida.metaK ? (
           <div style={{ fontSize: 14, color: TEXT_MUTED, marginTop: 12 }}>Tu coach aún no carga tu meta. Cuando lo haga, aquí ves cómo vas con ella.</div>
         ) : !comida.registrados7 ? (
           <div style={{ fontSize: 14, color: TEXT_MUTED, marginTop: 8, lineHeight: 1.3 }}>Registra tu comida y aquí ves tu promedio de la semana contra tu meta.</div>
@@ -1751,7 +1764,7 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 6 }}>
           <div data-prota-texto style={{ flex: 1, minWidth: 0, fontSize: 19, fontWeight: 800, letterSpacing: '-0.02em', color: TEXT, lineHeight: 1.18 }}>{p0.texto}</div>
           {(p0.ir || p0.marcar) && (
-            <button data-prota-ir onClick={p0.ir || p0.marcar} style={{ flex: 'none', height: 46, padding: '0 18px', border: 'none', borderRadius: 999, background: TEXT, color: '#fff', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Ir ahora</button>
+            <button data-prota-ir onClick={p0.ir || p0.marcar} style={{ flex: 'none', height: 46, padding: '0 18px', border: 'none', borderRadius: 999, background: TEXT, color: '#fff', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>{p0.id === 'hoy-rutina' ? 'Ver rutina' : /^hoy-l-/.test(p0.id) ? 'Leer' : p0.id === 'hoy-comida' ? 'Anotar' : 'Ir ahora'}</button>
           )}
         </div>
         {(aLaVista.length > 0 || ocultos > 0) && (

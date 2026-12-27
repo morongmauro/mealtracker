@@ -250,3 +250,6 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   });
 }
+
+// iOS solo pinta :active si la página escucha el toque.
+try { document.addEventListener('touchstart', () => {}, { passive: true }); } catch (e) { /* nada */ }

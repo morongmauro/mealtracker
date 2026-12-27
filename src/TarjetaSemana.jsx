@@ -18,6 +18,7 @@
 import React, { useState } from 'react';
 import { aFecha } from './entrenoDatos.js';
 import { armarSemana } from './semanaResumen.js';
+import { enPrueba } from './vistaApp.js';
 
 const TXT = '#1F1F1F', MUT = '#5F5F64', SUAVE = '#68686D', LINEA = '#F3F1EB';
 const AZUL = '#2F6CC4', VERDE_TXT = '#2F7F45', AMARILLO = '#F2C94C', OCRE = '#8A6A12';
@@ -54,6 +55,30 @@ const Dias = ({ dias, hoyIdx = -1 }) => (
     })}
   </div>
 );
+// La semana en dos filas: rutinas (amarillo) y comida (verde). Se lee sin
+// texto: con visto, hecho; anillo, hoy; vacío, no; puntito, ese día no toca.
+const VERDE_LLENO = '#46965A';
+const Filas = ({ filas, hoyIdx }) => {
+  const rejilla = { display: 'grid', gridTemplateColumns: '64px repeat(7, 1fr)', alignItems: 'center' };
+  const fila = (nombre, lista, color, visto) => lista && (
+    <div data-semana-fila={nombre.toLowerCase()} style={{ ...rejilla, marginTop: 7 }}>
+      <span style={{ fontSize: 14, fontWeight: 700, color: TXT }}>{nombre}</span>
+      {lista.map((e, i) => (
+        <span key={i} data-dia={e} role="img" aria-label={`${nombre}, ${LETRAS[i]}: ${LEIDO[e]}`} style={{ justifySelf: 'center', width: 32, height: 32, borderRadius: 99, boxSizing: 'border-box', display: 'grid', placeItems: 'center',
+          ...(e === 'ok' ? { background: color } : e === 'hoy' ? { boxShadow: `inset 0 0 0 2.5px ${TXT}` } : e === 'libre' ? {} : { background: '#EFECE5' }) }}>
+          {e === 'ok' ? <Visto color={visto} /> : e === 'libre' ? <span style={{ width: 5, height: 5, borderRadius: 9, background: '#C9C4B8' }} /> : null}
+        </span>
+      ))}
+    </div>
+  );
+  return (
+    <div data-semana-filas style={{ marginTop: 14 }}>
+      <div style={rejilla} aria-hidden="true"><span />{LETRAS.map((l, i) => <span key={i} style={{ justifySelf: 'center', fontSize: 14, fontWeight: i === hoyIdx ? 800 : 600, color: i === hoyIdx ? TXT : MUT }}>{i === hoyIdx ? 'Hoy' : l}</span>)}</div>
+      {fila('Rutinas', filas.rutinas, AMARILLO, TXT)}
+      {fila('Comida', filas.comida, VERDE_LLENO, '#fff')}
+    </div>
+  );
+};
 const Etiqueta = ({ children, color = OCRE }) => <div style={{ fontSize: 13, fontWeight: 700, color, lineHeight: 1.35 }}>{children}</div>;
 const Cabeza = ({ nombre, cifra }) => (
   <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginTop: 3 }}>
@@ -110,14 +135,25 @@ export default function TarjetaSemana({ semanas, history, goals, hoy, alIr }) {
         <h3 style={{ margin: '3px 0 0', fontSize: 21, fontWeight: 700, color: TXT, letterSpacing: '-0.02em', lineHeight: 1.2 }}>{S.logro}</h3>
         <Fichas fichas={S.fichasPasada} />
         <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${LINEA}` }}>
-          <Etiqueta>Esta semana vamos por</Etiqueta>
-          <Cabeza nombre={S.nombreFoco} cifra={S.cifra} />
+          <Cabeza nombre="Esta semana" cifra={S.cifraActual} />
         </div>
-        <Dias dias={S.dias} hoyIdx={S.dow} />
+        <Filas filas={S.filas} hoyIdx={S.dow} />
         {S.tipLunes && <Frase>{S.tipLunes}</Frase>}
       </section>
     );
   }
+
+  // Martes a sábado, en la vista de todos: lo que falta, y la semana en dos
+  // filas. (La semana pasada se cuenta el lunes, y con detalle en «Ver más».)
+  if (enPrueba()) return (
+    <section data-tarjeta-semana="filas" style={caja}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
+        <h3 style={{ margin: 0, fontSize: 20, fontWeight: 750, color: TXT, letterSpacing: '-0.02em', lineHeight: 1.2 }}>{S.titularActual}</h3>
+        <div data-semana-cifra style={{ fontSize: 15, color: MUT, whiteSpace: 'nowrap' }}><b style={{ fontSize: 22, fontWeight: 750, color: TXT, letterSpacing: '-0.02em' }}>{S.cifraActual.num}</b> {S.cifraActual.de}</div>
+      </div>
+      <Filas filas={S.filas} hoyIdx={S.dow} />
+    </section>
+  );
 
   // Martes a sábado: el foco de esta semana.
   const resumen = [P.planeados > 0 ? `${P.hechos ?? 0}/${P.planeados} rutinas` : null, `${P.comida}/7 días de comida`].filter(Boolean).join(' · ');

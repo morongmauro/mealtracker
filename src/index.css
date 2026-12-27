@@ -58,3 +58,21 @@ html.em-video-completo iframe[data-centro]{position:fixed !important;inset:0 !im
    una mano): el botón se ve igual, pero se acierta. */
 .toque-44 { position: relative; }
 .toque-44::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); border-radius: inherit; }
+
+/* Lo que se toca, responde: mientras el dedo está encima se hunde un poco y
+   cambia de tono. `scale` va aparte de `transform`, así no le quita el sitio
+   a nada que ya se mueva. (main.jsx pone el «touchstart» que iOS pide.) */
+:where(html[data-v2]) :where(button, a[href], [role="button"], label[data-toca]):not(:disabled) { transition: scale .14s cubic-bezier(.2,.8,.2,1), filter .14s ease; -webkit-tap-highlight-color: transparent; }
+html[data-v2] :is(button, a[href], [role="button"]):not(:disabled):active { scale: .965; filter: brightness(.93); transition-duration: .04s; }
+html[data-v2] :is([data-fecha], [data-hoy-rutina], [data-receta], [data-cerrado]):active { scale: .985; }
+/* Un botón oscuro se aclara: oscurecerlo no se vería. */
+html[data-v2] :is(button, a[href])[style*="background: rgb(31, 31, 31)"]:active, html[data-v2] button[style*="background: rgb(29, 29, 31)"]:active { filter: brightness(1.45); }
+
+/* Al entrar a una pantalla (la rutina, una sección del Dash, otra pestaña) lo
+   nuevo llega suave; antes cambiaba de golpe. */
+html[data-v2] :is([data-pantalla], [data-calendario-v2], [data-vista="mes"], [data-vista="semana-cal"], [data-vista="semana"] > *) { animation: pantallaEntra .26s cubic-bezier(.2,.8,.2,1); }
+@keyframes pantallaEntra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-v2] :is([data-pantalla], [data-calendario-v2], [data-vista]) , html[data-v2] [data-vista] > * { animation: none; }
+  html[data-v2] :is(button, a[href], [role="button"]):active { scale: none; }
+}

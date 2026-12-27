@@ -214,7 +214,10 @@ export default function CabeceraHoy({ tema = 'entreno', voz, titulo, firma = fal
           <div data-blob-cabecera style={{ position: 'relative', width: ARO_G.blob, height: ARO_G.blob }}>
             {/* Misma forma de siempre; el tono es un pastel del módulo y la
                 sombra, suave, de su color. */}
-            {vidrio
+            {/* Sin el cuadro de vidrio detrás del aro (dic 2026): no decía nada y le
+                quitaba fuerza al dato. El blob queda para la marca: la entrada y
+                los reconocimientos. */}
+            {prueba ? null : vidrio
               ? <BlobVidrio tam={ARO_G.blob}
                   color={blanco && COLORES_MODULO[tema] ? hexDe(COLORES_MODULO[tema].p) : (MANCHA_VIDRIO[tema] || color)}
                   segundo={blanco && COLORES_MODULO[tema] ? hexDe(COLORES_MODULO[tema].q) : null} />

@@ -90,6 +90,15 @@ export function armarSemana({ semanas = [], history = {}, goals = {}, hoy }) {
     return esHoy ? 'hoy' : paso ? 'nada' : 'futuro';
   };
   const dias = Array.from({ length: 7 }, (_, i) => estadoDia(i));
+  // Las dos filas de la semana: rutinas y comida, con la misma lectura.
+  const filas = {
+    rutinas: diasF ? diasF.map((d, i) => { const f = sumarDias(lunes, i); return d.hecho ? 'ok' : !d.plan ? 'libre' : f === hoy ? 'hoy' : f < hoy ? 'nada' : 'futuro'; }) : null,
+    comida: Array.from({ length: 7 }, (_, i) => { const f = sumarDias(lunes, i); return deComida(f) ? 'ok' : f === hoy ? 'hoy' : f < hoy ? 'nada' : 'futuro'; }),
+  };
+  const planA = actual.planeados || 0, hechoA = actual.hechos || 0, faltanA = Math.max(0, planA - hechoA);
+  const titularActual = planA ? (faltanA ? `Te falta${faltanA === 1 ? '' : 'n'} ${faltanA} rutina${faltanA === 1 ? '' : 's'}` : `Cumpliste tus ${planA} rutinas`)
+    : actual.comida ? `Llevas ${actual.comida} ${actual.comida === 1 ? 'día' : 'días'} de comida` : 'Tu semana empieza hoy';
+  const cifraActual = planA ? { num: String(hechoA), de: `/ ${planA}` } : { num: String(actual.comida), de: '/ 7' };
 
   // La frase de tu coach para hoy: concreta y alcanzable, nunca un regaño.
   const hoyComida = deComida(hoy), ayer = sumarDias(hoy, -1), ayerComida = ayer >= lunes ? deComida(ayer) : null;
@@ -146,6 +155,6 @@ export function armarSemana({ semanas = [], history = {}, goals = {}, hoy }) {
   }
 
   return { modo: dow === 0 ? 'completa' : dow === 6 ? 'comparativo' : 'corta', dow, hoy, lunes, lunesPasado, domingoPasado, pasada, actual, metaP, titular, foco, sumar, protCorta,
-    dias, frase, cifra, nombreFoco, logro, fichasPasada: fichasDe(pasada, null), fichasActual: fichasDe(actual, pasada), tipLunes, paso };
+    dias, filas, titularActual, cifraActual, frase, cifra, nombreFoco, logro, fichasPasada: fichasDe(pasada, null), fichasActual: fichasDe(actual, pasada), tipLunes, paso };
 }
 

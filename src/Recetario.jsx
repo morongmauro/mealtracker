@@ -3425,7 +3425,7 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
         {/* Meta nutricional — píldora compacta de UNA fila (la meta la
             administra el coach desde el CRM; aquí solo se consulta). */}
         {v2 ? (
-        <div data-meta-v2 style={vista === 'recetas'
+        <div data-meta-v2 style={vista === 'recetas' && lote25() ? { display: 'none' } : vista === 'recetas'
           // En Recetas la meta es una línea, sin tarjeta: las recetas empiezan más arriba.
           ? { padding: '0 4px', display: 'flex', alignItems: 'baseline', gap: 10 }
           : { background: '#FFFFFF', boxShadow: SOMBRA_V2, borderRadius: 20, padding: '11px 16px', display: 'flex', alignItems: 'baseline', gap: 10 }}>
@@ -3613,17 +3613,14 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
               <div className="flex items-center justify-center" style={{ width: v2 && lote25() ? 44 : 48, height: v2 && lote25() ? 44 : 48, borderRadius: v2 ? 999 : 12, background: v2 ? ACCENT_PASTEL : SURFACE_2, fontSize: v2 && lote25() ? 22 : 24, flexShrink: 0 }}>{recipe.icon}</div>)}
               {v2 ? (
                 <div className="flex-1 min-w-0" data-receta-tarjeta-v2 style={conFoto ? { padding: '12px 14px 12px 0', alignSelf: 'center' } : undefined}>
-                  <div className="truncate" style={{ fontSize: 15.5, fontWeight: 750, color: TEXT, letterSpacing: '-0.01em' }}>{favs.includes(recipe.id) && <EstrellaV2 data-tarjeta-favorita size={15} weight="fill" color={AMARILLO} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 5 }} />}{recipe.name}</div>
-                  <div className="truncate" style={{ fontSize: 12.5, color: TEXT_MUTED, marginTop: 2 }}>
+                  <div className={lote25() ? '' : 'truncate'} style={{ fontSize: lote25() ? 17 : 15.5, fontWeight: 750, color: TEXT, letterSpacing: '-0.01em', lineHeight: 1.2 }}>{favs.includes(recipe.id) && <EstrellaV2 data-tarjeta-favorita size={15} weight="fill" color={AMARILLO} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 5 }} />}{recipe.name}</div>
+                  <div className="truncate" style={{ fontSize: 12.5, color: TEXT_MUTED, marginTop: 2, display: lote25() ? 'none' : undefined }}>
                     {lote25() ? null : <>{displaySlot(recipe.slot)} · </>}{recipe.time} · {COST_LABELS[META[recipe.id].cost]}{isHighProtein(recipe) && <> · <span style={{ color: '#2A6A3A', fontWeight: 650 }}>Alta proteína</span></>}
                   </div>
                   {lote25() ? (
-                    // Lote 28 (opción C, solo Mauro): kcal y macros en chips de los colores de la marca.
-                    <div className="num" data-receta-chips style={{ display: 'flex', gap: 10, marginTop: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                      <i style={{ ...CHIP_MACRO, color: TEXT }}>{r0(sc.totals.kcal)} kcal</i>
-                      <i style={{ ...CHIP_MACRO, color: '#A8460B' }}>P {r0(sc.totals.p)}</i>
-                      <i style={{ ...CHIP_MACRO, color: '#8A6A0C' }}>C {r0(sc.totals.c)}</i>
-                      <i style={{ ...CHIP_MACRO, color: '#2F6CC4' }}>G {r0(sc.totals.g)}</i>
+                    // Dos datos para escoger: calorías y proteína. Lo demás, al abrirla.
+                    <div className="num" data-receta-chips style={{ fontSize: 14.5, color: TEXT_MUTED, marginTop: 3, lineHeight: 1.35 }}>
+                      {recipe.time}<br />{r0(sc.totals.kcal)} kcal, {r0(sc.totals.p)} g de proteína
                     </div>
                   ) : (
                   <div className="num" style={{ fontSize: 12.5, color: TEXT_MUTED, marginTop: 4 }}>
