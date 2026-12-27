@@ -1714,7 +1714,7 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
         // Ícono de línea, sin círculo de fondo: con círculo parecía un botón.
         <span aria-hidden="true" data-icono-hoy style={{ width: 22, height: 22, flex: 'none', color: it.color, display: 'grid', placeItems: 'center' }}><it.Icono size={19} weight="regular" /></span>
       )}
-      <button onClick={it.ir || it.marcar || undefined} style={{ flex: 1, minWidth: 0, minHeight: 40, display: 'flex', alignItems: 'center', gap: 6, border: 0, background: 'none', padding: '6px 4px 6px 0', fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
+      <button onClick={it.ir || it.marcar || undefined} style={{ flex: 1, minWidth: 0, minHeight: 44, display: 'flex', alignItems: 'center', gap: 6, border: 0, background: 'none', padding: '6px 4px 6px 0', fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
         {/* Peso normal (no negrita en cada renglón) y hasta dos líneas: el
             texto completo, sin «…» a la mitad. */}
         <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 500, color: TEXT, lineHeight: 1.3, letterSpacing: '-0.005em', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', textDecoration: hecho ? 'line-through' : 'none' }}>{it.texto}</span>
@@ -1761,28 +1761,20 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
         </section>
       );
     }
-    const [p0, ...resto] = pendHoy;
     const hechosHoy = hoyItems.filter(i => i.hecho);
-    const aLaVista = abierta ? resto : resto.slice(0, TOPE - 1);
-    const ocultos = resto.length - (TOPE - 1);
+    const aLaVista = abierta ? pendHoy : pendHoy.slice(0, TOPE);
+    const ocultos = pendHoy.length - TOPE;
     return (
-      // Lo siguiente, con el único botón; debajo, hasta dos renglones de texto
-      // completo. Lo demás queda plegado en «y N más»: nunca un chorrero.
-      <section data-recordatorios-dash data-prota-dash data-hoy-hechos={`${hoyHechos}/${hoyItems.length}`} style={{ marginTop: 12, background: '#FFFFFF', borderRadius: 28, padding: `12px 16px ${aLaVista.length || ocultos > 0 ? 0 : 12}px`, boxShadow: sombra }}>
+      // Lo de hoy en renglones iguales y tranquilos, sin botón negro: el Dash
+      // dice qué toca y al tocarlo lleva a su sección. La rutina se empieza
+      // solo en Entreno (dic 2026). Lo que pase de tres, en «y N más».
+      <section data-recordatorios-dash data-prota-dash data-hoy-hechos={`${hoyHechos}/${hoyItems.length}`} style={{ marginTop: 12, background: '#FFFFFF', borderRadius: 28, padding: `12px 16px ${ocultos > 0 ? 0 : 6}px`, boxShadow: sombra }}>
         {cab}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 6 }}>
-          <div data-prota-texto style={{ flex: 1, minWidth: 0, fontSize: 19, fontWeight: 800, letterSpacing: '-0.02em', color: TEXT, lineHeight: 1.18 }}>{p0.texto}</div>
-          {(p0.ir || p0.marcar) && (
-            <button data-prota-ir onClick={p0.ir || p0.marcar} style={{ flex: 'none', height: 46, padding: '0 18px', border: 'none', borderRadius: 999, background: TEXT, color: '#fff', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>{p0.id === 'hoy-rutina' ? 'Ver rutina' : /^hoy-l-/.test(p0.id) ? 'Leer' : p0.id === 'hoy-comida' ? 'Anotar' : 'Ir ahora'}</button>
-          )}
+        <div data-hoy-renglones style={{ marginTop: 2 }}>
+          {aLaVista.map((it, n) => fila(it, n, false))}
+          {abierta && hechosHoy.map((it, n) => fila(it, aLaVista.length + n, true))}
+          {ocultos > 0 && plegar(abierta ? 'Ver menos' : `y ${ocultos} más`, abierta)}
         </div>
-        {(aLaVista.length > 0 || ocultos > 0) && (
-          <div data-hoy-renglones style={{ marginTop: 10, borderTop: '1px solid #F0EDE6' }}>
-            {aLaVista.map((it, n) => fila(it, n, false))}
-            {abierta && hechosHoy.map((it, n) => fila(it, aLaVista.length + n, true))}
-            {ocultos > 0 && plegar(abierta ? 'Ver menos' : `y ${ocultos} más`, abierta)}
-          </div>
-        )}
       </section>
     );
   }
