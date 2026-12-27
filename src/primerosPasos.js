@@ -21,6 +21,8 @@ export function hechas(d, e = {}) {
 // Las que tienen sentido AHORA, la más útil primero.
 export function posibles(d, e = {}) {
   const h = hechas(d, e), l = [];
+  // En la muestra se recorren las siete seguidas (con «Ahora no» pasa a la que sigue).
+  if (d.muestra) return PASOS.filter(k => !h[k]);
   if (!h.entreno && d.tocaRutina) l.push('entreno');
   if (!h.comida && d.hora >= 7) l.push('comida');
   if (!h.peso) l.push('peso');
@@ -46,7 +48,7 @@ export function decidir(d, e = {}, hoy) {
   if (!l.length) return null;
   const van = e.dia === hoy ? e.van || 0 : 0;
   // La segunda del día, solo si la primera ya quedó hecha.
-  const libre = van === 0 || (van === 1 && h[e.ultima]);
+  const libre = d.muestra || van === 0 || (van === 1 && h[e.ultima]);
   const t = l.find(k => ((e.no || {})[k] || 0) < 2 && (e.noHoy || {})[k] !== hoy);
   return { ventana: libre && t ? t : null, linea: t || l[0], n };
 }

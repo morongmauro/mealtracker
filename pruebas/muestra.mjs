@@ -165,7 +165,7 @@ await Promise.all([
   ok(caja[0] >= 0 && caja[1] <= caja[2], 'el botón se ve entero en la pantalla', caja);
   const huella = () => p.evaluate(() => JSON.stringify(['mt:name', 'mt:goals', 'mt:sesion', 'mt:history', 'mt:messages'].map(k => localStorage.getItem(k))));
   const h0 = await huella(); m.fugas.length = 0;
-  await bot.evaluate(e => e.click()); await p.waitForTimeout(4000);
+  await bot.evaluate(e => e.click()); await p.locator('[data-muestra="viejo"]').click(); await p.waitForTimeout(4000);
   ok(/Hola, Sofía/.test(await texto(p)), 'al tocarlo se abre la muestra');
   ok(!m.fugas.length, 'y ya nada va al servidor', m.fugas);
   await p.locator('[data-salir-muestra]').first().click(); await p.waitForTimeout(4000);

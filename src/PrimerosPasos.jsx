@@ -9,7 +9,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, CaretRight } from '@phosphor-icons/react';
 import { PASOS, decidir, anotar, hechas } from './primerosPasos.js';
-import { enVerComo } from './verComo.js';
+import { enVerComo, muestraNueva } from './verComo.js';
 import { api } from './entrenoDatos.js';
 
 const TXT = '#1F1F1F', AMARILLO = '#F2C94C';
@@ -42,7 +42,7 @@ export default function PrimerosPasos({ name, primeros, hoy, history, detalle, m
     const dias = Object.keys(detalle || {}).map(f => { const x = detalle[f]; return Array.isArray(x) ? x.length : Array.isArray(x && x.entries) ? x.entries.length : 0; });
     const dia = plan && Array.isArray(plan.dias) ? plan.dias.find(x => x.es_hoy || x.fecha === hoy) : null;
     return {
-      esNuevo: !!primeros && !(primeros.desde > hoy) && !enVerComo(), hora: new Date().getHours(),
+      esNuevo: !!primeros && !(primeros.desde > hoy) && (!enVerComo() || muestraNueva()), muestra: muestraNueva(), hora: new Date().getHours(),
       medidas: (medidas || []).length, comidas: dias.reduce((a, b) => a + b, 0) || Object.values(history || {}).filter(h => Number(h && h.kcal) > 0).length,
       diaCompleto: dias.some(n => n >= 3), entrenos: (primeros && primeros.entrenos) || 0, tocaRutina: !!(dia && dia.rutina && !dia.hecha),
       capsulas: caps ? caps.piezas.filter(p => p.vista).length : 0, video: !!(primeros && primeros.video), puedeVideo: !!(primeros && primeros.ejercicio),
@@ -63,7 +63,9 @@ export default function PrimerosPasos({ name, primeros, hoy, history, detalle, m
   }, [q && q.listo, q && q.ventana, libre, abierta]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!q && !abierta) return null;
 
-  const h = hechas(d, e), n = PASOS.filter(k => h[k]).length;
+  const h = hechas(d, e);
+  // En la muestra las siete van en orden, aunque no las haga de verdad.
+  const n = d.muestra && abierta ? PASOS.indexOf(abierta.k) : PASOS.filter(k => h[k]).length;
   const cerrar = (no) => {
     const { tipo, k } = abierta;
     if (tipo === 'listo') guardar(anotar(e, 'celebrada', k, hoy));
@@ -79,7 +81,7 @@ export default function PrimerosPasos({ name, primeros, hoy, history, detalle, m
     if (k === 'comida' || k === 'dia') return alIr && alIr('comida', 'chat');
     if (k === 'entreno') return alIr && alIr('entreno', 'hoy');
     if (k === 'capsula') { const c = caps && caps.piezas.find(p => !p.vista); return c && alAbrir ? alAbrir(`cap:${c.id}`) : alIr && alIr('aprende', 'lecturas'); }
-    if (k === 'video') return api.primerVideo(name).then(r => { if (r && r.ok) guardar(anotar(e, 'hecha', 'video', hoy)); }).catch(() => {});
+    if (k === 'video') return api.primerVideo(name).then(r => { if (d.muestra || (r && r.ok)) guardar(anotar(e, 'hecha', 'video', hoy)); }).catch(() => {});
     return undefined;
   };
   const deLinea = q && q.linea && !q.listo ? q.linea : null;
@@ -103,7 +105,7 @@ export default function PrimerosPasos({ name, primeros, hoy, history, detalle, m
 function Ventana({ tipo, k, n, d, ejercicio, alHacer, alCerrar, alVer }) {
   const logro = k === 'logro', listo = tipo === 'listo';
   const x = logro ? { t: 'Mira lo que lograste', p: 'Ya sabes usar todo. De aquí en adelante, tu semana y yo te vamos guiando.', b: 'Seguir' } : listo ? { ...LISTO[k], b: 'Listo' } : TAREA[k];
-  const p = k === 'video' && ejercicio && !listo ? x.p.replace('ese ejercicio', `«${ejercicio.nombre}»`) : x.p;
+  const p = k === 'video' && ejercicio && !listo ? x.p.replace('ese ejercicio', `«${ejercicio.nombre}»`) : k === 'capsula' && !listo && d.tocaRutina ? x.p.replace('Hoy descansas. ', '') : x.p;
   const boton = (primario) => ({ width: '100%', height: 54, borderRadius: 999, marginTop: 10, border: primario ? 0 : '1.5px solid #DAD6CB', background: primario ? AMARILLO : '#fff', color: TXT, fontFamily: 'inherit', fontSize: 16.5, fontWeight: primario ? 750 : 650, cursor: 'pointer' });
   return (
     <div data-primeros-ventana={k} data-tipo={tipo} role="dialog" aria-modal="true" aria-label={x.t} onClick={(ev) => { if (ev.target === ev.currentTarget) alCerrar(true); }}
@@ -119,7 +121,7 @@ function Ventana({ tipo, k, n, d, ejercicio, alHacer, alCerrar, alVer }) {
         </div>
         <div aria-hidden="true" style={{ display: 'flex', gap: 5, margin: '14px 0' }}>{PASOS.map((q, i) => <i key={q} style={{ flex: 1, height: 5, borderRadius: 5, background: i < n ? TXT : '#E6E2D7' }} />)}</div>
         <img src={FOTO[k]} alt="" style={{ display: 'block', width: '100%', height: 'min(210px, 26vh)', objectFit: 'cover', borderRadius: 22, background: '#EFECE5' }} />
-        {logro && <div data-primeros-logro style={{ display: 'flex', gap: 10, marginTop: 16 }}>{[[d.entrenos, 'entrenos'], [d.comidas, 'comidas anotadas'], [d.capsulas, d.capsulas === 1 ? 'cápsula' : 'cápsulas']].map(([v, r]) => (
+        {logro && <div data-primeros-logro style={{ display: 'flex', gap: 10, marginTop: 16 }}>{[[d.muestra ? Math.max(3, d.entrenos) : d.entrenos, 'entrenos'], [d.muestra ? Math.max(12, d.comidas) : d.comidas, 'comidas anotadas'], [d.muestra ? Math.max(1, d.capsulas) : d.capsulas, d.capsulas === 1 || (d.muestra && !d.capsulas) ? 'cápsula' : 'cápsulas']].map(([v, r]) => (
           <div key={r} style={{ flex: 1 }}><b style={{ display: 'block', fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em' }}>{v}</b><span style={{ fontSize: 14.5, color: '#5F5F64' }}>{r}</span></div>))}</div>}
         <p style={{ margin: '14px 0 6px', fontSize: 16.5, lineHeight: 1.45 }}>{p}</p>
         <button data-primeros-hacer onClick={alHacer} style={boton(true)}>{x.b}</button>
