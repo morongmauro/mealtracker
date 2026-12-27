@@ -893,10 +893,18 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   }
   const [descanso, setDescanso] = useState(() => (relojGuardado.current && relojGuardado.current.descanso) || null);
   // Vista compacta: el ejercicio que la persona abrió a mano (ver abajo).
-  const [abiertoCompacta, setAbiertoCompacta] = useState(null);
+  // Se guarda en el teléfono, como el reloj: en pleno descanso la gente sale de
+  // la app, el teléfono la cierra por dentro y, al volver, se abría otro
+  // ejercicio y había que buscar en cuál iba (lo reportó un cliente, dic 2026).
+  const claveAbierto = `mt:ejAbierto:${rutinaId}:${fecha}`;
+  const abiertoGuardado = useRef(undefined);
+  if (abiertoGuardado.current === undefined) {
+    try { abiertoGuardado.current = JSON.parse(localStorage.getItem(claveAbierto) || 'null'); } catch (e) { abiertoGuardado.current = null; }
+  }
+  const [abiertoCompacta, setAbiertoCompacta] = useState(() => (abiertoGuardado.current && abiertoGuardado.current.abierta ? { clave: abiertoGuardado.current.abierta, yaHecho: false } : null));
   // «¿Está ocupada?»: el ejercicio que dejó esperando mientras hace otro de la
   // MISMA rutina. Queda marcado hasta que vuelve a él.
-  const [enEspera, setEnEspera] = useState(null);
+  const [enEspera, setEnEspera] = useState(() => (abiertoGuardado.current && abiertoGuardado.current.espera) || null);
   const [ocupada, setOcupada] = useState(null);
   // Al abrir otro, el que se cierra arriba no debe correr la pantalla: lo que
   // tocó se queda donde estaba su dedo.
@@ -967,6 +975,44 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
     return undefined;
   });
   useEffect(() => () => clearTimeout(bajarRef.current), []);
+  // Cuál está abierto (y cuál espera), guardado cada vez que cambia.
+  const escritoAbierto = useRef(null);
+  useEffect(() => {
+    const { activo, abierta } = siguienteRef.current;
+    // Mientras llega lo marcado, lo abierto por defecto todavía no es el suyo.
+    if (cargando || !activo || !abierta || (actualizando && !abiertoCompacta)) return;
+    const v = JSON.stringify({ abierta, espera: enEspera });
+    if (v === escritoAbierto.current) return;
+    escritoAbierto.current = v;
+    try { localStorage.setItem(claveAbierto, v); } catch (e) { /* sin almacenamiento */ }
+  });
+  // Al volver a una rutina empezada: abierto el ejercicio en el que iba y la
+  // pantalla puesta ahí. Si el teléfono no lo recuerda, el que quedó a medias.
+  const yaVolvio = useRef(false);
+  useEffect(() => {
+    const { items, activo } = siguienteRef.current;
+    if (cargando || actualizando || yaVolvio.current || !items.length) return undefined;
+    yaVolvio.current = true;
+    if (!activo || !Object.keys(marcadasRef.current || {}).length) return undefined;
+    if (!abiertoGuardado.current) {
+      const aMedias = items.filter(x => x.empezado && !x.completo).pop();
+      if (aMedias) setAbiertoCompacta({ clave: aMedias.clave, yaHecho: false });
+    }
+    let toco = false; const alTocar = () => { toco = true; };
+    window.addEventListener('pointerdown', alTocar, true);
+    const id = setTimeout(() => {
+      window.removeEventListener('pointerdown', alTocar, true);
+      const el = !toco && siguienteRef.current.abierta && document.querySelector(`[data-re-id="${siguienteRef.current.abierta}"]`);
+      if (!el) return;
+      const barra = document.querySelector('[data-avance-rutina]');
+      const d = el.getBoundingClientRect().top - ((barra ? barra.offsetHeight : 46) + 28);
+      if (d <= 8) return;   // ya está a la vista
+      let sc = el.parentElement;
+      while (sc && sc !== document.body && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight + 1)) sc = sc.parentElement;
+      if (sc && sc !== document.body) sc.scrollTop += d; else window.scrollBy(0, d);
+    }, 350);
+    return () => { clearTimeout(id); window.removeEventListener('pointerdown', alTocar, true); };
+  }, [cargando, actualizando, datos]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [restante, setRestante] = useState(0);
 
   useEffect(() => {
@@ -1368,7 +1414,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
     // Visual nueva: siempre se celebra (y los récords van dentro).
     if (v2Activa()) {
       const seg = r.sesion && r.sesion.duracion_seg != null ? r.sesion.duracion_seg : (inicio ? Math.round((Date.now() - inicio) / 1000) : null);
-      try { localStorage.removeItem(claveInicio); localStorage.removeItem(claveReloj); } catch (e) { /* nada */ }
+      try { localStorage.removeItem(claveInicio); localStorage.removeItem(claveReloj); localStorage.removeItem(claveAbierto); } catch (e) { /* nada */ }
       vibrarL25('logro');
       setFin({ ...conteoRef.current, minutos: seg != null ? Math.max(1, Math.round(seg / 60)) : null, records: r.records || [], mejora: mejoraDeHoy(datosRef.current, marcadasRef.current), pendiente: !!r.pendiente });
       return;
@@ -1512,8 +1558,8 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   // abre solo el siguiente.
   const compactaRutina = compacta && v2;
   const itemsRutina = tramos.flatMap(tr => (tr.vueltas.length > 1
-    ? [{ clave: tr.clave, completo: tr.vueltas.every((v, vi) => v.every(re => marcadas[`${re.id}:${vi + 1}`])) }]
-    : tr.vueltas[0].map(re => ({ clave: re.id, completo: Array.from({ length: Math.max(1, re.series || 1) }, (_, k) => k + 1).every(n => marcadas[`${re.id}:${n}`]) }))));
+    ? [{ clave: tr.clave, completo: tr.vueltas.every((v, vi) => v.every(re => marcadas[`${re.id}:${vi + 1}`])), empezado: tr.vueltas.some((v, vi) => v.some(re => marcadas[`${re.id}:${vi + 1}`])) }]
+    : tr.vueltas[0].map(re => ({ clave: re.id, completo: Array.from({ length: Math.max(1, re.series || 1) }, (_, k) => k + 1).every(n => marcadas[`${re.id}:${n}`]), empezado: !!marcadas[`${re.id}:1`] }))));
   // Más liviana en la vista normal (a prueba, vistaApp.js).
   const ligera = v2 && !compactaRutina && rutinaLigera(name);
   // El que abrió a mano sigue abierto mientras le falte algo; si lo abrió
