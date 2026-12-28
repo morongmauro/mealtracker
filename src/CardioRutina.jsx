@@ -56,8 +56,9 @@ const opcionesDe = (ev) => (ev && ev.opciones && ev.opciones.lista && ev.opcione
 // «Caminadora después de entrenar» ya está en su sitio: sobra decir cuándo.
 const nombreCardio = (t) => String(t || '').replace(/\s*[·,(-]?\s*(despu[eé]s de (entrenar|la rutina|la fuerza|las pesas)|al terminar|post ?entreno)\)?/i, '').trim() || 'Cardio';
 const minutosDe = (ev) => { const o = opcionesDe(ev); return Number(ev && ev.duracion_min) || (o && o.minutos && o.minutos[0]) || null; };
+export const minutosCardio = (lista) => (lista || []).reduce((t, ev) => t + (minutosDe(ev) || 0), 0);
 export function resumenCardio(lista) {
-  const min = (lista || []).reduce((t, ev) => t + (minutosDe(ev) || 0), 0);
+  const min = minutosCardio(lista);
   return min ? `${min} min de cardio` : 'cardio';
 }
 const queEs = (ev) => { const o = opcionesDe(ev); return !o ? nombreCardio(ev.titulo) : o.lista.length === 1 ? o.lista[0].nombre : 'Tu cardio'; };

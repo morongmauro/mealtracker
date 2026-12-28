@@ -27,7 +27,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 import { fotoRutina } from './fotoRutina.js';
 import { conCardio } from './momentos.js';
-import { CaminoRutina, FaltaCardio, resumenCardio } from './CardioRutina.jsx';
+import { CaminoRutina, FaltaCardio, minutosCardio, resumenCardio } from './CardioRutina.jsx';
 import { lote25, enPrueba } from './vistaApp.js';
 import { vibrar as vibrarL25 } from './vibrar.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -1708,7 +1708,7 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, partesDe = {}, videosHoy = []
             <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.15, marginTop: 2 }}>{r.nombre}</div>
             {(n || r.minutos) && (
               <div style={{ fontSize: 13.5, lineHeight: 1.3, marginTop: 3, display: 'flex', alignItems: 'center', gap: 6, opacity: 0.9 }}>
-                {cardioR.length && n ? `${n} ejercicio${n === 1 ? '' : 's'} y ${resumenCardio(cardioR)}` : [n ? `${n} ejercicio${n === 1 ? '' : 's'}` : null, r.minutos ? `~${r.minutos} min` : null].filter(Boolean).join(' · ')}
+                {cardioR.length && n ? `${n} ejercicio${n === 1 ? '' : 's'}${r.minutos && minutosCardio(cardioR) ? ` · ~${r.minutos + minutosCardio(cardioR)} min con cardio` : ` y ${resumenCardio(cardioR)}`}` : [n ? `${n} ejercicio${n === 1 ? '' : 's'}` : null, r.minutos ? `~${r.minutos} min` : null].filter(Boolean).join(' · ')}
               </div>
             )}
             {camino && camino.length > 1 && <div style={{ margin: '18px 0 4px' }}><CaminoRutina partes={camino} claro /></div>}

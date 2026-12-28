@@ -72,7 +72,7 @@ const aLaVista = (c) => !!c && c.y > 0 && c.y + c.height < 844 - 60;
 await Promise.all([
   caso('con estiramiento', { estira: true }, async ({ p, h, v, W, di, partes, foto, marcar, entrar, guardar, abierto }) => {
     const c = await partes(h);
-    di('en Hoy, el cardio es parte de la rutina y no una fila suelta', /fuerza:falta cardio:falta/.test(c) && (await h.locator('[data-tambien-hoy]').count() ? !(await h.locator('[data-tambien-caja]').innerText()).includes('Caminadora') : true) && /15 min de cardio/.test(await h.locator('[data-hoy-rutina]').innerText()), c);
+    di('en Hoy, el cardio es parte de la rutina y no una fila suelta', /fuerza:falta cardio:falta/.test(c) && (await h.locator('[data-tambien-hoy]').count() ? !(await h.locator('[data-tambien-caja]').innerText()).includes('Caminadora') : true) && /~\d+ min con cardio/.test(await h.locator('[data-hoy-rutina]').innerText()), c);
     await foto('hoy'); await entrar();
     di('adentro, el mismo camino con dónde va', (await partes(v)) === 'fuerza:ahora cardio:falta enfriamiento:falta', await partes(v));
     di('mientras no le toca, el cardio va en una fila', (await v.locator('[data-cardio-cerrado]').count()) === 1 && (await v.locator('[data-paso-cardio]').count()) === 0);

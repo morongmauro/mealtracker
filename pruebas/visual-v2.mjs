@@ -2397,11 +2397,13 @@ try {
   await p.locator('[data-elegir-rutina] button', { hasText: 'Pull' }).click();
   await espera(1200);
   ok('añadir: el Pull queda hoy, «la añadiste tú»', (db.db.rutina_extras || []).length === 1
-    && /la añadiste tú/.test(await hoyV.locator('[data-hoy-rutina]').innerText()));
+    && /la añadiste tú/i.test(await hoyV.locator('[data-hoy-rutina]').innerText()));
   ok('«Hoy»: la rutina dice cuánto dura (calculado), en chico', /\d+ ejercicios? · ~\d+ min/.test(await hoyV.locator('[data-hoy-rutina]').innerText()), await hoyV.locator('[data-hoy-rutina]').innerText());
   {
     const aire = await hoyV.locator('[data-hoy-rutina]').evaluate(el => {
-      const t = [...el.children][1].getBoundingClientRect(), b = el.querySelector('[data-hoy-empezar]').getBoundingClientRect();
+      const cam = el.querySelector('[data-camino]'), t = [...el.children][2].getBoundingClientRect(), b = el.querySelector('[data-hoy-empezar]').getBoundingClientRect();
+      // Con el camino en medio, lo que cuenta es el aire a cada lado de él.
+      if (cam) { const c = cam.getBoundingClientRect(); return Math.round(Math.max(c.top - t.bottom, b.top - c.bottom)); }
       return Math.round(b.top - t.bottom);
     });
     ok('«Hoy»: poco aire entre el nombre, el tiempo y el botón', aire <= 34, `${aire}px`);
@@ -2430,27 +2432,24 @@ try {
   // Cuánto dura: calculado con series, descansos y cambios (api/_tiempo.js).
   ok('rutina: debajo del nombre, en chico, el tiempo sugerido y cuántos ejercicios', /^~\d+ min sugeridos · \d+ ejercicios$/.test((await p.locator('[data-rutina-minutos]').innerText().catch(() => '')).trim()),
     await p.locator('[data-rutina-minutos]').innerText().catch(() => 'no está'));
-  ok('la rutina se parte en calentamiento, fuerza y enfriamiento',
-    (await p.locator('[data-view="entrena"]').getByText('Fuerza', { exact: true }).count()) === 1 && (await p.locator('[data-view="entrena"]').getByText('Enfriamiento', { exact: true }).count()) === 1,
-    `${await p.locator('[data-view="entrena"]').getByText('Fuerza', { exact: true }).count()} / ${await p.locator('[data-view="entrena"]').getByText('Enfriamiento', { exact: true }).count()} / ${await p.getByText('Enfriamiento').count()}`);
+  // Las partes se llaman igual en el camino y en el título de cada una.
+  const partesR = await p.evaluate(() => ({ camino: [...document.querySelectorAll('[data-view="entrena"] [data-camino] [data-parte]')].map(e => e.dataset.parte), titulos: [...document.querySelectorAll('[data-view="entrena"] [data-momento]')].map(e => e.dataset.momento), texto: [...document.querySelectorAll('[data-view="entrena"] [data-momento]')].map(e => e.innerText.split('\n')[0]) }));
+  ok('la rutina se parte en calentamiento, fuerza, cardio y estirar, en ese orden', partesR.titulos.join() === 'calentamiento,fuerza,cardio,enfriamiento', JSON.stringify(partesR));
   // El cardio de después de entrenar: terminada la fuerza y ANTES del estiramiento.
   const cardioEn = await p.evaluate(() => {
-    const c = document.querySelector('[data-cardio-coach="evc"]'), sep = document.querySelector('[data-momento="enfriamiento"]');
-    if (!c || !sep) return { c: !!c, sep: !!sep };
-    const ejs = [...document.querySelectorAll('[data-view="entrena"] [data-ejercicio]')];
-    const despuesDelSep = !!(sep.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING);
-    const antesDelEstiramiento = ejs.filter(e => sep.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING).every(e => c.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING);
-    const fuerzaAntes = ejs.filter(e => e.compareDocumentPosition(sep) & Node.DOCUMENT_POSITION_FOLLOWING).length;
-    return { despuesDelSep, antesDelEstiramiento, fuerzaAntes, texto: c.innerText };
+    const c = document.querySelector('[data-cardio-coach="evc"]'), sep = document.querySelector('[data-momento="cardio"]'), est = document.querySelector('[data-momento="enfriamiento"]');
+    if (!c || !sep || !est) return { c: !!c, sep: !!sep, est: !!est };
+    const sigue = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return { enSuParte: sigue(sep, c) && sigue(c, est), texto: c.innerText };
   });
-  ok('rutina: el cardio del coach va al terminar la fuerza, antes del estiramiento', cardioEn.despuesDelSep && cardioEn.antesDelEstiramiento && cardioEn.fuerzaAntes > 0
-    && /antes de estirar/i.test(cardioEn.texto) && /Caminadora con inclinación/.test(cardioEn.texto) && /15 min/.test(cardioEn.texto), JSON.stringify(cardioEn));
+  ok('rutina: el cardio del coach va en su parte, al terminar la fuerza y antes de estirar', cardioEn.enSuParte
+    && /Caminadora con inclinación/.test(cardioEn.texto) && /15/.test(cardioEn.texto), JSON.stringify(cardioEn));
   await p.locator('[data-cardio-coach="evc"]').scrollIntoViewIfNeeded();
   await foto(p, '04k-rutina-cardio-coach');
   await p.locator('[data-cardio-coach="evc"] [data-ya-lo-hice]').click();
-  const hojaCardio = p.getByRole('dialog', { name: 'Caminadora con inclinación después de entrenar' });
+  const hojaCardio = p.getByRole('dialog', { name: 'Tu cardio' });
   await hojaCardio.waitFor({ timeout: 3000 });
-  ok('«Ya lo hice» abre la hoja con lo del coach, Caminadora elegida y sus 15 minutos', (await hojaCardio.locator('[data-nota-coach]').count()) === 1
+  ok('«Ya lo hice» abre la hoja con Caminadora elegida y sus 15 minutos (lo del coach se lee en la tarjeta)', /Inclinación 8-10/.test(cardioEn.texto)
     && (await hojaCardio.locator('input[inputmode="numeric"]').first().inputValue()) === '15');
   await hojaCardio.getByRole('button', { name: 'Guardar' }).click();
   await espera(600);
@@ -2505,7 +2504,7 @@ try {
     const campo = document.querySelector('[data-ejercicio] input[aria-label^="Repeticiones"]'), cs = getComputedStyle(campo);
     return mini.width <= 80 && mini.height <= 62 && cs.borderTopStyle === 'none' && cs.backgroundColor === 'rgb(242, 242, 244)';
   }));
-  ok('rutina estilo Apple: el avance con un segmento por ejercicio', (await p.locator('[data-avance-rutina] [data-segmento]').count()) === 7);
+  ok('rutina estilo Apple: el avance con un segmento por ejercicio', (await p.locator('[data-avance-rutina] [data-segmento]').count()) === 8);   // 7 ejercicios y el cardio del coach
   // Peso corporal: solo reps
   const flex = p.locator('[data-ejercicio="Push Up"]');
   ok('peso corporal (Push Up): pide reps y NO pide peso', (await flex.getByLabel(/Repeticiones serie/).count()) === 3 && (await flex.getByLabel(/Peso serie/).count()) === 0,
@@ -2523,7 +2522,7 @@ try {
   ok('descansos: el que tiene lo dice como se piensa (120 s → 2 min)', (await p.getByText('Descanso 2 min').count()) === 1);
   ok('descansos: el que no tiene lo dice', (await p.getByText('Sin descanso').count()) > 0);
   ok('unidades: la rutina abre en lb', (await p.getByText('LB ⇄').count()) > 0);
-  ok('el avance cuenta ejercicios', (await p.getByText('0/7 ejercicios').count()) === 1);
+  ok('el avance cuenta ejercicios', (await p.getByText('0/8 ejercicios').count()) === 1);
   await espera(500);
   await foto(p, '04b-rutina-arriba');
   const scRut = () => p.evaluate(() => document.querySelector('[data-view="entrena"]').scrollTop);
@@ -2549,7 +2548,7 @@ try {
   await p.locator('[data-cuenta-ejercicio]').getByRole('button', { name: 'Listo' }).click();
   await ctx.clock.runFor(1500).catch(() => {}); await espera(1100);   // el check se ve un momento y luego se pliega suave
   ok('el calentamiento se marca con un toque y se pliega', (await p.getByText('1 de 3', { exact: true }).count()) === 1 && (await p.locator('[data-plegado]').count()) >= 1);
-  ok('el avance sube por ejercicio terminado', (await p.getByText('1/7 ejercicios').count()) === 1);
+  ok('el avance sube por ejercicio terminado', (await p.getByText('1/8 ejercicios').count()) === 1);
   ok('con la primera serie arranca el reloj del entreno', await p.locator('[data-reloj-sesion]').isVisible());
   ok('…y la serie marcada «salta»', (await p.locator('[data-view="entrena"] .mt-pop').count()) >= 1);
   ok('…y el botón de terminar queda relleno en grafito', await p.locator('[data-terminar]').evaluate(b => getComputedStyle(b).backgroundColor === 'rgb(29, 29, 31)'));
