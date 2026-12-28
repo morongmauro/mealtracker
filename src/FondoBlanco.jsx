@@ -89,8 +89,10 @@ const CSS_PRUEBA = [
   `[data-fila-cristal][data-pocos] [data-boton-cristal]{flex-direction:row!important;justify-content:center;gap:7px!important;min-height:46px;height:46px;border-radius:999px;background:#fff!important;box-shadow:0 1px 2px rgba(40,40,30,0.05),0 6px 18px rgba(60,60,40,0.06)}`,
   `[data-fila-cristal][data-pocos] [data-circulo]{width:22px!important;height:22px!important}`,
   `[data-fila-cristal][data-pocos] [data-boton-cristal]>span:last-child{font-size:15px!important;font-weight:650!important;color:#1F1F1F!important}`,
-  `[data-fila-cristal][data-pocos] [data-badge]{top:-9px!important;right:-9px!important}`,
-  `[data-fila-cristal] [data-badge]{top:-1px!important;right:-1px!important;min-width:16px!important;height:16px!important;font-size: 12px!important}`,
+  `[data-fila-cristal][data-pocos] [data-badge]{top:-9px!important;left:15px!important}`,
+  // El número va al lado del ícono y apenas le toca la esquina (tapaba medio
+  // dibujo). Anclado a la izquierda: con dos cifras crece hacia afuera.
+  `[data-fila-cristal] [data-badge]{top:-3px!important;left:19px!important;right:auto!important;min-width:16px!important;height:16px!important;font-size: 12px!important}`,
   // La franja curva cubre siempre todo el ancho de la pantalla, sea cual sea
   // el teléfono (centrada en la pantalla, no en la columna del contenido).
   `[data-cabecera-hoy]>[data-banda]{left:calc(50% - 50vw)!important;right:auto!important;width:100vw!important}`,

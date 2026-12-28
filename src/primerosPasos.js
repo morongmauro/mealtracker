@@ -24,7 +24,7 @@ export function hechas(d, e = {}) {
 // Las que tienen sentido AHORA, la más útil primero.
 export function posibles(d, e = {}) {
   const h = hechas(d, e), l = [];
-  // En la muestra se recorren las siete seguidas (con «Ahora no» pasa a la que sigue).
+  // En la muestra están las siete, en orden.
   if (d.muestra) return PASOS.filter(k => !h[k]);
   if (!h.entreno && d.tocaRutina) l.push('entreno');
   if (!h.comida && d.hora >= 7) l.push('comida');
@@ -47,13 +47,15 @@ export function decidir(d, e = {}, hoy) {
   // Empieza con su punto de partida ya cargado: es la ventana de ese día.
   if (!d.muestra && n < 6 && d.medidas > 0 && (d.dia || 0) <= 2 && !Object.keys(e.vistas || {}).length && !Object.keys(e.celebradas || {}).length && !Object.keys(e.no || {}).length) return { ya: 'peso', n };
   // Lo que se le mostró como tarea y ya hizo: se reconoce una sola vez.
-  const listo = PASOS.slice(0, 6).find(k => h[k] && (e.vistas || {})[k] && !(e.celebradas || {})[k]);
+  const listo = d.muestra ? null : PASOS.slice(0, 6).find(k => h[k] && (e.vistas || {})[k] && !(e.celebradas || {})[k]);
   if (listo) return { listo, n };
   const l = posibles(d, e);
   if (!l.length) return null;
   const van = e.dia === hoy ? e.van || 0 : 0;
   // La segunda del día, solo si la primera ya quedó hecha.
-  const libre = d.muestra || van === 0 || (van === 1 && h[e.ultima]);
+  // En la muestra sale sola la primera, como a un cliente; las demás las abre el
+  // coach desde la línea del Dash (antes salían una detrás de otra y no dejaban ver nada).
+  const libre = d.muestra ? !Object.keys(e.vistas || {}).length : van === 0 || (van === 1 && h[e.ultima]);
   const t = l.find(k => ((e.no || {})[k] || 0) < 2 && (e.noHoy || {})[k] !== hoy);
   return { ventana: libre && t ? t : null, linea: t || l[0], n };
 }

@@ -1,5 +1,5 @@
 // La «Muestra» en sus dos momentos: el cliente que empieza hoy (los siete
-// primeros pasos, uno tras otro) y el de más de 30 días. Y las partes de la
+// primeros pasos, el primero solo y los demás desde la línea) y el de más de 30 días. Y las partes de la
 // rutina que elige el coach en el CRM (`momento`), tal como las ve el cliente.
 //   node pruebas/muestra-nuevo.mjs
 import { createRequire } from 'module';
@@ -32,9 +32,10 @@ try {
   {
     const donde = {}, q = await ctx.newPage(); q.setDefaultTimeout(9000); q.on('pageerror', e => errores.push(e.message));
     await q.goto('http://localhost:5233/?muestra=nuevo'); const w = q.locator('[data-primeros-ventana]');
+    const sigue = async () => { await q.waitForTimeout(400); await q.locator('[data-primeros-linea]').click(); };
     const ir = { comida: 'comida', entreno: 'entreno', capsula: 'aprende', dia: 'comida', video: 'entreno' };
     for (const k of ['peso', 'comida', 'entreno', 'capsula', 'dia', 'video']) {
-      for (let i = 0; i < 7; i++) { await w.waitFor(); if (await w.getAttribute('data-primeros-ventana') === k) break; await w.locator('[data-primeros-no]').click(); await w.waitFor({ state: 'detached' }); }
+      for (let i = 0; i < 7; i++) { await w.waitFor(); if (await w.getAttribute('data-primeros-ventana') === k) break; await w.locator('[data-primeros-no]').click(); await w.waitFor({ state: 'detached' }); await sigue(); }
       ok(`«${k}» no manda a WhatsApp`, !/whats/i.test(await w.innerText()));
       await w.locator('[data-primeros-hacer]').click(); await q.waitForTimeout(k === 'peso' ? 2600 : 1300);
       if (k === 'peso') {
@@ -56,9 +57,21 @@ try {
     await v.waitFor(); await W(500); const k = await v.getAttribute('data-primeros-ventana'); vistos.push(k); await foto(`N-${k}`);
     if (k === 'logro') { await p.locator('[data-primeros-hacer]').click(); break; }
     await p.locator('[data-primeros-no]').click(); await v.waitFor({ state: 'detached' });
+    if (!i) { await W(3500); ok('cerrada la primera, no salta otra sola', (await v.count()) === 0); }
+    await p.locator('[data-primeros-linea]').click();
   }
-  ok('cliente nuevo: salen los siete pasos, uno tras otro', vistos.join() === 'peso,comida,entreno,capsula,dia,video,logro', vistos.join());
+  ok('cliente nuevo: están los siete pasos, en orden', vistos.join() === 'peso,comida,entreno,capsula,dia,video,logro', vistos.join());
   await W(700); await foto('N-dash');
+  {
+    // «Ir a…» lleva a su sección y se queda ahí: al volver al Dash tampoco sale otra.
+    const q = await ctx.newPage(); q.setDefaultTimeout(9000); await q.goto('http://localhost:5233/?muestra=nuevo'); const w = q.locator('[data-primeros-ventana]');
+    await w.waitFor(); await q.locator('[data-primeros-hacer]').click(); await q.waitForTimeout(4000);
+    ok('al hacer la primera, tampoco salta otra', (await w.count()) === 0);
+    await q.locator('[data-primeros-linea="comida"]').click(); await w.waitFor(); await q.locator('[data-primeros-hacer]').click(); await q.waitForTimeout(1500);
+    await q.locator('[data-seccion-boton="dash"]').first().click(); await q.waitForTimeout(3500);
+    ok('ni al volver de la sección: la línea espera con la que sigue', (await w.count()) === 0 && (await q.locator('[data-primeros-linea="entreno"]').count()) === 1);
+    await q.close(); await p.bringToFront();
+  }
   ok('su Dash está vacío como el de alguien que empieza', !/13 días seguidos/.test(await p.locator('[data-view="dash"]').innerText()));
   await p.locator('[data-seccion-boton="entreno"]').first().click(); await W(1500); await foto('N-entreno');
   ok('y ya tiene su rutina de hoy', (await p.getByRole('button', { name: /Empezar la rutina/ }).count()) >= 1);

@@ -2401,7 +2401,7 @@ try {
   ok('«Hoy»: la rutina dice cuánto dura (calculado), en chico', /\d+ ejercicios? · ~\d+ min/.test(await hoyV.locator('[data-hoy-rutina]').innerText()), await hoyV.locator('[data-hoy-rutina]').innerText());
   {
     const aire = await hoyV.locator('[data-hoy-rutina]').evaluate(el => {
-      const cam = el.querySelector('[data-camino]'), t = [...el.children][2].getBoundingClientRect(), b = el.querySelector('[data-hoy-empezar]').getBoundingClientRect();
+      const cam = el.querySelector('[data-camino],[data-esquema-rutina]'), t = [...el.children][2].getBoundingClientRect(), b = el.querySelector('[data-hoy-empezar]').getBoundingClientRect();
       // Con el camino en medio, lo que cuenta es el aire a cada lado de él.
       if (cam) { const c = cam.getBoundingClientRect(); return Math.round(Math.max(c.top - t.bottom, b.top - c.bottom)); }
       return Math.round(b.top - t.bottom);

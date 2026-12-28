@@ -98,6 +98,8 @@ export default function PrimerosPasos({ name, primeros, hoy, history, detalle, m
     const { tipo, k } = abierta;
     if (tipo === 'ya' || tipo === 'listo' || k === 'logro') return cerrar(false);
     setAbierta(null);
+    // En la muestra no la hace de verdad: se da por vista y la línea pasa a la siguiente.
+    if (d.muestra && k !== 'video') guardar(anotar(anotar(e, 'hecha', k, hoy), 'celebrada', k, hoy));
     if (k === 'peso') return alComposicion && alComposicion();
     if (k === 'comida' || k === 'dia') return alIr && alIr('comida', 'chat');
     if (k === 'entreno') return alIr && alIr('entreno', 'hoy');
@@ -111,7 +113,7 @@ export default function PrimerosPasos({ name, primeros, hoy, history, detalle, m
       {deLinea && !abierta && (
         <button data-primeros-linea={deLinea} onClick={() => setAbierta({ tipo: 'tarea', k: deLinea })} style={{ width: '100%', minHeight: 56, marginTop: 12, border: 0, borderRadius: 20, background: '#fff', boxShadow: '0 1px 2px rgba(40,40,30,.05), 0 8px 24px rgba(60,60,40,.07)', padding: '10px 14px 10px 16px', display: 'flex', alignItems: 'center', gap: 12, fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer', color: TXT }}>
           <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: 'block', fontSize: 14, color: '#5F5F64' }}>Primeros pasos, van {n} de 7</span>
+            <span style={{ display: 'block', fontSize: 14, color: '#5F5F64' }}>Primeros pasos, van {d.muestra ? PASOS.indexOf(deLinea) : n} de 7</span>
             <span style={{ display: 'block', fontSize: 16, fontWeight: 700 }}>{deLinea === 'logro' ? 'Mira lo que lograste' : TAREA[deLinea].t}</span>
           </span>
           <CaretRight size={17} weight="bold" color="#8A857A" />
