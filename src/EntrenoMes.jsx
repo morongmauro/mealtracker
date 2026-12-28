@@ -26,6 +26,8 @@
 // días con el nombre completo de cada cosa, que en una casilla no se lee.
 // ─────────────────────────────────────────────────────────────────────────
 import { fotoRutina } from './fotoRutina.js';
+import { conCardio } from './momentos.js';
+import { CaminoRutina, FaltaCardio, resumenCardio } from './CardioRutina.jsx';
 import { lote25, enPrueba } from './vistaApp.js';
 import { vibrar as vibrarL25 } from './vibrar.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -1088,7 +1090,7 @@ export async function precargarMeses(nombre) {
   }));
 }
 
-function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy = [] }) {
+function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy = [], partesDe = {}, alCambioHoy = null }) {
   // Mi ciclo (a prueba): los días de período y de energía baja en el mes.
   const ciclo = useMiCiclo(nombre);
   const cicloDe = (f) => (ciclo.activo ? ciclo.registros[f] : null);
@@ -1399,12 +1401,12 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
 
       {/* ── HOY TE TOCA ── */}
       {listo && modo === 'hoy' && (
-        <HoyTeToca dia={dHoy} P={P} nombre={nombre} ejerciciosDe={ejerciciosDe} videosHoy={videosHoy} pendientes={(cache[hoy.slice(0, 7)] || {}).pendientes || []} delCoach={(cache[hoy.slice(0, 7)] || {}).del_coach || null}
+        <HoyTeToca dia={dHoy} P={P} nombre={nombre} ejerciciosDe={ejerciciosDe} partesDe={partesDe} videosHoy={videosHoy} pendientes={(cache[hoy.slice(0, 7)] || {}).pendientes || []} delCoach={(cache[hoy.slice(0, 7)] || {}).del_coach || null}
           alEntrenar={alEntrenar} alRegistrarActividad={() => anadirEn(hoy)} textoAnadir={textoAnadir(dHoy, hoy)}
           alReabrir={async (id) => { const r = await api.reabrir(nombre, id, hoy); if (r && r.ok) { await cargar(hoy.slice(0, 7)); alEntrenar(id); } }}
           alQuitar={dHoy?.extra ? () => quitarRutina(hoy) : null}
           alQuitarSegunda={dHoy?.segunda ? () => quitarSegunda(hoy) : null}
-          alCambio={() => recargar([hoy])} />
+          alCambio={() => { recargar([hoy]); alCambioHoy?.(); }} />
       )}
 
       {listo && modo === 'hoy' && (
@@ -1652,7 +1654,7 @@ function filasDelCoach(delCoach, registros, pendientes) {
   return out;
 }
 
-function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, alReabrir, alRegistrarActividad, textoAnadir = 'Añadir cardio o deporte', alQuitar, alQuitarSegunda = null, alCambio, pendientes = [], delCoach = null }) {
+function HoyTeToca({ dia, P, nombre, ejerciciosDe, partesDe = {}, videosHoy = [], alEntrenar, alReabrir, alRegistrarActividad, textoAnadir = 'Añadir cardio o deporte', alQuitar, alQuitarSegunda = null, alCambio, pendientes = [], delCoach = null }) {
   const [reabriendo, setReabriendo] = useState(false);
   const hoy = hoyLocal();
   const r = dia?.rutina;
@@ -1664,6 +1666,14 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
   const bloques = bloquesDe(dia);
   const [respira, setRespira] = useState(false);
   const delCoachFilas = filasDelCoach(delCoach, registros, pendientes);
+  // El cardio que el coach dejó para después de entrenar es parte de la
+  // rutina: va en su camino, no en una fila suelta. Con la rutina hecha y el
+  // cardio pendiente, es lo único que falta.
+  const [marcado, setMarcado] = useState({});
+  const partesR = r && !(dia.hecho && dia.hecho.reemplazo) && dia.estado !== 'saltada' ? partesDe[r.id] || null : null;
+  const cardioR = partesR ? otros.filter(ev => ev.tipo === 'actividad' && ev.despues).map(ev => (marcado[ev.id] ? { ...ev, hecho: true } : ev)) : [];
+  const cardioListo = cardioR.length > 0 && cardioR.every(ev => ev.hecho);
+  const camino = conCardio(partesR, cardioR.length > 0)?.map(p => ({ ...p, hecha: p.k === 'cardio' ? cardioListo : hecha, luego: p.k === 'cardio' && hecha && !cardioListo }));
   return (
     <div data-hoy-te-toca>
       <h2 style={{ fontSize: 22, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em', margin: '4px 2px 12px' }}>Hoy te toca</h2>
@@ -1690,17 +1700,18 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
             // La foto de su tipo de rutina (Upper, Lower, Push, Pull, Leg): se
             // elige sola por el nombre. Sin tipo, queda en su color.
             ...(foto ? { backgroundColor: '#24262A', backgroundImage: `linear-gradient(180deg, rgba(15,15,17,0.12) 0%, rgba(15,15,17,0.55) 38%, rgba(15,15,17,0.90) 100%), url(${foto})`, backgroundSize: 'cover', backgroundPosition: 'center 28%',
-              borderRadius: 28, minHeight: 236, padding: 18, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' } : {}),
+              borderRadius: 28, minHeight: hecha ? 190 : camino && camino.length > 1 ? 320 : 236, padding: 18, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' } : {}),
           }} data-foto={foto || undefined}>
             <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.85, display: foto && !hecha && dia.estado !== 'en_curso' && !dia.extra ? 'none' : undefined }}>
-              {hecha ? 'Fuerza · ya la hiciste' : dia.estado === 'en_curso' ? 'Fuerza · a medias' : dia.extra ? 'Fuerza · la añadiste tú' : 'Fuerza'}
+              {hecha ? 'Ya la hiciste' : dia.estado === 'en_curso' ? 'A medias' : dia.extra ? 'La añadiste tú' : 'Fuerza'}
             </div>
             <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.15, marginTop: 2 }}>{r.nombre}</div>
             {(n || r.minutos) && (
               <div style={{ fontSize: 13.5, lineHeight: 1.3, marginTop: 3, display: 'flex', alignItems: 'center', gap: 6, opacity: 0.9 }}>
-                {[n ? `${n} ejercicio${n === 1 ? '' : 's'}` : null, r.minutos ? `~${r.minutos} min` : null].filter(Boolean).join(' · ')}
+                {cardioR.length && n ? `${n} ejercicio${n === 1 ? '' : 's'} y ${resumenCardio(cardioR)}` : [n ? `${n} ejercicio${n === 1 ? '' : 's'}` : null, r.minutos ? `~${r.minutos} min` : null].filter(Boolean).join(' · ')}
               </div>
             )}
+            {camino && camino.length > 1 && <div style={{ margin: '18px 0 4px' }}><CaminoRutina partes={camino} claro /></div>}
             {/* Que se vea que esto es lo que se toca para entrar a la rutina. */}
             <span data-hoy-empezar style={{
               marginTop: 10, display: 'inline-flex', alignItems: 'center', gap: 6, background: '#fff', color: P.ink,
@@ -1720,6 +1731,8 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
               fontSize: 13.5, fontWeight: 600, color: TEXT_MUTED, textDecoration: 'underline', textDecorationStyle: 'dotted', textUnderlineOffset: 3, opacity: reabriendo ? 0.6 : 1,
             }}>{reabriendo ? 'Reabriendo…' : '¿Te equivocaste al terminar? Reabrir la rutina'}</button>
           )}
+          {hecha && cardioR.filter(ev => !ev.hecho).map(ev => <FaltaCardio key={ev.id} ev={ev} fecha={hoy} nombre={nombre}
+            alCambio={() => { setMarcado(m => ({ ...m, [ev.id]: true })); alCambio?.(); }} />)}
           {/* DOBLE: la otra rutina que sumó hoy, con su propio botón. */}
           {dia.segunda && (
             <TarjetaSegunda r={dia.segunda} P={P} n={ejerciciosDe[dia.segunda.id]} alEntrenar={alEntrenar} alQuitar={alQuitarSegunda} />
@@ -1745,7 +1758,7 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
             de la fuerza (que sigue siendo lo primero que se ve): los bloques
             aparte (un recovery), el cardio y la caminata, y pesarse o las
             fotos. */}
-        {(bloques.length > 0 || registros.length > 0 || otros.length > 0 || pendientes.length > 0 || delCoachFilas.length > 0 || (videosHoy.length > 0 && r && !hecha)) && (
+        {(bloques.length > 0 || registros.length > 0 || otros.length > cardioR.length || pendientes.length > 0 || delCoachFilas.length > 0 || (videosHoy.length > 0 && r && !hecha)) && (
           <div data-tambien-hoy style={{ fontSize: 13.5, fontWeight: 750, color: TEXT_MUTED, margin: '4px 2px -2px' }}>También hoy</div>
         )}
         {bloques.map(b => <TarjetaBloque key={b.id} b={b} P={P} n={ejerciciosDe[b.id]} alEntrenar={alEntrenar} />)}
@@ -1761,7 +1774,7 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
           const medHechas = registros.filter(e => esMedida(e.tipo) && e.hecho);
           const medHecha = medHechas.find(e => e.tipo === 'peso') || medHechas[0];
           const filas = [];
-          otros.filter(ev => ev.tipo === 'actividad').forEach(ev => filas.push(
+          otros.filter(ev => ev.tipo === 'actividad' && !cardioR.some(c => c.id === ev.id)).forEach(ev => filas.push(
             <TarjetaCardioCoach key={ev.id} ev={ev} fecha={hoy} nombre={nombre} alCambio={alCambio} conFuerza={!!r} plana />
           ));
           if (medPend.length || medCoach.length) filas.push(
@@ -1839,7 +1852,7 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, videosHoy = [], alEntrenar, a
           );
         })()}
 
-        {(dia?.actividades || []).map(a => <ChipActividad key={a.id} actividad={a} />)}
+        {(dia?.actividades || []).filter(a => !(a.evento_id && cardioR.some(ev => ev.id === a.evento_id))).map(a => <ChipActividad key={a.id} actividad={a} />)}
 
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {textoAnadir && (

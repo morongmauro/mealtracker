@@ -7,7 +7,7 @@ import VistaHecha from './EntrenoHecha.jsx';
 import EntrenoResumen from './EntrenoResumen.jsx';
 import EntrenoFotos from './EntrenoFotos.jsx';
 import { registrarCambiosPlan } from './cambiosRutina.js';
-import EntrenoActividad, { ChipActividad, TarjetaCardioCoach } from './EntrenoActividad.jsx';
+import EntrenoActividad, { ChipActividad } from './EntrenoActividad.jsx';
 import EntrenoFicha from './EntrenoFicha.jsx';
 import EntrenoGaleria, { precargarGaleria } from './EntrenoGaleria.jsx';
 import { HojaMedida } from './EntrenoMedidas.jsx';
@@ -34,8 +34,9 @@ import Reconocimiento, { COLOR_MODULO } from './Reconocimiento.jsx';
 import { diasConComida } from './resumenMes.js';
 import { motivoTexto } from './Ausencias.jsx';
 import { prepararSonido, sonarInicioDescanso, programarFinDescanso, programarAviso, sonarFinDescanso } from './sonidoDescanso.js';
-import { partesDelCoach, clasePorPartes, fasesDeTramos, tituloPrincipal } from './momentos.js';
-import { EjercicioV2, CircuitoV2, FilaCardio, PAUSA_HECHO_MS, PLIEGUE_MS, SeparadorMomento, CuentaEjercicio, porLado, TipIconos, AvisoComentarios, textoSerieAnterior, siempreCoach, SIN_CARGA } from './EntrenoEjercicioV2.jsx';
+import { partesDelCoach, clasePorPartes, fasesDeTramos, agruparEnTramos, partesDeTramos, conCardio } from './momentos.js';
+import { CaminoRutina, PasoCardio, FilaCardio, CardioHecho, cardioLuego, cardioCorriendo } from './CardioRutina.jsx';
+import { EjercicioV2, CircuitoV2, PAUSA_HECHO_MS, PLIEGUE_MS, SeparadorMomento, CuentaEjercicio, porLado, TipIconos, AvisoComentarios, textoSerieAnterior, siempreCoach, SIN_CARGA } from './EntrenoEjercicioV2.jsx';
 import { rutinaLigera, enPrueba, COLORES_MODULO, aclarar, fondoBlanco } from './vistaApp.js';
 import { Trophy as TrophyV2 } from '@phosphor-icons/react';
 import { Dumbbell, Calendar, ChevronLeft, Check, Play, Loader2, Info, Timer, CloudOff } from 'lucide-react';
@@ -360,7 +361,7 @@ export default function Entrenamiento({ name, seccionV2 = null, alSeccionV2, rec
         {/* Vista compacta: título y Hoy | Calendario, sin cabecera grande. */}
         {compacta && seccion === 'mes' ? <CabezaCompacta titulo="Entrenamiento" opciones={OPCIONES_COMPACTA} activa={seccion} alElegir={setSeccion} />
           : seccionV2 && VOZ_SECCION[seccion] && <CabeceraHoy tema="entreno" fondo={false} voz={VOZ_SECCION[seccion]} />}
-        {seccion === 'mes' && <EntrenoMes nombre={name} alEntrenar={abrirRutina}
+        {seccion === 'mes' && <EntrenoMes nombre={name} alEntrenar={abrirRutina} partesDe={plan?.partes || {}} alCambioHoy={cargarPlan}
           ejerciciosDe={Object.fromEntries((plan?.dias || []).flatMap(d => [...(d.rutina ? [[d.rutina.id, d.rutina.ejercicios]] : []), ...(d.complementarias || []).map(c => [c.id, c.ejercicios])]))} />}
         {seccion === 'rutinas' && <EntrenoRutinas nombre={name} alEntrenar={abrirRutina} />}
         {seccion === 'resumen' && <EntrenoResumen nombre={name} />}
@@ -408,7 +409,7 @@ export default function Entrenamiento({ name, seccionV2 = null, alSeccionV2, rec
         // día. El Calendario queda para el mes: no se repite lo mismo.
         <>
           {enPrueba() && <ContinuarRutina plan={plan} alAbrir={abrirRutina} />}
-          <HoySemana nombre={name} alEntrenar={abrirRutina} videosHoy={(plan.videos || []).filter(v => v.hoy)}
+          <HoySemana nombre={name} alEntrenar={abrirRutina} partesDe={plan.partes || {}} alCambioHoy={cargarPlan} videosHoy={(plan.videos || []).filter(v => v.hoy)}
             ejerciciosDe={Object.fromEntries((plan.dias || []).flatMap(d => [...(d.rutina ? [[d.rutina.id, d.rutina.ejercicios]] : []), ...(d.complementarias || []).map(c => [c.id, c.ejercicios])]))} />
           <Sueltas plan={plan} onAbrir={abrirRutina} />
         </>
@@ -759,8 +760,11 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   // se le recuerda una vez.
   const [cardio, setCardio] = useState([]);
   const [cardioFinal, setCardioFinal] = useState(null);
+  // «Más tarde»: deja de pedírselo aquí y queda en Hoy como lo que falta.
+  const [, setLuego] = useState(0);
   const [records, setRecords] = useState(null);  // lo que batió hoy, si batió algo
   const [fin, setFin] = useState(null);           // visual nueva: la celebración al terminar
+  const faltaCardioRef = useRef(false);
   const conteoRef = useRef({ hechos: 0, total: 0, series: 0, kilos: 0 });
   const [pendientes, setPendientes] = useState(0);
   const [nota, setNota] = useState(null);          // { titulo, rutina_id, rutina_ejercicio_id?, coach? }
@@ -964,7 +968,11 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
       const tope = (barra ? barra.getBoundingClientRect().bottom : 60) + 14;
       const altoHecho = hecho ? Math.min(hecho.getBoundingClientRect().height, 90) : 0;
       const meta = Math.min(tope + altoHecho + 12, window.innerHeight * 0.4);
-      const d = el.getBoundingClientRect().top - meta;
+      const caja = el.getBoundingClientRect();
+      // La tarjeta del cardio es alta: que entre entera, con sus botones.
+      const d = String(id).startsWith('cardio:')
+        ? Math.min(caja.top - tope, Math.max(caja.top - meta, caja.bottom - (window.innerHeight - 104)))
+        : caja.top - meta;
       if (d <= 8) return;   // ya se ve bien: no se mueve nada
       let sc = el.parentElement;
       while (sc && sc !== document.body && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight + 1)) sc = sc.parentElement;
@@ -1419,7 +1427,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
       const seg = r.sesion && r.sesion.duracion_seg != null ? r.sesion.duracion_seg : (inicio ? Math.round((Date.now() - inicio) / 1000) : null);
       try { localStorage.removeItem(claveInicio); localStorage.removeItem(claveReloj); localStorage.removeItem(claveAbierto); } catch (e) { /* nada */ }
       vibrarL25('logro');
-      setFin({ ...conteoRef.current, minutos: seg != null ? Math.max(1, Math.round(seg / 60)) : null, records: r.records || [], mejora: mejoraDeHoy(datosRef.current, marcadasRef.current), pendiente: !!r.pendiente });
+      setFin({ ...conteoRef.current, minutos: seg != null ? Math.max(1, Math.round(seg / 60)) : null, records: r.records || [], mejora: mejoraDeHoy(datosRef.current, marcadasRef.current), cardio: faltaCardioRef.current, pendiente: !!r.pendiente });
       return;
     }
     if (r.records?.length) setRecords(r.records);
@@ -1506,7 +1514,6 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   const EjercicioX = v2 ? EjercicioV2 : Ejercicio;
   // Los tres momentos de la rutina y cuánto va hecho de cada uno.
   const fases = v2 ? fasesDeTramos(tramos, partes) : tramos.map(() => null);
-  const tituloFuerza = tituloPrincipal(tramos.flatMap((t, i) => (fases[i] === 'fuerza' ? t.vueltas[0] : [])));
   // Visual nueva: el avance se cuenta por EJERCICIOS terminados (todas sus
   // series, o todas sus vueltas en un circuito), no por series.
   const conteo = {};
@@ -1523,15 +1530,14 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
       if (c) { c.total++; if (listo) c.hechos++; }
     });
   });
-  // El cardio que el coach le asignó para después de entrenar es un paso más
-  // del enfriamiento: cuenta ahí y en la barra de arriba, y le llega su turno
-  // al terminar la fuerza, antes de estirar. En el cierre («5 de 6
-  // ejercicios») no cuenta: ese cardio se pregunta aparte.
+  // El cardio que el coach le asignó para después de entrenar es una parte más
+  // de la rutina: cuenta en la barra de arriba y le llega su turno al terminar
+  // la fuerza, antes de estirar. En el cierre («5 de 6 ejercicios») no cuenta.
   const soloEjercicios = { hechos: ejHechos, total: ejTotal };
-  const pasoCardio = v2 && fases.some(Boolean) ? cardio.map(ev => ({ clave: `cardio:${ev.id}`, completo: !!ev.hecho, empezado: false })) : [];
+  const pasoCardio = v2 && fases.some(Boolean) ? cardio.map(ev => ({ clave: `cardio:${ev.id}`, completo: !!ev.hecho, luego: !ev.hecho && cardioLuego(ev.id, fecha), empezado: false })) : [];
   const iCardio = fases.includes('enfriamiento') ? fases.indexOf('enfriamiento') : tramos.length;
   if (pasoCardio.length) {
-    const c = conteo.enfriamiento || (conteo.enfriamiento = { hechos: 0, total: 0 });
+    const c = conteo.cardio = { hechos: 0, total: 0 };
     pasoCardio.forEach(x => { c.total++; ejTotal++; if (x.completo) { c.hechos++; ejHechos++; } });
   }
   // Kilos movidos hoy (reps × peso, todo pasado a kg), para el cierre.
@@ -1539,6 +1545,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
     const kg = Number(convertir(m.peso, m.unidad || 'kg', 'kg'));
     return a + (Number.isFinite(kg) && m.reps ? kg * Number(m.reps) : 0);
   }, 0);
+  faltaCardioRef.current = cardio.some(x => !x.hecho);
   conteoRef.current = { ...soloEjercicios, series: hechas, kilos: Math.round(kilos) };
   // Visual nueva: el ejercicio que toca ahora (el primero suelto sin terminar)
   // lleva su marca «AHORA».
@@ -1551,7 +1558,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
     // ejercicio más abajo, AHORA va en el SIGUIENTE a ese (el que la pantalla
     // le muestra), no se queda arriba en lo saltado.
     const puestos = [];
-    const ponerCardio = () => pasoCardio.forEach(x => puestos.push({ cardio: x.clave, hecho: x.completo }));
+    const ponerCardio = () => pasoCardio.forEach(x => puestos.push({ cardio: x.clave, hecho: x.completo || x.luego }));
     tramos.forEach((tr, i) => {
       if (i === iCardio) ponerCardio();
       if (tr.vueltas.length > 1) {
@@ -1615,25 +1622,54 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
     return sueltos.find(x => datos.ejercicios.findIndex(y => y.id === x.id) > i) || sueltos[0] || null;
   };
 
+  // El camino: las partes de la rutina, cuáles lleva hechas y en cuál va.
+  const partesVista = conCardio(partesDeTramos(tramos, fases), pasoCardio.length > 0);
+  const partesTexto = Object.fromEntries((partesVista || []).map(p => [p.k, p.texto]));
+  const parteDe = (clave) => {
+    if (!clave) return null;
+    if (String(clave).startsWith('cardio:')) return 'cardio';
+    const i = tramos.findIndex(tr => tr.clave === clave || tr.vueltas[0].some(re => re.id === clave));
+    return i < 0 ? null : fases[i];
+  };
+  const parteAhora = parteDe(abiertaUno || claveAhora);
+  const camino = partesVista && partesVista.map(p => ({ ...p, ahora: p.k === parteAhora,
+    hecha: !!conteo[p.k] && conteo[p.k].hechos >= conteo[p.k].total, luego: p.k === 'cardio' && pasoCardio.some(x => x.luego) }));
+  const irAParte = (k) => { const el = document.querySelector(`[data-momento="${k}"]`); if (el) { el.style.scrollMarginTop = 'calc(env(safe-area-inset-top, 0px) + 72px)'; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } };
+  // El título de cada parte es el mismo del camino (el del calentamiento dice
+  // además «y movilidad», como siempre).
+  const tituloParte = (f) => (f === 'calentamiento' ? undefined : partesTexto[f]);
+
   siguienteRef.current = { items: itemsRutina, activo: compactaRutina || ligera, abierta: compactaRutina ? abiertaClave : abiertaUno };
 
   const marcarCardio = (id) => setCardio(c => c.map(x => (x.id === id ? { ...x, hecho: true } : x)));
-  const hayEstiramiento = fases.includes('enfriamiento');
+  const cardioEnPaso = pasoCardio.length > 0;
+  const primeraFuerza = conteo.fuerza && conteo.fuerza.hechos >= conteo.fuerza.total;
   const tarjetasCardio = cardio.length ? cardio.map(ev => {
-    const clave = `cardio:${ev.id}`;
-    // Uno a la vez, como los ejercicios: hasta que le toque, en una fila.
-    if (uno && pasoCardio.length > 0 && !ev.hecho && abiertaUno !== clave) return <FilaCardio key={ev.id} ev={ev} clave={clave} alAbrir={() => abrirUno(clave)} />;
+    const clave = `cardio:${ev.id}`, paso = pasoCardio.find(x => x.clave === clave);
+    if (ev.hecho) return <div key={ev.id} data-re-id={clave}><CardioHecho ev={ev} /></div>;
+    // Uno a la vez, como los ejercicios: hasta que le toque, en una fila. Con
+    // el reloj andando se queda abierto.
+    if (uno && cardioEnPaso && abiertaUno !== clave && !cardioCorriendo(ev.id, fecha)) return <FilaCardio key={ev.id} ev={ev} clave={clave} luego={!!(paso && paso.luego)} alAbrir={() => abrirUno(clave)} />;
     return (
       <div key={ev.id} data-re-id={clave} style={{ scrollMarginTop: 96 }}>
-        <TarjetaCardioCoach ev={ev} fecha={fecha} nombre={name} sesionId={sesion?.id || null} enRutina antesDeEstirar={hayEstiramiento}
-          alCambio={() => marcarCardio(ev.id)} />
+        <PasoCardio ev={ev} fecha={fecha} nombre={name} sesionId={sesion?.id || null}
+          antes={primeraFuerza ? `${(partesTexto.fuerza || 'Fuerza')} ${/^(Fuerza|Potencia|Agilidad)$/.test(partesTexto.fuerza || 'Fuerza') ? 'lista' : 'listas'}. Ahora tu cardio` : null}
+          alCambio={() => marcarCardio(ev.id)}
+          alLuego={() => { setLuego(x => x + 1); setAbiertoCompacta(null); irALoSiguiente(); }} />
       </div>
     );
   }) : null;
+  // Tras «Más tarde»: lo que sigue (estirar o terminar) queda a la vista.
+  const irALoSiguiente = () => setTimeout(() => {
+    const el = document.querySelector('[data-momento="enfriamiento"]') || document.querySelector('[data-terminar]');
+    if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, 120);
+
   // Al terminar: si el cardio que le dejó el coach sigue sin marcar, se le
   // recuerda una vez (puede decir que no y salir).
   const alTerminar = (porDefecto) => {
-    const falta = cardio.find(x => !x.hecho);
+    // Si ya dijo «Más tarde», no se le vuelve a preguntar: le queda en Hoy.
+    const falta = cardio.find(x => !x.hecho && !cardioLuego(x.id, fecha));
     if (falta) setCardioFinal(falta); else porDefecto();
   };
 
@@ -1788,6 +1824,8 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
         )}
       </div>
 
+      {uno && camino && <div style={{ margin: '-2px 0 0' }}><CaminoRutina partes={camino} compacto alTocar={irAParte} /></div>}
+
       {/* La dejó a medias otro día: en vez de verla vacía (y creer que se
           borró lo que marcó), se le muestra para terminarla. */}
       {pendiente && !fechaSesion && !sesion && hechas === 0 && onRetomar && (
@@ -1865,12 +1903,13 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
         alVer={(re) => setNota({ titulo: re.ejercicio.nombre, ejercicio: re.ejercicio, rutina_id: rutinaId, rutina_ejercicio_id: re.id, sesion_id: sesion?.id, coach: re.coach || null, notas_rutina: re.notas || null, ejercicio_id: re.ejercicio && re.ejercicio.id })} />
       {tramos.map((tramo, ti) => (
         <React.Fragment key={tramo.clave}>
+          {/* El cardio de después de entrenar es su propia parte: terminada la
+              fuerza y antes de estirar. */}
+          {ti === iCardio && cardioEnPaso && <SeparadorMomento simple={!!(uno && camino)} fase="cardio" hechos={conteo.cardio.hechos} total={conteo.cardio.total} />}
+          {ti === iCardio && tarjetasCardio}
           {fases[ti] && fases[ti] !== fases[ti - 1] && (
-            <SeparadorMomento fase={fases[ti]} titulo={fases[ti] === 'fuerza' ? tituloFuerza : undefined} hechos={conteo[fases[ti]]?.hechos || 0} total={conteo[fases[ti]]?.total || 0} />
+            <SeparadorMomento simple={!!(uno && camino)} fase={fases[ti]} titulo={tituloParte(fases[ti])} hechos={conteo[fases[ti]]?.hechos || 0} total={conteo[fases[ti]]?.total || 0} />
           )}
-          {/* El cardio de después de entrenar: terminada la fuerza, ANTES del
-              estiramiento (el estiramiento pasivo va al final). */}
-          {fases[ti] === 'enfriamiento' && fases[ti - 1] !== 'enfriamiento' && tarjetasCardio}
           {v2 && tramo.vueltas.length > 1 ? (
             <CircuitoV2 tramo={tramo} marcadas={marcadas} onMarcar={marcar} onDesmarcar={desmarcar}
               unidadDe={unidadDe} onUnidad={cambiarUnidad}
@@ -1935,10 +1974,9 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
         );
       })()}
 
-      {/* Sin estiramiento en la rutina: el cardio va al final, con su título
-          «Enfriamiento» igual, para que lo encuentre donde lo busca. */}
-      {!hayEstiramiento && pasoCardio.length > 0 && <SeparadorMomento fase="enfriamiento" hechos={conteo.enfriamiento.hechos} total={conteo.enfriamiento.total} />}
-      {!hayEstiramiento && tarjetasCardio}
+      {/* Sin estiramiento en la rutina: el cardio va al final. */}
+      {iCardio === tramos.length && cardioEnPaso && <SeparadorMomento simple={!!(uno && camino)} fase="cardio" hechos={conteo.cardio.hechos} total={conteo.cardio.total} />}
+      {iCardio === tramos.length && tarjetasCardio}
 
       {cuenta && (
         <BarraCuenta cuenta={cuenta} queda={quedaCuenta} onPausa={alternarPausa} onListo={() => terminarCuenta(cuenta, false)} />
@@ -2055,36 +2093,6 @@ function PildoraRecordatorios({ pendientes = 0, abrir }) {
   );
 }
 
-// Parte la lista de ejercicios en tramos: cada bloque es un tramo, y los
-// ejercicios sueltos se van juntando en otro. Un tramo con `vueltas > 1`
-// devuelve sus ejercicios repetidos una vez por vuelta, que es como se
-// entrena de verdad un circuito.
-//
-// `clase` (opcional) parte también los sueltos: en la visual nueva, el
-// calentamiento suelto y la fuerza suelta van en tramos distintos para poder
-// poner el separador entre ellos.
-export function agruparEnTramos(ejercicios, bloqueDe, clase = null) {
-  const tramos = [];
-  ejercicios.forEach(re => {
-    const b = re.bloque_id ? bloqueDe[re.bloque_id] : null;
-    const ultimo = tramos[tramos.length - 1];
-    const c = clase && !re.bloque_id ? clase(re) : null;
-    if (ultimo && ultimo.bloqueId === (re.bloque_id || null) && ultimo.clase === c) { ultimo.lista.push(re); return; }
-    tramos.push({ bloqueId: re.bloque_id || null, bloque: b, lista: [re], clase: c });
-  });
-  return tramos.map((t, i) => {
-    // Solo los bloques con más de una vuelta se expanden. Un ejercicio suelto
-    // con 4 series sigue siendo una tarjeta con 4 filas: repetir la tarjeta
-    // cuatro veces sería absurdo.
-    const n = t.bloque && t.bloque.vueltas > 1 ? t.bloque.vueltas : 1;
-    return {
-      clave: t.bloqueId || `sueltos-${i}`,
-      bloque: t.bloque,
-      vueltas: Array.from({ length: n }, () => t.lista),
-    };
-  });
-}
-
 // Lo que dice arriba el Calendario y la Galería (visual nueva).
 const VOZ_SECCION = {
   mes: { etiqueta: 'Calendario', a: 'Tu plan,', b: 'en orden.' },
@@ -2111,7 +2119,7 @@ const VOZ_SECCION = {
 // ya contada como hecha (el plan de atrás se refresca al volver).
 function HojaFin({ fin, plan = null, rutinaId = null, alCerrar }) {
   const hoy = hoyLocal();
-  const frase = vozFinEntreno({ hoy, hechos: fin.hechos, total: fin.total, records: fin.records.length });
+  const frase = vozFinEntreno({ hoy, hechos: fin.hechos, total: fin.total, records: fin.records.length, cardio: fin.cardio });
   const [respira, setRespira] = useState(false);
   // Como la hoja de cierre: sin la barra de abajo encima del final de la hoja.
   useEffect(() => {

@@ -41,6 +41,7 @@
 
 import { verRespuestas, respuestaVista } from './_respuestas.js';
 import { actividadExtra, bonoExtra, slugDeEvento, esDespuesDeEntrenar, opcionesDeEvento, penalSinMarcar, cardioDelCoach } from './_actividad.js';
+import { partesDeRutina } from '../src/momentos.js';
 import { guard, cors } from './_guard.js';
 import {
   normalizeName, DIAS, aNumero, hoyBogota, letraDeHoy, semanaISO, semanaDeFase,
@@ -231,11 +232,14 @@ async function verPlan(cliente, hoy) {
   const ejsDe = {};
   const filasDe = {};
   const nombreEj = {};
+  const tipoEj = {};
   if (lista.length) {
     const ids = lista.map(r => r.id).join(',');
     // Con series y reps: es la «huella» de cada rutina, para que la app le
     // diga al cliente QUÉ cambió su coach (src/cambiosRutina.js).
-    const re = await sb(`rutina_ejercicios?select=rutina_id,ejercicio_id,series,reps,orden&rutina_id=in.(${ids})`)
+    // Con el bloque y la parte: de ahí sale el camino de la tarjeta de Hoy.
+    const re = await sb(`rutina_ejercicios?select=id,rutina_id,ejercicio_id,series,reps,orden,bloque_id,momento&rutina_id=in.(${ids})`)
+      .catch(() => sb(`rutina_ejercicios?select=id,rutina_id,ejercicio_id,series,reps,orden,bloque_id&rutina_id=in.(${ids})`))
       .catch(() => sb(`rutina_ejercicios?select=rutina_id,ejercicio_id&rutina_id=in.(${ids})`));
     (Array.isArray(re) ? re : []).forEach(x => {
       conteo[x.rutina_id] = (conteo[x.rutina_id] || 0) + 1;
@@ -243,8 +247,8 @@ async function verPlan(cliente, hoy) {
       (filasDe[x.rutina_id] || (filasDe[x.rutina_id] = [])).push(x);
     });
     const idsEj = [...new Set((Array.isArray(re) ? re : []).map(x => x.ejercicio_id).filter(Boolean))];
-    const fichas = idsEj.length ? await sb(`ejercicios?select=id,nombre,alias&id=in.(${idsEj.join(',')})`).catch(() => []) : [];
-    (Array.isArray(fichas) ? fichas : []).forEach(e => { nombreEj[String(e.id)] = e.alias || e.nombre || ''; });
+    const fichas = idsEj.length ? await sb(`ejercicios?select=id,nombre,alias,tipo&id=in.(${idsEj.join(',')})`).catch(() => []) : [];
+    (Array.isArray(fichas) ? fichas : []).forEach(e => { nombreEj[String(e.id)] = e.alias || e.nombre || ''; tipoEj[String(e.id)] = e.tipo || null; });
   }
 
   // Cuánto dura cada una: calculado (series, descansos, cambios) y aterrizado
@@ -269,6 +273,11 @@ async function verPlan(cliente, hoy) {
   // resta poquito (_actividad.js, penalSinMarcar).
   const hechosCoach = new Set((Array.isArray(actsSemana) ? actsSemana : []).filter(a => a.evento_id).map(a => `${a.evento_id}:${a.fecha}`));
   const evsPorFecha = expandirEventos(await eventosDelCliente(cliente.id), fase);
+  // El cardio de HOY para después de entrenar que falta por marcar: con la
+  // rutina ya hecha, la cabeza dice que es lo único que queda.
+  const actHoy = (evsPorFecha[hoy] || []).filter(ev => ev.tipo === 'actividad' && !hechosCoach.has(`${ev.id}:${hoy}`));
+  const catHoy = actHoy.length ? await catalogoActividades().catch(() => []) : [];
+  const cardioFalta = actHoy.some(ev => esDespuesDeEntrenar(ev, catHoy));
   const penalSemana = penalSinMarcar(cardioDelCoach(evsPorFecha, hechosCoach, lunes, hoy));
 
   const porDia = repartirPorDia(fase, lista);
@@ -334,6 +343,7 @@ async function verPlan(cliente, hoy) {
       // Para contar días con actividad física: si el coach le programó una
       // actividad (cardio, deporte) ese día y si registró alguna.
       actividad: (evsPorFecha[fecha] || []).some(ev => ev.tipo === 'actividad'),
+      ...(fecha === hoy && cardioFalta ? { cardio_falta: true } : {}),
       se_movio: (Array.isArray(actsSemana) ? actsSemana : []).some(a => a.fecha === fecha),
       // Si la hizo otro día de la semana, cuál. La gente mueve los días: el
       // Push del lunes hecho el martes cuenta, y la app lo dice.
@@ -368,6 +378,9 @@ async function verPlan(cliente, hoy) {
     hechas_hoy: sesiones.filter(x => x.fecha === hoy && x.estado === 'completada' && x.rutina_id)
       .map(x => lista.find(r => r.id === x.rutina_id)).filter(r => r && !esComplementaria(r))
       .map(r => ({ id: r.id, nombre: r.nombre })),
+    // Las partes de cada rutina (Movilidad, Fuerza, Estirar), en orden.
+    partes: Object.fromEntries(lista.map(r => [r.id, partesDeRutina((filasDe[r.id] || []).slice().sort((x, y) => (x.orden || 0) - (y.orden || 0))
+      .map(x => ({ ...x, ejercicio: { tipo: tipoEj[String(x.ejercicio_id)] } })))])),
     // La huella de cada rutina: [ejercicio, nombre, series, reps], en su orden.
     huella: lista.map(r => ({ id: r.id, nombre: r.nombre,
       ejercicios: (filasDe[r.id] || []).slice().sort((x, y) => (x.orden || 0) - (y.orden || 0))
@@ -1451,8 +1464,9 @@ async function verMes(cliente, ym, hoy) {
   const [ses, act, evs, regs, catalogo, hechoAct] = await Promise.all([
     sb(`sesiones?select=id,rutina_id,fecha,estado,rpe,duracion_seg,finalizada_en`
       + `&cliente_id=eq.${cliente.id}&fecha=gte.${primero}&fecha=lte.${ultimo}`),
-    sb(`actividades?select=id,fecha,tipo,titulo,duracion_min,distancia_km,intensidad`
-      + `&cliente_id=eq.${cliente.id}&fecha=gte.${primero}&fecha=lte.${ultimo}`).catch(() => []),
+    // `evento_id`: cuál es la del coach (ya sale en su rutina, no se repite).
+    sb(`actividades?select=id,fecha,tipo,titulo,duracion_min,distancia_km,intensidad,evento_id&cliente_id=eq.${cliente.id}&fecha=gte.${primero}&fecha=lte.${ultimo}`)
+      .catch(() => sb(`actividades?select=id,fecha,tipo,titulo,duracion_min,distancia_km,intensidad&cliente_id=eq.${cliente.id}&fecha=gte.${primero}&fecha=lte.${ultimo}`)).catch(() => []),
     eventosDelCliente(cliente.id),
     sb(`evento_registros?select=evento_id,fecha,estado,valor&cliente_id=eq.${cliente.id}&fecha=gte.${primero}&fecha=lte.${ultimo}`).catch(() => []),
     catalogoActividades(),

@@ -19,7 +19,7 @@
 // ejercicios de peso corporal solo se piden reps.
 // ─────────────────────────────────────────────────────────────────────────
 import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Play, Check, CaretDown, CaretUp, Fire, Barbell, Wind, Trophy, Info, ChatCircleText, Timer, ArrowsClockwise, ClockCounterClockwise, ListBullets, PushPin, VideoCamera } from '@phosphor-icons/react';
+import { Play, Check, CaretDown, CaretUp, Fire, Barbell, Wind, Heartbeat, Trophy, Info, ChatCircleText, Timer, ArrowsClockwise, ClockCounterClockwise, ListBullets, PushPin, VideoCamera } from '@phosphor-icons/react';
 import EntrenoFicha from './EntrenoFicha.jsx';
 import HojaVideo from './EntrenoVideo.jsx';
 import { Hoja, FONDO_TARJETA_HOJA } from './entrenoUI.jsx';
@@ -28,7 +28,6 @@ import { nombresEj } from './v2.js';
 import { SURFACE, TEXT, TEXT_MUTED, TEXT_LIGHT, BORDER, SECCION } from './theme.js';
 import { asegurarCSS, vibrar } from './Celebraciones.jsx';
 import { enPrueba, lote25 } from './vistaApp.js';
-import { IconoActividad } from './iconosEntreno.jsx';
 import { VideoMini } from './VideoLimpio.jsx';
 
 const AZUL = SECCION.entreno.base;
@@ -120,19 +119,21 @@ const CSS_RUTINA = `
 const MOMENTO = {
   calentamiento: { titulo: 'Calentamiento y movilidad', bajada: 'Cardio suave, movilidad y activación', Icono: Fire, color: '#C95F17', tinte: '#FBEADB' },
   fuerza:        { titulo: 'Fuerza', bajada: 'El trabajo principal', Icono: Barbell, color: AZUL, tinte: SECCION.entreno.tint },
+  cardio:        { titulo: 'Cardio', bajada: 'Lo que tu coach te dejó para después', Icono: Heartbeat, color: '#2F5FA8', tinte: '#E3ECF9' },
   enfriamiento:  { titulo: 'Enfriamiento', bajada: 'Cardio de cierre y estiramientos', Icono: Wind, color: '#2A6A3A', tinte: '#E3F1E6' },
 };
 
-export function SeparadorMomento({ fase, hechos, total, titulo }) {
+// `simple`: con el camino arriba, el título va sin ícono (ya lo dice el camino).
+export function SeparadorMomento({ fase, hechos, total, titulo, simple = false }) {
   const m = MOMENTO[fase];
   if (!m) return null;
   const listo = total > 0 && hechos >= total;
   return (
     <div data-momento={fase} style={{ display: 'flex', alignItems: 'center', gap: 9, margin: '18px 4px 8px' }}>
-      <span style={{
+      {!simple && <span style={{
         width: 26, height: 26, borderRadius: 999, flex: 'none', display: 'grid', placeItems: 'center',
         background: listo ? VERDE_HECHO : m.tinte, color: listo ? '#FFFFFF' : m.color,
-      }}>{listo ? <Check size={14} weight="bold" /> : <m.Icono size={14} weight="fill" />}</span>
+      }}>{listo ? <Check size={14} weight="bold" /> : <m.Icono size={14} weight="fill" />}</span>}
       <div style={{ flex: 1, minWidth: 0, fontSize: 22, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', lineHeight: 1.15 }}>{titulo || m.titulo}</div>
       {total > 0 && (
         <div style={{ fontSize: 15, fontWeight: 600, color: GRIS, fontVariantNumeric: 'tabular-nums', flex: 'none' }}>{listo ? 'Hecho ✓' : `${hechos} de ${total}`}</div>
@@ -432,27 +433,6 @@ function FilaCerrada({ e, texto, alAbrir, attr = {} }) {
 // que toca; lo que falta, en una fila con su foto; lo hecho, en una línea.
 // Tocar una fila la abre. Nada cambia de sitio ni de orden.
 export const FONDO_ACTIVA = '#FBF1D2';
-// El cardio de después de entrenar mientras no le toca: la misma fila de los
-// ejercicios que faltan.
-export function FilaCardio({ ev, clave, alAbrir }) {
-  const op = ev.opciones && ev.opciones.lista && ev.opciones.lista.length ? ev.opciones : null;
-  const min = ev.duracion_min || (op && op.minutos && op.minutos[0]) || null;
-  return (
-    <button data-cerrado="1" data-cardio-cerrado={ev.id} data-re-id={clave} onClick={alAbrir} style={{
-      ...TARJETA, width: '100%', border: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
-      display: 'flex', alignItems: 'center', gap: 12, padding: '9px 14px 9px 10px', marginBottom: 9, minHeight: 64,
-    }}>
-      <span style={{ width: 62, height: 46, borderRadius: 14, background: CREMA, flex: 'none', display: 'grid', placeItems: 'center', color: TEXT }}>
-        <IconoActividad slug={(op && op.lista[0].slug) || ev.slug} titulo={ev.titulo} size={24} />
-      </span>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 16, fontWeight: 750, color: TEXT, lineHeight: 1.2, letterSpacing: '-0.01em' }}>{ev.titulo}</span>
-        <span style={{ display: 'block', fontSize: 14, color: GRIS, marginTop: 2 }}>{min ? `Cardio, ${min} min` : 'Cardio'}</span>
-      </span>
-      <CaretDown size={16} color="#6E6E73" />
-    </button>
-  );
-}
 function FilaSiguiente({ e, texto, alAbrir, espera = null, attr = {} }) {
   const thumb = miniatura(e);
   return (

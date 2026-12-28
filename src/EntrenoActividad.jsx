@@ -46,6 +46,7 @@ export default function Actividad({
   otroInicial = '',         // si lo del coach no está en el catálogo
   nota = null,              // «De tu coach: …», arriba de todo
   opciones = null,          // cardio «a elegir» del coach: { lista, minutos, intensidad }
+  opcionInicial = null,     // …y la que ya eligió (al empezar su cardio)
 }) {
   const [catalogo, setCatalogo] = useState(null);
   const [tipo, setTipo] = useState(tipoInicial);
@@ -92,11 +93,13 @@ export default function Actividad({
     setOpcion(null); setVerTodo(false); setCambiar(false); setKcal('');
     if (opciones && opciones.lista && opciones.lista.length) {
       setTipo(null);
+      const o = opcionInicial != null ? opciones.lista[opcionInicial] : null;
+      if (o) { setOpcion(opcionInicial); setTipo(o.slug || 'otro'); setOtroNombre(o.slug ? '' : o.nombre); }
       setIntensidad(opciones.intensidad === 'alta' ? 'fuerte' : opciones.intensidad || null);
       if (!duracionInicial && opciones.minutos?.length) setDuracion('');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [abierta, tipoInicial, fechaInicial, duracionInicial, otroInicial, claveOpciones]);
+  }, [abierta, tipoInicial, fechaInicial, duracionInicial, otroInicial, claveOpciones, opcionInicial]);
 
   const elegirOpcion = (i) => {
     if (opcion === i) { setOpcion(null); setTipo(null); return; }
@@ -182,7 +185,7 @@ export default function Actividad({
                       borderRadius: 12, padding: '11px 13px', cursor: 'pointer', fontFamily: 'inherit',
                       fontSize: 15, fontWeight: si ? 750 : 600, color: si ? A.ink : TEXT,
                     }}>
-                      <IconoActividad slug={o.slug} size={19} />
+                      <IconoActividad slug={o.slug} titulo={o.nombre} size={19} />
                       <span style={{ flex: 1 }}>{o.nombre}</span>
                       {si && <span aria-hidden style={{ fontWeight: 800 }}>✓</span>}
                     </button>

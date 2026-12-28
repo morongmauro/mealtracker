@@ -116,6 +116,7 @@ export function vozEntreno({ plan, hoy }) {
   const ayerPendiente = !!(ayer && ayer.rutina && !ayer.hecha && !ayer.saltada);
 
   if (dia && dia.rutina && dia.hecha) {
+    if (dia.cardio_falta) return { etiqueta, a: 'Ya entrenaste.', b: 'Solo te falta tu cardio.' };
     if (planeados && hechos >= planeados) return { etiqueta, a: 'Semana completa.', b: delDia(V.completa, hoy) };
     return { etiqueta, a: 'Hecho por hoy.', b: delDia(HECHO, hoy, 1) };
   }
@@ -207,9 +208,11 @@ export function vozDash({ hoy, racha = 0 }) {
 
 // ── AL TERMINAR UN ENTRENO ────────────────────────────────────────────────
 
-export function vozFinEntreno({ hoy, hechos = 0, total = 0, records = 0 }) {
+export function vozFinEntreno({ hoy, hechos = 0, total = 0, records = 0, cardio = false }) {
   if (records > 1) return `${records} récords hoy. Eso es progreso de verdad.`;
   if (records === 1) return 'Récord nuevo. Así se progresa.';
+  // Dejó su cardio para más tarde: no está todo hecho todavía.
+  if (cardio) return 'Solo te falta tu cardio. Lo tienes en Hoy.';
   if (total && hechos >= total) return delDia(['Todo hecho. Ahora come y descansa.', 'Rutina completa. Así se construye.', 'Completo. Eso es constancia.'], hoy, 6);
   if (hechos > 0) return 'Hecho lo que se pudo. Eso también cuenta.';
   return 'Registrado. Mañana más.';

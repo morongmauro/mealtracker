@@ -55,3 +55,63 @@ export function tituloPrincipal(ejercicios) {
   const t = n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}` : n[0];
   return t[0].toUpperCase() + t.slice(1);
 }
+
+// Parte la lista de ejercicios en tramos: cada bloque es un tramo, y los
+// ejercicios sueltos se van juntando en otro. Un tramo con `vueltas > 1`
+// devuelve sus ejercicios repetidos una vez por vuelta, que es como se
+// entrena de verdad un circuito.
+//
+// `clase` (opcional) parte también los sueltos: en la visual nueva, el
+// calentamiento suelto y la fuerza suelta van en tramos distintos para poder
+// poner el separador entre ellos.
+export function agruparEnTramos(ejercicios, bloqueDe, clase = null) {
+  const tramos = [];
+  ejercicios.forEach(re => {
+    const b = re.bloque_id ? bloqueDe[re.bloque_id] : null;
+    const ultimo = tramos[tramos.length - 1];
+    const c = clase && !re.bloque_id ? clase(re) : null;
+    if (ultimo && ultimo.bloqueId === (re.bloque_id || null) && ultimo.clase === c) { ultimo.lista.push(re); return; }
+    tramos.push({ bloqueId: re.bloque_id || null, bloque: b, lista: [re], clase: c });
+  });
+  return tramos.map((t, i) => {
+    // Solo los bloques con más de una vuelta se expanden. Un ejercicio suelto
+    // con 4 series sigue siendo una tarjeta con 4 filas: repetir la tarjeta
+    // cuatro veces sería absurdo.
+    const n = t.bloque && t.bloque.vueltas > 1 ? t.bloque.vueltas : 1;
+    return {
+      clave: t.bloqueId || `sueltos-${i}`,
+      bloque: t.bloque,
+      vueltas: Array.from({ length: n }, () => t.lista),
+    };
+  });
+}
+
+// EL CAMINO DE LA RUTINA: sus partes en orden, con el nombre que ve el
+// cliente (Movilidad, Fuerza y potencia, Estirar). El cardio que el coach le
+// deja para después se mete antes de estirar (conCardio). null si la rutina no
+// tiene partes que separar (una de solo movilidad).
+const deMovilidad = (l) => l.filter(re => familiaDe(re.ejercicio) === 'movilidad').length * 2 >= l.length;
+export function nombreParte(fase, ejercicios) {
+  if (fase === 'cardio') return 'Cardio';
+  if (fase === 'fuerza') return tituloPrincipal(ejercicios);
+  if (fase === 'calentamiento') return deMovilidad(ejercicios) ? 'Movilidad' : 'Calentamiento';
+  return deMovilidad(ejercicios) ? 'Estirar' : 'Enfriamiento';
+}
+export function partesDeTramos(tramos, fases) {
+  if (!fases.some(Boolean)) return null;
+  const de = {};
+  tramos.forEach((t, i) => { if (fases[i]) (de[fases[i]] || (de[fases[i]] = [])).push(...t.vueltas[0]); });
+  return ['calentamiento', 'fuerza', 'enfriamiento'].filter(k => de[k]).map(k => ({ k, texto: nombreParte(k, de[k]) }));
+}
+// La misma cuenta desde el servidor, para la tarjeta de Hoy.
+export function partesDeRutina(ejercicios) {
+  const coach = partesDelCoach(ejercicios);
+  const tramos = agruparEnTramos(ejercicios, {}, clasePorPartes(coach));
+  return partesDeTramos(tramos, fasesDeTramos(tramos, coach));
+}
+export function conCardio(partes, hay) {
+  if (!partes || !hay) return partes;
+  const i = partes.findIndex(p => p.k === 'enfriamiento');
+  const c = { k: 'cardio', texto: 'Cardio' };
+  return i < 0 ? [...partes, c] : [...partes.slice(0, i), c, ...partes.slice(i)];
+}
