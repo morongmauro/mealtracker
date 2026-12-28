@@ -23,7 +23,6 @@ import { Pastilla, BotonCristal, TONO_ATAJOS, FilaCristal } from './PastillaV2.j
 import CabeceraHoy from './CabeceraHoy.jsx';
 import { CabezaCompacta } from './VistaCompacta.jsx';
 import { vozEntreno, vozFinEntreno } from './vozCoach.js';
-import FotoCoach from './FotoCoach.jsx';
 import { Conteo, Confeti, asegurarCSS, vibrar } from './Celebraciones.jsx';
 import { useUnidades, HojaUnidades } from './Unidades.jsx';
 import { aroEntrenoDe, progresoEntrenoDelPlan } from './aros.js';
@@ -2071,7 +2070,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
         otroInicial={cardioFinal && !cardioFinal.slug ? cardioFinal.titulo : ''}
         duracionInicial={cardioFinal?.duracion_min || null}
         titulo="¿Hiciste tu cardio?"
-        nota={cardioFinal ? <>Tu coach te dejó para después de entrenar: <b style={{ color: TEXT }}>{cardioFinal.titulo}</b>{cardioFinal.duracion_min ? ` · ${cardioFinal.duracion_min} min` : ''}{cardioFinal.detalle ? ` · ${cardioFinal.detalle}` : ''}</> : null}
+        nota={cardioFinal ? <>Para después de entrenar: <b style={{ color: TEXT }}>{cardioFinal.titulo}</b>{cardioFinal.duracion_min ? ` · ${cardioFinal.duracion_min} min` : ''}{cardioFinal.detalle ? ` · ${cardioFinal.detalle}` : ''}</> : null}
         alCerrar={() => { setCardioFinal(null); onVolver(); }}
         alGuardar={() => { if (cardioFinal) marcarCardio(cardioFinal.id); setCardioFinal(null); onVolver(); }}
       />
@@ -2685,10 +2684,8 @@ function HojaCierre({ fue = null, conteo = null, hechas, total, onCerrar, onSalt
           return (
             <div data-como-le-fue={fue.caso}>
               <div style={{ fontSize: 28, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.12, textWrap: 'balance' }}>{fue.titulo || (completo ? 'Viniste y terminaste' : 'Viniste y entrenaste')}</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
-                <FotoCoach lado={46} />
-                <span style={{ fontSize: 16, color: TEXT, lineHeight: 1.35 }}>{fue.frase}</span>
-              </div>
+              {/* Sin tu foto ni tu nombre: esta frase la escoge la app. */}
+              <div style={{ fontSize: 16, color: TEXT, lineHeight: 1.35, marginTop: 10 }}>{fue.frase}</div>
               {lista.length > 0 && <div style={{ marginTop: 16, background: '#FFFFFF', borderRadius: 20, padding: '4px 16px' }}>
                 {lista.slice(0, 4).map((x, i) => (
                   <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 12, padding: '11px 0', borderTop: i ? '1px solid rgba(31,31,31,0.09)' : 0, fontSize: 16 }}>
@@ -2927,7 +2924,7 @@ export function comoLeFue(datos, marcadas) {
   if (sube.length) return { caso: 'subio', titulo: `Hoy moviste más peso en ${n(sube)}`, frase: 'Así se construye, serie a serie.', lista: sube, verde: true };
   if (reps.length) return { caso: 'reps', titulo: `Hoy hiciste más reps en ${n(reps)}`, frase: 'Así se construye, serie a serie.', lista: reps, verde: true };
   if (baja.length) return { caso: 'pesado', titulo: null, frase: 'Hay días pesados. Este también suma.', lista: [] };
-  if (igual.length) return { caso: 'igual', titulo: 'Mantuviste tus pesos', frase: 'Mantener también cuenta. La próxima buscamos una rep más.', lista: igual };
+  if (igual.length) return { caso: 'igual', titulo: 'Mantuviste tus pesos', frase: 'Mantener también cuenta. La próxima, busca una rep más.', lista: igual };
   return { caso: 'primera', titulo: 'Entreno terminado', frase: 'Lo de hoy queda guardado. La próxima vez vas a ver contra qué comparar.', lista: [] };
 }
 

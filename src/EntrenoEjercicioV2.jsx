@@ -133,7 +133,7 @@ const CSS_RUTINA = `
 const MOMENTO = {
   calentamiento: { titulo: 'Calentamiento y movilidad', bajada: 'Cardio suave, movilidad y activación', Icono: Fire, color: '#C95F17', tinte: '#FBEADB' },
   fuerza:        { titulo: 'Fuerza', bajada: 'El trabajo principal', Icono: Barbell, color: AZUL, tinte: SECCION.entreno.tint },
-  cardio:        { titulo: 'Cardio', bajada: 'Lo que tu coach te dejó para después', Icono: Heartbeat, color: '#2F5FA8', tinte: '#E3ECF9' },
+  cardio:        { titulo: 'Cardio', bajada: 'Para después de tu rutina', Icono: Heartbeat, color: '#2F5FA8', tinte: '#E3ECF9' },
   enfriamiento:  { titulo: 'Enfriamiento', bajada: 'Cardio de cierre y estiramientos', Icono: Wind, color: '#2A6A3A', tinte: '#E3F1E6' },
 };
 

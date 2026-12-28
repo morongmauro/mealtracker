@@ -2,8 +2,9 @@
 // LA VOZ DEL COACH · visual nueva
 //
 // Lo que dice la cabecera de cada «Hoy». La personalidad de la app no la
-// ponen los dibujos: la pone lo que el coach le dice a cada persona según lo
-// que le pasa HOY (le toca pierna, ya entrenó, descansa, le quedan 600 kcal,
+// ponen los dibujos: la pone lo que la app le dice a cada persona según lo
+// que le pasa HOY, SIN firmarlo como el coach (su foto y su nombre van solo en
+// lo que él escribió: pruebas/a-nombre-del-coach.mjs) (le toca pierna, ya entrenó, descansa, le quedan 600 kcal,
 // lleva la mitad del material…). Cada frase tiene dos partes:
 //
 //   a — lo que pasa (en negro)          «Hoy toca Pierna.»
@@ -61,7 +62,7 @@ const V = {
   ayer:          ['¿Ayer no se pudo? Pásalo a otro día de esta semana.', 'Si ayer no se pudo, muévelo en tu calendario.', 'Ayer quedó algo: acomódalo en tu semana.'],
   mitad:         ['Hoy pasas la mitad de la semana.', 'Con este ya vas más de la mitad.', 'Mitad de la semana: sigue igual.'],
   libreAyer:     ['Hoy tienes espacio para lo que quedó pendiente.', 'Si quieres, recupera hoy lo de ayer.'],
-  sinMeta:       ['Registra lo que comes y te guío.', 'Anota tus comidas y lo vemos juntos.'],
+  sinMeta:       ['Registra lo que comes: es un minuto.', 'Anota tus comidas y ve cómo vas.'],
   desayuno:      ['Empieza registrando tu desayuno.', 'Anota tu desayuno y arranca con datos.', 'Un registro temprano ordena el día.'],
   primera:       ['Anota tu primera comida, es un minuto.', 'Registra lo que llevas, aunque sea en una línea.', 'Lo que no se anota no se puede ajustar.'],
   sinRegistro:   ['Anota lo que comiste, aunque sea aproximado.', 'Un registro aproximado vale más que ninguno.', 'Anota lo principal; el detalle no importa hoy.'],

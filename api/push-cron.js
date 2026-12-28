@@ -143,7 +143,7 @@ export function textoCierre({ rutina = null, comida = null, manana = null, conAp
   if (base) return `${base} Y mañana te toca ${que} 📏`;
   return conApp
     ? `Mañana te toca ${que} 📏 Márcalo en tu calendario de la app cuando lo hagas.`
-    : `Mañana te toca ${que} 📏 Mándamelo por WhatsApp cuando lo tengas.`;
+    : `Mañana te toca ${que} 📏 Mándaselo a tu coach por WhatsApp cuando lo tengas.`;
 }
 function textoCierreHoy({ rutina = null, comida = null }) {
   if (rutina && comida) {
@@ -159,11 +159,11 @@ function textoCierreHoy({ rutina = null, comida = null }) {
 // ── Entrenamiento ──
 // Día de medición (evento «medicion» que pone el coach en el calendario).
 MSGS.medicion = [
-  'Hoy toca registrar tu peso y % de grasa 📏 Hazlo en la app (Entrena → Resumen) o mándame el pantallazo de la medida.',
+  'Hoy toca registrar tu peso y % de grasa 📏 Hazlo en la app (Entrena → Resumen) o mándale el pantallazo de la medida a tu coach.',
   'Día de medición 📏 Anota tu peso y % de grasa en la app, o envíame la foto de la báscula.',
 ];
 MSGS.medicionSinApp = [
-  'Hoy toca registrar tu peso y % de grasa 📏 Mándame el pantallazo de la medida por WhatsApp.',
+  'Hoy toca registrar tu peso y % de grasa 📏 Mándale el pantallazo de la medida a tu coach por WhatsApp.',
 ];
 // Medición corporal, peso y fotos por separado (lo que el coach puso en el
 // calendario). Con app de entreno se marca ahí; sin ella, por WhatsApp.
@@ -174,7 +174,7 @@ function textoRegistro(tipos = [], beta) {
   const lista = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes[0];
   return beta
     ? `Hoy toca ${lista} 📏 Márcalo en tu calendario de la app cuando lo hagas y me llega el aviso.`
-    : `Hoy toca ${lista} 📏 Mándamelo por WhatsApp cuando lo tengas.`;
+    : `Hoy toca ${lista} 📏 Mándaselo a tu coach por WhatsApp cuando lo tengas.`;
 }
 const enBetaEntreno = (nombre) => TRAINING_PARA_TODOS === true
   || TRAINING_BETA.some(n => normalizeName(n) === normalizeName(nombre));
