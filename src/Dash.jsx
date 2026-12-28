@@ -419,16 +419,11 @@ const Cambio = ({ desde, hasta, unidad, bueno = 'sube', dec = 1 }) => {
 // espacios entre bloques y filas se acortan cerca de un tercio. Solo espacio
 // vertical: tamaños, colores y contenido no cambian. Las páginas de adentro
 // (gráficas, composición, configuración) quedan como estaban.
-// Los atajos (Coach, Comunidad, Avisos, Ajustes) son ayuda, no lo principal:
-// en el mismo sitio, sin caja y en gris. El rojo sale solo si hay algo nuevo.
+// Los atajos llevan el mismo estilo en toda la app (FondoBlanco.jsx); aquí, solo
+// el margen y el ancho cuando son cinco o más (coach y muestra).
 const CSS_DASH_COMPACTO = `
-html[data-fondo-blanco] [data-dash-inicio] [data-fila-cristal][data-atajos]{background:transparent!important;box-shadow:none!important;padding:0!important;margin:8px 0 4px!important}
-html[data-fondo-blanco] [data-dash-inicio] [data-atajos] [data-boton-cristal]{min-height:50px}
+html[data-fondo-blanco] [data-dash-inicio] [data-fila-cristal][data-atajos]{margin:8px 0 4px!important}
 html[data-fondo-blanco] [data-dash-inicio] [data-atajos]:has(>:nth-child(5)) [data-boton-cristal]{width:auto!important;flex:1 1 auto!important}
-html[data-fondo-blanco] [data-dash-inicio] [data-atajos] [data-circulo]{width:28px!important;height:28px!important}
-html[data-fondo-blanco] [data-dash-inicio] [data-atajos] [data-circulo] svg{width:22px;height:22px;fill:#5F5F64!important}
-html[data-fondo-blanco] [data-dash-inicio] [data-atajos] [data-boton-cristal]>span:last-child{color:#5F5F64!important}
-html[data-fondo-blanco] [data-dash-inicio] [data-atajos] [data-badge]{top:-4px!important;left:17px!important}
 [data-dash-inicio]{line-height:1.3}
 [data-dash-inicio] h2{line-height:1.15!important}
 [data-dash-inicio] h3{line-height:1.2!important}

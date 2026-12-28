@@ -76,23 +76,18 @@ const CSS_PRUEBA = [
   // «Profundiza»: de la crema a blanco con sombra suave.
   `[style*="background: rgb(235, 230, 220)"]{background:#fff!important;box-shadow:0 1px 2px rgba(20,20,30,.04),0 6px 16px rgba(20,30,60,.07)!important}`,
   // Campos de la rutina: se quedan en su gris suave (se pidió volver a él).
-  // Atajos: los botones en una sola barra, debajo de la frase.
-  // Con su nombre debajo: antes eran 4 íconos sin palabras y había que adivinar.
-  `[data-cabecera-hoy]~[data-fila-cristal],[data-cabecera-hoy] [data-fila-cristal]{display:flex!important;justify-content:space-around!important;margin:12px 0 14px!important;gap:0!important;padding:8px 6px;border-radius:20px;position:relative;background:#fff;box-shadow:0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)}`,
+  // Atajos (Avisos, Coach, Ajustes…): iguales en Dash, Entreno y Comida, y en
+  // Aprende (centro de recursos). Son ayuda, no lo principal: ícono y nombre
+  // en gris, sin caja. El rojo sale solo si hay algo nuevo.
+  `[data-cabecera-hoy]~[data-fila-cristal],[data-cabecera-hoy] [data-fila-cristal],[data-fila-cristal]{display:flex!important;justify-content:space-around!important;margin:8px 0 12px!important;gap:0!important;padding:0!important;position:relative;background:transparent!important;box-shadow:none!important}`,
   `[data-fila-cristal] [data-brillo]{display:none}`,
-  `[data-fila-cristal] [data-boton-cristal]{flex:1 1 0!important;width:auto!important;min-width:0;gap:2px!important;min-height:52px}`,
-  `[data-fila-cristal] [data-boton-cristal]>span:last-child{font-size:13px!important;letter-spacing:-.01em}`,
-  `[data-fila-cristal] [data-circulo]{width:32px!important;height:32px!important;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}`,
-  `[data-fila-cristal] [data-boton-cristal]{position:relative}`,
-  // Tres atajos: cada uno su píldora, en una línea.
-  `[data-cabecera-hoy]~[data-fila-cristal][data-pocos],[data-cabecera-hoy] [data-fila-cristal][data-pocos],[data-fila-cristal][data-pocos]{gap:8px!important;padding:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}`,
-  `[data-fila-cristal][data-pocos] [data-boton-cristal]{flex-direction:row!important;justify-content:center;gap:7px!important;min-height:46px;height:46px;border-radius:999px;background:#fff!important;box-shadow:0 1px 2px rgba(40,40,30,0.05),0 6px 18px rgba(60,60,40,0.06)}`,
-  `[data-fila-cristal][data-pocos] [data-circulo]{width:22px!important;height:22px!important}`,
-  `[data-fila-cristal][data-pocos] [data-boton-cristal]>span:last-child{font-size:15px!important;font-weight:650!important;color:#1F1F1F!important}`,
-  `[data-fila-cristal][data-pocos] [data-badge]{top:-9px!important;left:15px!important}`,
+  `[data-fila-cristal] [data-boton-cristal]{position:relative;flex:1 1 0!important;width:auto!important;min-width:0;gap:2px!important;min-height:50px}`,
+  `[data-fila-cristal] [data-boton-cristal]>span:last-child{font-size:13px!important;letter-spacing:-.01em;color:#5F5F64!important}`,
+  `[data-fila-cristal] [data-circulo]{width:28px!important;height:28px!important;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}`,
+  `[data-fila-cristal] [data-circulo] svg{width:22px;height:22px;fill:#5F5F64!important}`,
   // El número va al lado del ícono y apenas le toca la esquina (tapaba medio
   // dibujo). Anclado a la izquierda: con dos cifras crece hacia afuera.
-  `[data-fila-cristal] [data-badge]{top:-3px!important;left:19px!important;right:auto!important;min-width:16px!important;height:16px!important;font-size: 12px!important}`,
+  `[data-fila-cristal] [data-badge]{top:-4px!important;left:17px!important;right:auto!important;min-width:16px!important;height:16px!important;font-size: 12px!important}`,
   // La franja curva cubre siempre todo el ancho de la pantalla, sea cual sea
   // el teléfono (centrada en la pantalla, no en la columna del contenido).
   `[data-cabecera-hoy]>[data-banda]{left:calc(50% - 50vw)!important;right:auto!important;width:100vw!important}`,

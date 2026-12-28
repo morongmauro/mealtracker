@@ -84,8 +84,5 @@ export function BotonCristal({ icono: Icono, children, rotulo, onClick, href, ba
 
 // La fila de botones de cristal debajo de una cabecera.
 export function FilaCristal({ children, style, ...resto }) {
-  // Con tres o menos, van en una línea (ícono y palabra al lado): la barra
-  // alta dejaba mucho blanco. El Dash, con más, sigue igual.
-  const pocos = React.Children.toArray(children).filter(Boolean).length <= 3;
-  return <div data-fila-cristal data-pocos={pocos ? '1' : undefined} {...resto} style={{ display: 'flex', alignItems: 'flex-start', gap: 4, ...style }}>{children}</div>;
+  return <div data-fila-cristal {...resto} style={{ display: 'flex', alignItems: 'flex-start', gap: 4, ...style }}>{children}</div>;
 }
