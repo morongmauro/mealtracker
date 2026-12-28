@@ -20,7 +20,7 @@ async function abrir({ nombre = 'Mauro Morón', url = '/?muestra=1', sinFoto = f
     localStorage.setItem('mt:probarDireccionNueva', '1'); if (n) localStorage.setItem('mt:name', JSON.stringify(n));
     // Cada cuadro de la salida: dónde va el círculo que vuela.
     window.__vuelo = []; window.__cuadros = [];
-    const mira = (t) => { window.__cuadros.push(t); const c = document.querySelector('[data-entrada-aro] circle'); if (c) { const a = document.querySelector('[data-aro-disco]'); if (a && getComputedStyle(a).visibility !== 'hidden' && !document.querySelector('[data-entrada-aro]').style.opacity) window.__asoma = 1; window.__vuelo.push([+c.getAttribute('cx'), +c.getAttribute('cy'), +c.getAttribute('r')]); } requestAnimationFrame(mira); };
+    const mira = (t) => { window.__cuadros.push(t); const c = document.querySelector('[data-aro-llega]'); if (c) { const q = c.getBoundingClientRect(); const a = document.querySelector('[data-aro-disco]'); if (a && getComputedStyle(a).visibility !== 'hidden' && !document.querySelector('[data-entrada-aro]').style.opacity) window.__asoma = 1; window.__vuelo.push([q.left + q.width / 2, q.top + q.height / 2, q.width]); } requestAnimationFrame(mira); };
     requestAnimationFrame(mira);
   }, nombre);
   const p = await ctx.newPage(); const pedidas = [], errores = [];
@@ -40,18 +40,26 @@ async function abrir({ nombre = 'Mauro Morón', url = '/?muestra=1', sinFoto = f
 const casos = [
   async () => {
     const t = await abrir({ video: true }); const { p } = t;
-    await p.waitForFunction(() => window.__introDesde && performance.now() - window.__introDesde > 1500);
+    // Oscura desde el primer cuadro: el fondo de la página (la franja de abajo
+    // del iPhone) y la foto ya atenuada; el lema sale con la pesa.
+    await p.waitForFunction(() => window.__introDesde && document.querySelector('#splash2 .f-velo') && performance.now() - window.__introDesde > 20);
+    const cero = await p.evaluate(() => { const g = (e) => getComputedStyle(e).backgroundColor; return [g(document.documentElement), g(document.body), g(document.getElementById('splash2')), +getComputedStyle(document.querySelector('#splash2 .f-velo')).opacity, /base64/.test(getComputedStyle(document.querySelector('#splash2 .f-fondo')).backgroundImage)]; });
+    ok(cero.slice(0, 3).every(c => c === 'rgb(24, 23, 22)') && cero[3] === 1 && cero[4], 'desde el primer instante todo es oscuro, también el fondo de la página', cero);
+    if (F) await p.screenshot({ path: path.join(F, 'foto-cero.png') });
+    await p.waitForFunction(() => performance.now() - window.__introDesde > 600);
+    ok(await p.evaluate(() => +getComputedStyle(document.querySelector('#splash2 .f-l1')).opacity > 0.9), 'el lema se lee mientras se dibuja la pesa');
+    await p.waitForFunction(() => window.__introDesde && performance.now() - window.__introDesde > 1300);
     const e = await p.evaluate(() => { const v = (s) => +getComputedStyle(document.querySelector('#splash2 ' + s)).opacity, c = (s) => { const r = document.querySelector('#splash2 ' + s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.top), Math.round(r.bottom)]; };
       return { foto: v('.f-foto'), velo: v('.f-velo'), l2: v('.f-l2'), nom: v('.f-nombre'), punto: v('.f-punto'), blob: getComputedStyle(document.querySelector('#splash2 .escena')).display, cl: c('.f-l1'), cn: c('.f-nombre path') }; });
-    ok(e.foto > 0.99 && Math.abs(e.velo - 0.55) < 0.02 && e.l2 > 0.99 && e.nom > 0.99 && e.punto > 0.99, 'a los 1,5 s está todo: foto atenuada, pesa, lema y nombre', e);
+    ok(e.foto > 0.99 && e.velo === 1 && e.l2 > 0.99 && e.nom > 0.99 && e.punto > 0.99, 'a los 1,3 s está todo: foto atenuada, pesa, lema y nombre', e);
     ok(e.blob === 'none', 'el blob de antes no sale'); ok(e.cl[0] >= 16 && e.cl[1] <= 374 && e.cn[3] < 760, 'el lema y el nombre caben', e);
     if (F) await p.screenshot({ path: path.join(F, 'foto-completa.png') });
     ok(await t.lista(), 'la app abre sola'); const ms = await p.evaluate(() => Math.round(performance.now() - window.__introDesde)); console.log('       abierta y con el aro puesto a los', ms, 'ms');
     await p.waitForTimeout(500); const f = await t.fin();
-    ok(f.n > 6 && f.disco && Math.hypot(f.vuelo[0] - f.disco[0], f.vuelo[1] - f.disco[1]) < 1.5 && Math.abs(f.vuelo[2] * 2 + 7 - f.disco[2] - 1) < 2, 'el círculo de la pesa cae justo en el aro del Dash', f);
-    const sale = await p.evaluate(() => [window.__vuelo[0][2], document.querySelector('#splash2 .f-pesa').getBoundingClientRect().width / 512 * 136, window.__asoma || 0]);
-    ok(Math.abs(sale[0] - sale[1]) < 6 && !sale[2], 'despega del mismo tamaño y el aro del Dash no se asoma antes', sale);
-    ok(f.splash < 0.02 && f.aro === 1 && f.raiz === 'visible', 'queda la app limpia, con su aro', f); ok(!t.errores.length, 'sin errores', t.errores);
+    ok(f.n > 6 && f.disco && Math.hypot(f.vuelo[0] - f.disco[0], f.vuelo[1] - f.disco[1]) < 1.5 && Math.abs(f.vuelo[2] - f.disco[2] - 8) < 1, 'el círculo de la pesa cae justo en el aro del Dash', f);
+    const sale = await p.evaluate(() => [window.__vuelo[0][2], document.querySelector('#splash2 .f-pesa').getBoundingClientRect().width / 512 * 318, window.__asoma || 0]);
+    ok(Math.abs(sale[0] - sale[1]) < 16 && !sale[2], 'despega del mismo tamaño y el aro del Dash no se asoma antes', sale);
+    ok(f.splash < 0.02 && f.aro === 1 && f.raiz === 'visible', 'queda la app limpia, con su aro', f); ok(!(await p.evaluate(() => document.documentElement.classList.contains('foto-oscura'))), 'y el fondo vuelve a ser claro'); ok(!t.errores.length, 'sin errores', t.errores);
     if (F) await p.screenshot({ path: path.join(F, 'foto-dash.png') });
     // Volver tras 2 h: sale otra vez entera y otra vez se quita.
     await p.evaluate(() => { const real = Date.now; Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__v || 'visible' }); window.__v = 'hidden'; document.dispatchEvent(new Event('visibilitychange')); Date.now = () => real() + 3 * 3600e3; window.__v = 'visible'; window.__vuelo.length = 0; document.dispatchEvent(new Event('visibilitychange')); });

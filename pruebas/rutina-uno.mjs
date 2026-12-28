@@ -41,6 +41,27 @@ try {
   ok('al marcar, la resaltada pasa a la serie 2 del mismo ejercicio', (await abiertos.first().getAttribute('data-ejercicio')) === otro && /serie 2/.test(await p.locator('[data-activa="1"] button[aria-label^="Marcar"]').first().getAttribute('aria-label')));
   await (await espera.count() ? espera.first() : p.getByRole('button', { name: /Te espera|Volver a/ }).last()).click(); await W(900);
   ok('«Volver» abre el que esperaba', (await abiertos.first().getAttribute('data-ejercicio')) === primero, String(await abiertos.first().getAttribute('data-ejercicio')));
+  // Al terminar un ejercicio, el que sigue sube a su lugar en UN movimiento.
+  // Como en el iPhone: sin que el navegador sostenga la pantalla (overflow-anchor).
+  await p.addStyleTag({ content: '*{overflow-anchor:none!important}' });
+  for (let cambios = 0, i = 0; cambios < 2 && i < 14; i++) {
+    const f = p.locator('[data-activa="1"]').first(); if (!(await f.count())) break;
+    const c = f.locator('input'); for (let k = 0; k < await c.count(); k++) if (!(await c.nth(k).inputValue())) await c.nth(k).fill('12');
+    await p.evaluate(() => {
+      document.activeElement?.blur(); document.querySelector('[data-activa="1"]').scrollIntoView({ block: 'center' });
+      const de = () => document.querySelector('[data-activa="1"]')?.closest('[data-re-id]'); window.__de = de()?.dataset.reId; window.__ys = [];
+      const t0 = performance.now(), paso = (t) => { const x = de(); if (x && x.dataset.reId !== window.__de) window.__ys.push(Math.round(x.getBoundingClientRect().top)); if (t - t0 < 1900) requestAnimationFrame(paso); };
+      requestAnimationFrame(paso);
+    });
+    await f.locator('button[aria-label^="Marcar"]').click(); await W(2000);
+    const ys = await p.evaluate(() => window.__ys);
+    if (ys.length) {
+      cambios++;
+      let dir = 0, vueltas = 0; ys.forEach((y, k) => { const d = y - (ys[k - 1] ?? y); if (Math.abs(d) > 1) { if (dir && Math.sign(d) !== dir) vueltas++; dir = Math.sign(d); } });
+      ok(`cambio ${cambios}: el siguiente sube en un solo movimiento y queda a la vista`, !vueltas && ys.at(-1) > 60 && ys.at(-1) < 420, `${ys[0]} → ${ys.at(-1)}, ${vueltas} cambios de dirección`);
+    }
+    const s = p.getByRole('button', { name: 'Saltar' }); if (await s.count()) await s.first().click().catch(() => {}); await W(300);
+  }
   ok('sin errores de JavaScript', !errores.length, errores.join(' | '));
 } catch (e) { ok('se cortó: ' + e.message.split('\n').slice(0, 4).join(' | '), false); }
 await b.close(); srv.httpServer.close(); console.log(mal ? `${mal} MAL` : 'todo bien'); process.exit(mal ? 1 : 0);

@@ -46,7 +46,7 @@ const caso = async (nombre, { estira = false, hecho = false, ev = CAMINADORA }, 
             if (estira) l.push({ ...l[0], id: 'est1', orden: 99, series: 1, reps: '30 s', ejercicio: { ...l[0].ejercicio, id: 'est1', nombre: 'Estiramiento de cadera', alias: 'Estiramiento de cadera', tipo: 'estiramiento_pasivo' } });
             j.rutina.ejercicios = l; j.rutina.bloques = []; j.cardio = [{ ...ev, hecho }]; toco = true;
           }
-          if (j && Array.isArray(j.dias)) j.dias.forEach(d => { if (d.es_hoy && Array.isArray(d.eventos)) { d.eventos.push({ ...ev, hecho }); toco = true; } });
+          if (j && Array.isArray(j.dias)) j.dias.forEach(d => { if (d.es_hoy && Array.isArray(d.eventos)) { d.eventos = [{ ...ev, hecho }]; toco = true; } });
           if (j && j.partes && Array.isArray(j.dias)) j.dias.forEach(d => { if (d.es_hoy) { d.cardio_falta = !hecho; toco = true; } });
           if (toco) return new Response(JSON.stringify(j), { headers: { 'Content-Type': 'application/json' } });
         } catch (e) { /* no era de entreno */ }
@@ -71,8 +71,8 @@ const caso = async (nombre, { estira = false, hecho = false, ev = CAMINADORA }, 
 const aLaVista = (c) => !!c && c.y > 0 && c.y + c.height < 844 - 60;
 await Promise.all([
   caso('con estiramiento', { estira: true }, async ({ p, h, v, W, di, partes, foto, marcar, entrar, guardar, abierto }) => {
-    const c = await partes(h);
-    di('en Hoy, el cardio es parte de la rutina y no una fila suelta', /fuerza:falta cardio:falta/.test(c) && (await h.locator('[data-tambien-hoy]').count() ? !(await h.locator('[data-tambien-caja]').innerText()).includes('Caminadora') : true) && /~\d+ min con cardio/.test(await h.locator('[data-hoy-rutina]').innerText()), c);
+    const c = await h.locator('[data-hoy-rutina]').innerText();
+    di('en Hoy, el cardio es parte de la rutina y no una fila suelta', /, cardio y estirar/.test(c) && (await h.locator('[data-parte]').count()) === 0 && (await h.locator('[data-tambien-hoy]').count() ? !(await h.locator('[data-tambien-caja]').innerText()).includes('Caminadora') : true) && /~\d+ min con cardio/.test(await h.locator('[data-hoy-rutina]').innerText()), c);
     await foto('hoy'); await entrar();
     di('adentro, el mismo camino con dónde va', (await partes(v)) === 'fuerza:ahora cardio:falta enfriamiento:falta', await partes(v));
     di('mientras no le toca, el cardio va en una fila', (await v.locator('[data-cardio-cerrado]').count()) === 1 && (await v.locator('[data-paso-cardio]').count()) === 0);
@@ -105,13 +105,13 @@ await Promise.all([
     await p.getByRole('button', { name: /^(Seguir|Listo)/ }).last().click(); await W(2500);
     di('no se le vuelve a preguntar al terminar', (await p.getByText('¿Hiciste tu cardio?').count()) === 0);
     di('la cabeza también lo dice', (await p.getByText('Solo te falta tu cardio.', { exact: true }).count()) === 1);
-    di('en Hoy es lo único que falta', (await h.locator('[data-falta-cardio]').count()) === 1 && /cardio:luego/.test(await partes(h)), await partes(h).catch(() => 'sin camino'));
+    di('en Hoy es lo único que falta', (await h.locator('[data-falta-cardio]').count()) === 1);
     await foto('hoy');
     await h.locator('[data-falta-empezar]').click(); await W(900);
     di('«Empezar» desde Hoy arranca el reloj ahí mismo', (await h.locator('[data-paso-cardio]').getAttribute('data-corre')) === 'si');
     await foto('hoy-reloj');
     await h.locator('[data-cardio-termine]').click(); await W(700); await guardar();
-    di('y al guardarlo ya no falta nada', (await h.locator('[data-falta-cardio],[data-paso-cardio]').count()) === 0 && /cardio:hecha/.test(await partes(h)), await partes(h));
+    di('y al guardarlo ya no falta nada', (await h.locator('[data-falta-cardio],[data-paso-cardio]').count()) === 0 && (await h.locator('[data-cardio-tambien]').count()) === 1);
     await foto('hoy-listo');
   }),
   caso('a elegir', { ev: ELEGIR }, async ({ p, v, W, di, foto, marcar, entrar, guardar }) => {
@@ -128,7 +128,7 @@ await Promise.all([
     di('y queda hecho', (await v.locator('[data-cardio-hecho]').count()) === 1);
   }),
   caso('ya marcado', { estira: true, hecho: true }, async ({ h, v, di, partes, entrar, abierto }) => {
-    di('en Hoy sale con su chulo', /cardio:hecha/.test(await partes(h)), await partes(h));
+    di('en Hoy dice que ya está hecho', /cardio \(ya hecho\)/.test(await h.locator('[data-hoy-rutina]').innerText()), await h.locator('[data-hoy-rutina]').innerText());
     await entrar(); const a = await abierto();
     di('marcarlo antes no salta la fuerza', !!a && a !== 'Estiramiento de cadera' && /fuerza:ahora cardio:hecha/.test(await partes(v)), `${a} ${await partes(v)}`);
   }),

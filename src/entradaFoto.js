@@ -2,53 +2,65 @@
 // LA ENTRADA CON FOTO (a prueba): el final
 //
 // index.html (html.intro-foto) muestra la foto atenuada, dibuja la pesa rusa
-// y el lema. Aquí va lo último: el asa se recoge, el círculo de la pesa sube
-// y se vuelve el aro de progreso del Dash. Si no hay aro a la vista (entrar
-// por primera vez, otra sección, movimiento reducido), solo se desvanece.
+// y el lema. Aquí va lo último: el círculo de la pesa sube y se vuelve el aro
+// de progreso del Dash. Si no hay aro a la vista (entrar por primera vez, otra
+// sección, movimiento reducido), solo se desvanece.
+//
+// El vuelo son dos piezas con transform y opacity (Web Animations): las mueve
+// la tarjeta gráfica, así que no se traba aunque la app se esté armando debajo.
+// Antes se movía cuadro por cuadro desde el código y en el iPhone se quedaba
+// quieto un cuarto de segundo y luego brincaba (grabación del 27 dic 2026).
 // ─────────────────────────────────────────────────────────────────────────
-const lim = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
-const vaven = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - ((-2 * x + 2) ** 3) / 2);
-const mez = (a, b, x) => a + (b - a) * x;
-
 export const conFoto = () => document.documentElement.classList.contains('intro-foto');
+
+const NS = 'http://www.w3.org/2000/svg';
+const DURA = 640, CURVA = 'cubic-bezier(.5,0,.16,1)';
+
+// Un aro centrado en (x, y), de radio exterior r y borde g.
+function aro(x, y, r, g, borde, relleno) {
+  const s = document.createElementNS(NS, 'svg'), c = document.createElementNS(NS, 'circle');
+  s.setAttribute('viewBox', `${-r} ${-r} ${2 * r} ${2 * r}`);
+  s.style.cssText = `position:absolute;left:${x - r}px;top:${y - r}px;width:${2 * r}px;height:${2 * r}px;overflow:visible;will-change:transform,opacity`;
+  c.setAttribute('r', r - g / 2); c.setAttribute('fill', relleno); c.setAttribute('stroke', borde); c.setAttribute('stroke-width', g);
+  s.appendChild(c); return s;
+}
 
 // `abrir` desvanece la entrada y muestra la app (main.jsx › cerrarEntrada).
 export function salirConFoto(abrir) {
   const splash = document.getElementById('splash2');
   const cuerpo = splash && splash.querySelector('.f-cuerpo');
   if (!cuerpo || document.body.classList.contains('app-ready')) return abrir();
-  splash.classList.add('f-sale');               // el lema se va y el asa se recoge
-  setTimeout(() => {
-    let disco = null;
-    try {
-      disco = [...document.querySelectorAll('[data-aro-disco]')].find(d => { const c = d.getBoundingClientRect(); return c.width > 20 && c.top >= 0 && c.bottom < window.innerHeight && c.left >= 0 && c.right <= window.innerWidth; });
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) disco = null;
-    } catch (e) { disco = null; }
-    if (!disco) return abrir();
-    const de = cuerpo.getBoundingClientRect(), a = disco.getBoundingClientRect();
-    const k0 = cuerpo.ownerSVGElement.getBoundingClientRect().width / 512, g0 = 46 * k0, r0 = 136 * k0, g1 = 7, r1 = (a.width + 1 - g1) / 2;
-    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), c = document.createElementNS(NS, 'circle');
-    svg.setAttribute('data-entrada-aro', '1'); svg.setAttribute('aria-hidden', 'true');
-    svg.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:10000;pointer-events:none;overflow:visible;transition:opacity .22s';
-    c.setAttribute('fill', '#FFFFFF'); svg.appendChild(c);
-    const pon = (t) => {
-      const s = vaven(t), k = lim(t, 0.45, 1), m = (x, y) => Math.round(mez(x, y, k));
-      c.setAttribute('cx', mez(de.left + de.width / 2, a.left + a.width / 2, s)); c.setAttribute('cy', mez(de.top + de.height / 2, a.top + a.height / 2, s));
-      c.setAttribute('r', mez(r0, r1, s)); c.setAttribute('stroke-width', mez(g0, g1, s));
-      c.setAttribute('stroke', `rgb(${m(255, 226)},${m(255, 234)},${m(255, 245)})`); c.setAttribute('fill-opacity', k);
-    };
-    let listo = false;
-    const fin = () => { if (listo) return; listo = true; document.body.classList.remove('f-vuelo'); svg.style.opacity = '0'; setTimeout(() => svg.remove(), 260); };
-    pon(0); document.body.appendChild(svg); document.body.classList.add('f-vuelo'); splash.classList.add('f-vuela');
-    const t0 = performance.now(), DURA = 520;
-    let abierta = false;
-    const paso = (ahora) => {
-      const t = lim(ahora - t0, 0, DURA); pon(t);
-      if (!abierta && t > 0.3) { abierta = true; abrir(); }
-      if (t < 1) requestAnimationFrame(paso); else fin();
-    };
-    requestAnimationFrame(paso);
-    // Pase lo que pase, la app se abre y su aro queda a la vista.
-    setTimeout(() => { if (!abierta) { abierta = true; abrir(); } fin(); }, DURA + 500);
-  }, 230);
+  splash.classList.add('f-sale');               // el lema y el asa se van
+  let disco = null;
+  try {
+    disco = [...document.querySelectorAll('[data-aro-disco]')].find(d => { const c = d.getBoundingClientRect(); return c.width > 20 && c.top >= 0 && c.bottom < window.innerHeight && c.left >= 0 && c.right <= window.innerWidth; });
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate) disco = null;
+  } catch (e) { disco = null; }
+  if (!disco) return abrir();
+  const de = cuerpo.getBoundingClientRect(), a = disco.getBoundingClientRect();
+  const k0 = cuerpo.ownerSVGElement.getBoundingClientRect().width / 512;
+  const x0 = de.left + de.width / 2, y0 = de.top + de.height / 2, r0 = (136 + 23) * k0;
+  const x1 = a.left + a.width / 2, y1 = a.top + a.height / 2, r1 = (a.width + 8) / 2, k = r1 / r0;
+  const capa = document.createElement('div');
+  capa.setAttribute('data-entrada-aro', '1'); capa.setAttribute('aria-hidden', 'true');
+  capa.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:10000;pointer-events:none;transition:opacity .24s ease-out';
+  // El de la pesa (blanco y grueso) y el del Dash van uno sobre otro, siempre
+  // del mismo tamaño: por el camino el primero se vuelve el segundo.
+  const pesa = aro(x0, y0, r0, 46 * k0, '#FFFFFF', 'none'), dash = aro(x1, y1, r1, 7, 'rgb(226,234,245)', '#FFFFFF');
+  dash.setAttribute('data-aro-llega', '1');
+  capa.append(pesa, dash); document.body.appendChild(capa);
+  document.body.classList.add('f-vuelo'); splash.classList.add('f-vuela');
+  const mover = (el, desde, hasta, op) => {
+    const v = el.animate([{ transform: desde }, { transform: hasta }], { duration: DURA, easing: CURVA, fill: 'both' });
+    el.animate(op, { duration: DURA, fill: 'both' }); return v;
+  };
+  const vuelo = mover(pesa, 'translate(0px,0px) scale(1)', `translate(${x1 - x0}px,${y1 - y0}px) scale(${k})`, [{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0, offset: 0.72 }, { opacity: 0 }]);
+  mover(dash, `translate(${x0 - x1}px,${y0 - y1}px) scale(${1 / k})`, 'translate(0px,0px) scale(1)', [{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1, offset: 0.62 }, { opacity: 1 }]);
+  let abierta = false, listo = false;
+  const abre = () => { if (!abierta) { abierta = true; abrir(); } };
+  const fin = () => { if (listo) return; listo = true; abre(); document.body.classList.remove('f-vuelo'); capa.style.opacity = '0'; setTimeout(() => capa.remove(), 300); };
+  setTimeout(abre, 150);
+  // El relevo, con el círculo ya puesto (el último tramo casi no se mueve).
+  vuelo.onfinish = fin; setTimeout(fin, DURA * 0.84);
+  setTimeout(fin, DURA + 500);   // pase lo que pase, la app queda abierta y con su aro
 }

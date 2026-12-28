@@ -97,7 +97,7 @@ if (typeof window !== 'undefined') {
     return true;
   };
   const abrirApp = () => {
-    document.body.classList.add('app-ready');
+    document.body.classList.add('app-ready'); raiz.classList.remove('foto-oscura');
     if (splashV2) { const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#F3F1EB'); }
     try { sessionStorage.setItem('mt:booted', '1'); } catch (e) {}
   };
@@ -111,7 +111,7 @@ if (typeof window !== 'undefined') {
   // congelaba las letras a mitad de camino y las soltaba de golpe.
   const correrEntrada = () => {
     const desde = (window.__empezarIntro && window.__empezarIntro()) || performance.now();
-    const dura = conFoto() ? 2000 : raiz.classList.contains('intro-corta') ? ENTRADA_CORTA_MS : ENTRADA_MS;
+    const dura = conFoto() ? 1750 : raiz.classList.contains('intro-corta') ? ENTRADA_CORTA_MS : ENTRADA_MS;
     setTimeout(cerrarEntrada, Math.max(80, desde + dura - performance.now()));
   };
   // Por si algo se traba: la app nunca queda escondida debajo de la entrada.
@@ -150,7 +150,7 @@ if (typeof window !== 'undefined') {
       nuevo.classList.remove('f-sale', 'f-vuela');
       const ft = nuevo.querySelector('.f-foto'); if (ft && conFoto() && !ft.getAttribute('src')) ft.src = '/entrada.webp';
       raiz.classList.remove('intro-anda');
-      raiz.classList.add('intro-completa', 'intro-repite');
+      raiz.classList.add('intro-completa', 'intro-repite'); if (conFoto()) raiz.classList.add('foto-oscura');
       raiz.classList.toggle('intro-corta', !esPrimeraDelDia() && !conFoto());
       document.body.classList.remove('app-ready');
       viejo.replaceWith(nuevo);

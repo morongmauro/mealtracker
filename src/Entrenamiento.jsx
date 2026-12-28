@@ -36,7 +36,7 @@ import { motivoTexto } from './Ausencias.jsx';
 import { prepararSonido, sonarInicioDescanso, programarFinDescanso, programarAviso, sonarFinDescanso } from './sonidoDescanso.js';
 import { partesDelCoach, clasePorPartes, fasesDeTramos, agruparEnTramos, partesDeTramos, conCardio } from './momentos.js';
 import { CaminoRutina, PasoCardio, FilaCardio, CardioHecho, cardioLuego, cardioCorriendo } from './CardioRutina.jsx';
-import { EjercicioV2, CircuitoV2, PAUSA_HECHO_MS, PLIEGUE_MS, SeparadorMomento, CuentaEjercicio, porLado, TipIconos, AvisoComentarios, textoSerieAnterior, siempreCoach, SIN_CARGA } from './EntrenoEjercicioV2.jsx';
+import { EjercicioV2, CircuitoV2, PAUSA_HECHO_MS, PLIEGUE_MS, queDesliza, SeparadorMomento, CuentaEjercicio, porLado, TipIconos, AvisoComentarios, textoSerieAnterior, siempreCoach, SIN_CARGA } from './EntrenoEjercicioV2.jsx';
 import { rutinaLigera, enPrueba, COLORES_MODULO, aclarar, fondoBlanco } from './vistaApp.js';
 import { Trophy as TrophyV2 } from '@phosphor-icons/react';
 import { Dumbbell, Calendar, ChevronLeft, Check, Play, Loader2, Info, Timer, CloudOff } from 'lucide-react';
@@ -934,6 +934,8 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   const siguienteRef = useRef({ items: [], activo: false, abierta: null });
   const completosAntes = useRef(null);
   const bajarRef = useRef(null);
+  const guiaRef = useRef(null);
+  const cortarGuia = () => { clearTimeout(bajarRef.current); const f = guiaRef.current; guiaRef.current = null; if (f) f(); };
   useEffect(() => {
     const { items, activo, abierta } = siguienteRef.current;
     const hechos = new Set(items.filter(x => x.completo).map(x => x.clave));
@@ -947,43 +949,44 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
     if (!id) return undefined;
     // Sin limpiarlo en el siguiente pintado (el reloj repinta cada segundo):
     // solo se cancela si sale de la rutina.
-    clearTimeout(bajarRef.current);
-    // Si en ese medio segundo toca o desliza (por ejemplo, para volver a
-    // otro ejercicio), no se baja sola: manda la persona.
-    const cancelar = () => { clearTimeout(bajarRef.current); quitar(); };
-    const ev = ['touchstart', 'wheel', 'pointerdown'];
-    const quitar = () => ev.forEach(t => window.removeEventListener(t, cancelar, true));
-    setTimeout(() => ev.forEach(t => window.addEventListener(t, cancelar, { capture: true, passive: true })), 0);
+    cortarGuia();
+    // Si en ese momento DESLIZA (por ejemplo, para volver a otro ejercicio),
+    // manda la persona. Un toque suelto (saltar el descanso) no la corta: sin
+    // la guía, al plegarse el de arriba, se perdía en cuál iba.
+    const ev = ['touchmove', 'wheel'];
+    const quitar = () => ev.forEach(t => window.removeEventListener(t, cortarGuia, true));
+    ev.forEach(t => window.addEventListener(t, cortarGuia, { capture: true, passive: true }));
+    let cuadro = 0;
+    guiaRef.current = () => { cancelAnimationFrame(cuadro); quitar(); };
     bajarRef.current = setTimeout(() => {
-      quitar();
       const el = document.querySelector(`[data-re-id="${id}"]`);
-      if (!el) return;
-      // Lote 30: bajada suave. Antes el siguiente subía hasta el borde de
-      // arriba y el que acababas de terminar quedaba escondido detrás de la
-      // barra: no se entendía cuál era el siguiente. Ahora el terminado
-      // (plegado, en amarillo) se queda a la vista justo debajo de la barra y
-      // el siguiente aparece debajo de él, con su AHORA.
-      const hecho = document.querySelector(`[data-re-plegado="${nuevos[0]}"]`) || document.querySelector(`[data-re-id="${nuevos[0]}"]`);
+      if (!el) return cortarGuia();
+      // UN SOLO movimiento (dic 2026): el siguiente sube directo a su lugar
+      // mientras el terminado se pliega. Antes se plegaba, la pantalla se
+      // corría y después bajaba sola: se movía para los dos lados y se perdía
+      // en cuál iba. El terminado queda a la vista debajo de la barra y el
+      // siguiente justo debajo de él.
+      const sc = queDesliza(el);
       const barra = document.querySelector('[data-avance-rutina]');
       const tope = (barra ? barra.getBoundingClientRect().bottom : 60) + 14;
-      const altoHecho = hecho ? Math.min(hecho.getBoundingClientRect().height, 90) : 0;
-      const meta = Math.min(tope + altoHecho + 12, window.innerHeight * 0.4);
-      const caja = el.getBoundingClientRect();
+      const caja = el.getBoundingClientRect(), y0 = Math.min(caja.top, window.innerHeight);
+      let meta = Math.min(tope + 74, window.innerHeight * 0.4);
       // La tarjeta del cardio es alta: que entre entera, con sus botones.
-      const d = String(id).startsWith('cardio:')
-        ? Math.min(caja.top - tope, Math.max(caja.top - meta, caja.bottom - (window.innerHeight - 104)))
-        : caja.top - meta;
-      if (d <= 8) return;   // ya se ve bien: no se mueve nada
-      let sc = el.parentElement;
-      while (sc && sc !== document.body && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight + 1)) sc = sc.parentElement;
-      if (sc && sc !== document.body) sc.scrollBy({ top: d, behavior: 'smooth' });
-      else window.scrollBy({ top: d, behavior: 'smooth' });
-      // Después de que la tarjeta terminada se pliega (suave, EntrenoEjercicioV2):
-      // primero se ve el check, luego se encoge y recién ahí, si hace falta, se baja.
-    }, v2 ? PAUSA_HECHO_MS + PLIEGUE_MS + 80 : 450);
+      if (String(id).startsWith('cardio:')) meta = Math.max(tope, Math.min(meta, window.innerHeight - 104 - caja.height));
+      const quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const dura = quieto ? 0 : PLIEGUE_MS + 200, t0 = performance.now();
+      const paso = () => {
+        const t = dura ? Math.min(1, (performance.now() - t0) / dura) : 1;
+        const suave = 1 - (1 - t) ** 3;
+        const d = el.getBoundingClientRect().top - (y0 + (meta - y0) * suave);
+        if (Math.abs(d) >= 1) sc.scrollTop += d;
+        if (t < 1 && el.isConnected) cuadro = requestAnimationFrame(paso); else cortarGuia();
+      };
+      paso();
+    }, v2 ? PAUSA_HECHO_MS : 450);
     return undefined;
   });
-  useEffect(() => () => clearTimeout(bajarRef.current), []);
+  useEffect(() => () => cortarGuia(), []);   // eslint-disable-line react-hooks/exhaustive-deps
   // Cuál está abierto (y cuál espera), guardado cada vez que cambia.
   const escritoAbierto = useRef(null);
   useEffect(() => {
@@ -1611,7 +1614,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
     const el = document.querySelector(`[data-re-id="${clave}"]`);
     if (el) anclaRef.current = { clave, top: el.getBoundingClientRect().top };
     if (clave === enEspera) setEnEspera(null);
-    clearTimeout(bajarRef.current);
+    cortarGuia();
     abrirCompacta(clave);
   };
   // Qué hacer mientras tanto: el siguiente de fuerza sin empezar o, si no hay,

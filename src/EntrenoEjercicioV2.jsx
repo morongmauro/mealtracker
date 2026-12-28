@@ -64,17 +64,26 @@ const TARJETA = {
 export const PAUSA_HECHO_MS = 400;
 export const PLIEGUE_MS = 340;
 const sinMovimiento = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+// Lo que se desliza alrededor de un elemento (la rutina va en su propia caja).
+export function queDesliza(el) {
+  let sc = el && el.parentElement;
+  while (sc && sc !== document.body && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight + 1)) sc = sc.parentElement;
+  return sc && sc !== document.body ? sc : document.scrollingElement;
+}
 function usePliegue(completo) {
   const [plegado, setPlegado] = useState(completo);
   const antes = useRef(completo);
   const abiertaRef = useRef(null);   // la tarjeta abierta: su alto es el punto de partida
   const plegadaRef = useRef(null);   // el envoltorio de la línea de «hecho»
   const desde = useRef(0);
+  const lugar = useRef(null);        // dónde iba la pantalla justo antes de plegar
   useEffect(() => {
     let t = null;
     if (completo && !antes.current) {
       t = setTimeout(() => {
         desde.current = abiertaRef.current ? abiertaRef.current.getBoundingClientRect().height : 0;
+        const sc = queDesliza(abiertaRef.current);
+        lugar.current = sc ? [sc, sc.scrollTop] : null;
         setPlegado(true);
       }, sinMovimiento() ? 0 : PAUSA_HECHO_MS);
     }
@@ -90,6 +99,10 @@ function usePliegue(completo) {
     if (h0 <= h1 + 4) return undefined;
     el.style.height = `${h0}px`; el.style.overflow = 'hidden';
     el.getBoundingClientRect();   // fija el alto de partida antes de animar
+    // Al medir la fila ya plegada la página se acorta un instante y, cerca del
+    // final, el teléfono corre la pantalla: se devuelve a donde iba. Sin esto
+    // bajaba de golpe y luego subía (dic 2026).
+    if (lugar.current) { const [sc, y] = lugar.current; lugar.current = null; if (Math.abs(sc.scrollTop - y) > 1) sc.scrollTop = y; }
     el.style.transition = `height ${PLIEGUE_MS}ms cubic-bezier(.2,.8,.2,1)`;
     el.style.height = `${h1}px`;
     const fin = setTimeout(() => { el.style.height = ''; el.style.overflow = ''; el.style.transition = ''; }, PLIEGUE_MS + 40);

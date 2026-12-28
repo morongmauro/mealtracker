@@ -214,6 +214,7 @@
           // La entrada arranca YA, sin esperar a la app: así nunca hay
           // pantalla vacía. La app se arma por debajo cuando el ícono ya está
           // dibujado (main.jsx), para no trabar la animación.
+          if (foto) raiz.classList.add('foto-oscura');
           raiz.classList.add('intro-completa', 'intro-anda');
           window.__introDesde = performance.now();
           var tc = document.querySelector('meta[name="theme-color"]');
@@ -554,43 +555,50 @@
       html.intro-corta.intro-prueba.intro-anda #splash2 .nombre .l2 { animation: s2letra .4s cubic-bezier(.4,0,.2,1) .5s forwards; }
       html.intro-corta.intro-prueba.intro-anda #splash2 .nombre .pto { animation: s2pop2 .25s ease-out .85s forwards; }
       /* ── Entrada con FOTO (html.intro-foto, a prueba en la cuenta del coach) ──
-         La foto se atenúa, la pesa rusa se dibuja encima y sale el lema; al
-         final su círculo sube y se vuelve el aro del Dash (src/entradaFoto.js).
-           0.00–0.35 s  aparece la foto        0.30–0.80 s  se atenúa
-           0.35–1.25 s  se dibuja la pesa      0.80–1.45 s  lema y nombre
-           2.00 s       sale. Solo opacidad, escala y trazo: nada que trabe. */
+         Todo es oscuro desde el primer cuadro: la foto ya sale atenuada (su
+         versión borrosa va aquí mismo y la nítida entra encima), la pesa rusa y
+         el lema aparecen juntos, y al final el círculo sube y se vuelve el aro
+         del Dash (src/entradaFoto.js).
+           0.05–0.95 s  se dibuja la pesa      0.10–0.75 s  el lema
+           1.75 s       sale. La foto se acerca despacio todo el tiempo: nunca
+                        hay un cuadro quieto.
+         foto-oscura: el fondo de la PÁGINA también es oscuro mientras dura. Al
+         abrir desde el ícono, el iPhone deja abajo una franja que pinta con el
+         fondo de la página (se veía crema debajo de la foto). */
+      html.foto-oscura, html.foto-oscura body { background: #181716 !important; }
       #splash2 .f-todo { display: none; }
-      html.intro-foto #splash2 { background: #181716; transition: opacity .42s cubic-bezier(.4,0,.2,1); }
+      html.intro-foto #splash2 { background: #181716; transition: opacity .46s cubic-bezier(.45,0,.35,1); }
       html.intro-foto #splash2 > :not(.f-todo) { display: none !important; }
       html.intro-foto #splash2 .f-todo { display: block; position: absolute; left: 0; right: 0; top: 60px; height: 100vh; height: var(--alto-pantalla, 100lvh); }
-      #splash2 .f-foto { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 42% 0; opacity: 0; transform: scale(1.07); transform-origin: 42% 0; }
-      #splash2 .f-velo { position: absolute; inset: -60px 0 -200px; background: #141312; opacity: 0; }
+      #splash2 .f-fondo { position: absolute; inset: 0; transform: scale(1.08); transform-origin: 42% 0; will-change: transform; }
+      html.intro-foto #splash2 .f-fondo { background: #181716 url(data:image/webp;base64,UklGRtgAAABXRUJQVlA4IMwAAABQBgCdASoUACwAPu1sr1IppaQiqrgIATAdiWUAygAJrQ3QvaIaS2PzZwdzj0YYWb+nunK7tGCp/kX14ADib592YzgNQUOlD7EctvD6O2epYG0OD17RjecXpXpN0EWLewy/PrsOu+6bsmmJiBZ+DpdxoxWc7nDGTePglO6a58/uz+XyQp7fYb/5rWw2Q3rRlMGncb0tcFr6JgP07aJo4CvoUtc6rKtds0joJPBsx+rEJM1jAwANb6wwMeqtk/ewwVv9b4l0NlStHewAAAA=) 42% 0 / cover no-repeat; }
+      #splash2 .f-foto { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 42% 0; opacity: 0; transition: opacity .22s linear; }
+      #splash2 .f-foto.f-lista { opacity: 1; }
+      /* El velo: parejo, y abajo se funde con el fondo (la foto no termina en un corte). */
+      #splash2 .f-velo { position: absolute; inset: -60px 0 -200px; background: linear-gradient(180deg, rgba(24,23,22,0) 52%, #181716 calc(100% - 210px)), rgba(20,19,18,.55); }
       #splash2 .f-pesa { position: absolute; left: 50%; top: 39%; width: 346.4px; height: 346.4px; margin: -202.3px 0 0 -173.2px; overflow: visible; }
       #splash2 .f-pesa path { stroke-dasharray: 100 200; stroke-dashoffset: 100.5; opacity: 0; }
-      #splash2 .f-pesa .f-cuerpo { opacity: 0; }
+      #splash2 .f-pesa .f-cuerpo { visibility: hidden; }
       #splash2 .f-pesa .f-punto { opacity: 0; transform: scale(0); transform-box: fill-box; transform-origin: center; }
       #splash2 .f-lema { position: absolute; left: 50%; margin-left: -195px; top: 63.5%; overflow: visible; }
       #splash2 .f-nombre { position: absolute; left: 50%; margin-left: -195px; top: 78.5%; opacity: 0; }
-      #splash2 .f-lema path { opacity: 0; transform: translateY(10px); }
-      html.intro-foto.intro-anda #splash2 .f-foto.f-lista { animation: s2aparece .35s ease-out forwards, f-acerca 2.6s cubic-bezier(.2,.7,.2,1) forwards; }
-      html.intro-foto.intro-anda #splash2 .f-velo { animation: f-atenua .5s ease-in-out .3s forwards; }
-      html.intro-foto.intro-anda #splash2 .f-asa { animation: s2aparece .01s linear .35s forwards, s2traza .38s cubic-bezier(.45,0,.75,.6) .35s forwards; }
-      html.intro-foto.intro-anda #splash2 .f-giro { animation: s2aparece .01s linear .72s forwards, s2traza .55s cubic-bezier(.2,.5,.3,1) .72s forwards; }
-      html.intro-foto.intro-anda #splash2 .f-punto { animation: s2aparece .01s linear 1.16s forwards, s2pop .4s cubic-bezier(.3,1.6,.5,1) 1.16s forwards; }
-      html.intro-foto.intro-anda #splash2 .f-l1 { animation: f-sube .45s cubic-bezier(.2,.7,.2,1) .8s forwards; }
-      html.intro-foto.intro-anda #splash2 .f-l2 { animation: f-sube .45s cubic-bezier(.2,.7,.2,1) .95s forwards; }
-      html.intro-foto.intro-anda #splash2 .f-nombre { animation: s2aparece .4s ease-out 1.1s forwards; }
-      /* La salida: se va el texto, el asa se recoge y queda el círculo. */
-      #splash2 .f-textos, #splash2 .f-mango, #splash2 .f-anillo { transition: opacity .2s ease-out; }
+      #splash2 .f-lema path { opacity: 0; transform: translateY(8px); }
+      html.intro-foto.intro-anda #splash2 .f-fondo { animation: f-acerca 5s cubic-bezier(.25,.5,.5,1) forwards; }
+      html.intro-foto.intro-anda #splash2 .f-asa { animation: s2aparece .01s linear .05s forwards, s2traza .36s cubic-bezier(.45,0,.75,.6) .05s forwards; }
+      html.intro-foto.intro-anda #splash2 .f-giro { animation: s2aparece .01s linear .4s forwards, s2traza .5s cubic-bezier(.2,.5,.3,1) .4s forwards; }
+      html.intro-foto.intro-anda #splash2 .f-punto { animation: s2aparece .01s linear .8s forwards, s2pop .36s cubic-bezier(.3,1.4,.5,1) .8s forwards; }
+      html.intro-foto.intro-anda #splash2 .f-l1 { animation: f-sube .45s cubic-bezier(.2,.7,.2,1) .1s forwards; }
+      html.intro-foto.intro-anda #splash2 .f-l2 { animation: f-sube .45s cubic-bezier(.2,.7,.2,1) .28s forwards; }
+      html.intro-foto.intro-anda #splash2 .f-nombre { animation: s2aparece .4s ease-out .45s forwards; }
+      /* La salida: el texto y el asa se van mientras el círculo ya va subiendo. */
+      #splash2 .f-textos, #splash2 .f-mango { transition: opacity .2s ease-out; }
       #splash2.f-sale .f-textos, #splash2.f-sale .f-mango { opacity: 0; }
-      #splash2.f-sale .f-pesa .f-cuerpo { opacity: 1; transition: none; }
-      #splash2.f-vuela .f-pesa { visibility: hidden; }
+      #splash2.f-vuela .f-giro { visibility: hidden; }
       /* Mientras vuela, el aro del Dash espera (por clase: la app lo vuelve a armar al abrir). */
       body.f-vuelo [data-aro-cabecera], body.f-vuelo [data-aro-cabecera] * { visibility: hidden !important; }
-      @keyframes f-acerca { to { transform: scale(1.01); } }
-      @keyframes f-atenua { to { opacity: .55; } }
+      @keyframes f-acerca { to { transform: scale(1); } }
       @keyframes f-sube { to { opacity: 1; transform: none; } }
-      @media (prefers-reduced-motion: reduce) { html.intro-foto #splash2 .f-foto.f-lista { transform: none; } }
+      @media (prefers-reduced-motion: reduce) { html.intro-foto #splash2 .f-fondo { transform: none; animation: none !important; } }
     </style>
   </head>
   <body>
@@ -623,7 +631,7 @@
       <!-- La entrada con foto (html.intro-foto): foto, velo, la pesa y el lema. El
            círculo entero (.f-cuerpo) solo se ve al salir: es el que sube al aro. -->
       <div class="f-todo">
-        <img class="f-foto" alt="" decoding="async" onload="this.classList.add('f-lista')"/>
+        <div class="f-fondo"><img class="f-foto" alt="" decoding="async" onload="this.classList.add('f-lista')"/></div>
         <div class="f-velo"></div>
         <svg class="f-pesa" viewBox="0 0 512 512" fill="none" stroke="#FFFFFF" stroke-width="46" stroke-linecap="round" aria-hidden="true">
           <circle class="f-cuerpo" cx="256" cy="299" r="136"/>

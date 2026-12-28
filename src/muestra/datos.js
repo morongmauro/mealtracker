@@ -77,9 +77,21 @@ export function tablasMuestra(ahora = new Date(), nuevo = false) {
       ...r.ej.map((k, j) => ({ ej: k, series: j < 2 ? 4 : 3, reps: `${EJ[k][6][2] - 2}-${EJ[k][6][2] + 2}`, descanso_seg: j < 2 ? 120 : 75, rir: j < 2 ? 2 : 1,
         notas: k === 'hip' ? 'Mentón abajo y pausa de un segundo arriba.' : k === 'jalon' ? 'Lleva los codos al bolsillo.' : k === 'sent' ? 'Baja en 3 segundos.' : null })),
       { ej: r.core, series: 3, reps: '10 por lado', descanso_seg: 45 },
+      // Estirar: dos de movilidad otra vez, al final.
+      { ej: 'torax', fin: true, series: 1, reps: '6 por lado', descanso_seg: 0 },
+      { ej: 'gato', fin: true, series: 1, reps: '8', descanso_seg: 0 },
     ];
-    filas.forEach((x, j) => { const { ej, ...o } = x; rutina_ejercicios.push({ id: `${id}-${ej}`, rutina_id: id, ejercicio_id: `mu-${ej}`, orden: j + 1, bloque_id: null, ...o }); });
+    filas.forEach((x, j) => { const { ej, fin, ...o } = x; rutina_ejercicios.push({ id: `${id}-${ej}${fin ? '-fin' : ''}`, rutina_id: id, ejercicio_id: `mu-${ej}`, orden: j + 1, bloque_id: null, ...o }); });
   }));
+
+  // El entreno de respaldo (Plan B) del ciclo de ahora: corto y en casa, para
+  // el día que no alcanza a ir al gimnasio. Sin día: se elige en «Cambiar o añadir».
+  {
+    const f = fases[fases.length - 1], id = `${f.id}-R`;
+    rutinas.push({ id, cliente_id: C, user_id: COACH, fase_id: f.id, nombre: 'Full Body en casa', descripcion: 'Con un par de mancuernas, para el día que no alcanzas a ir al gimnasio.', dia_orden: 9, dias_semana: [], archivada: false, visible_cliente: true, respaldo: true, tipo_sesion: 'fuerza', duracion_estimada_min: 30 });
+    [['bulg', 3, '10 por lado', 60], ['remo', 3, '10 por lado', 60], ['banca', 3, '12', 60], ['bike', 3, '15', 45], ['bug', 2, '10 por lado', 30]]
+      .forEach(([k, series, reps, descanso_seg], j) => rutina_ejercicios.push({ id: `${id}-${k}`, rutina_id: id, ejercicio_id: `mu-${k}`, orden: j + 1, bloque_id: null, series, reps, descanso_seg }));
+  }
 
   const ejercicios = Object.entries(EJ).map(([k, [alias, nombre, tipo, video, mus, sec, , patron]]) => ({
     id: `mu-${k}`, user_id: COACH, nombre, alias, tipo, patron: patron || null, musculos_primarios: mus, musculos_secundarios: sec,
@@ -118,10 +130,14 @@ export function tablasMuestra(ahora = new Date(), nuevo = false) {
     fases, rutinas, rutina_bloques, rutina_ejercicios, ejercicios, sesiones, series_log, actividades: nuevo ? [] : actividades, mediciones_corporales: nuevo ? [] : mediciones_corporales,
     actividades_catalogo: [
       ['caminata', 'Caminata', 'cardio', '🚶', true], ['cinta', 'Caminadora', 'cardio', '🏃', true], ['eliptica', 'Elíptica', 'cardio', '🌀', false], ['running', 'Running en calle', 'cardio', '👟', true],
-      ['bici', 'Bicicleta', 'cardio', '🚴', true], ['natacion', 'Natación', 'deporte', '🏊', true], ['yoga', 'Yoga', 'movilidad', '🧘', false], ['otro', 'Otra actividad', 'otro', '✨', false],
+      ['bici', 'Bicicleta', 'cardio', '🚴', true], ['natacion', 'Natación', 'deporte', '🏊', true], ['tenis', 'Tenis', 'deporte', '🎾', false], ['yoga', 'Yoga', 'movilidad', '🧘', false], ['otro', 'Otra actividad', 'otro', '✨', false],
     ].map(([slug, nombre, categoria, icono, dist], i) => ({ slug, nombre, categoria, icono, remate: categoria === 'cardio', pide_distancia: dist, orden: i * 10, activo: true })),
     eventos: [
-      { id: 'mu-ev1', cliente_id: C, fase_id: null, tipo: 'actividad', titulo: 'Caminata suave', detalle: 'A un ritmo en el que puedas conversar', duracion_min: 30, fecha: mas(hoy, 1), visible_cliente: true },
+      // Lo que acompaña la fuerza: el cardio de hoy para después de entrenar,
+      // la caminata del día libre y un deporte el fin de semana.
+      { id: 'mu-ev0', cliente_id: C, fase_id: null, tipo: 'actividad', titulo: 'Caminadora después de entrenar', detalle: 'Inclinación 6 a 8, sin agarrarte de las barandas', duracion_min: 15, fecha: hoy, visible_cliente: true },
+      { id: 'mu-ev1', cliente_id: C, fase_id: null, tipo: 'actividad', titulo: 'Caminata suave', detalle: 'A un ritmo en el que puedas conversar', duracion_min: 30, fecha: mas(hoy, 6), visible_cliente: true },
+      { id: 'mu-ev3', cliente_id: C, fase_id: null, tipo: 'actividad', titulo: 'Tenis', detalle: 'Cuenta como tu cardio de la semana', duracion_min: 60, fecha: mas(hoy, 2), visible_cliente: true },
       { id: 'mu-ev2', cliente_id: C, fase_id: null, tipo: 'medidas', titulo: 'Medición corporal', fecha: mas(hoy, 6), visible_cliente: true },
     ],
     evento_registros: [], notas_entreno: [], ausencias: [], comentarios_coach: [], pedidos_cliente: [], videos_tecnica: [], fotos_progreso: [], encuesta_app: [], trainerize_resumen: [],
