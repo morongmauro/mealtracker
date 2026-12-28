@@ -123,6 +123,8 @@ export const api = {
   conteo:   (name)     => pedir({ accion: 'conteo', name }),
   // Lo que la cápsula usa para mostrar «Tu caso» (peso, pesajes y series).
   aprendeDatos: (name) => pedir({ accion: 'aprende_datos', name }),
+  // En qué fase del programa va (0–5): la del Journey del CRM.
+  trayecto: (name)     => pedir({ accion: 'trayecto', name }),
   catalogo: (name)     => pedir({ accion: 'catalogo', name }),
 
   // `crear:false` solo consulta: devuelve la sesión de hoy si ya existe, sin

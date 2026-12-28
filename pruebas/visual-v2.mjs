@@ -3217,13 +3217,17 @@ try {
   ok('Programa: el método, los 4 pilares, las 6 fases, las preguntas y las aclaraciones', (await prog.locator('[data-pilar]').count()) === 4
     && (await prog.locator('[data-fase]').count()) === 6 && /Preguntas frecuentes/.test(textoProg) && /Aclaraciones/.test(textoProg) && /Se acabó la improvisación/.test(textoProg));
   ok('Programa: solo lo que está en la app (sin «Meal Tracker», «dos apps» ni Instagram)', !/Meal Track|dos apps|app de entrenamiento|app de gesti|instagram/i.test(textoProg), (textoProg.match(/.{0,40}(Meal Track|dos apps|app de entrenamiento|app de gesti|instagram).{0,40}/i) || [''])[0]);
-  ok('Programa: separadores entre las partes y la frase sin curva (como Videos)', (await prog.locator('[data-separador]').count()) === 5
+  ok('Programa: el lema, la fase en la que va y la frase sin curva (como Videos)', /Moverse bien,\s*verse bien\./.test(textoProg) && (await prog.locator('[data-aqui]').count()) === 1 && /Vas en (Diagnóstico|Activación|Aprendizaje|Ejecución|Criterio|Sostenibilidad)/.test(textoProg)
     && (await prog.locator('[data-cabecera-hoy] [data-banda]').count()) === 0 && /Tu progreso/.test(await prog.locator('[data-cabecera-hoy] [data-frase]').innerText()));
   ok('Programa: el centro queda escondido detrás', await p.locator('iframe[title="Centro de aprendizaje"]').evaluate(el => getComputedStyle(el).visibility === 'hidden'));
   await foto(p, '10-programa');
-  await prog.locator('[data-fase]').nth(2).getByRole('button').click();
+  await prog.locator('button[data-fase]').nth(2).click();
   await espera(300);
-  ok('Programa: una fase se abre con lo que haces tú y el resultado', /Lo que haces tú/.test(await prog.locator('[data-fase]').nth(2).innerText()));
+  ok('Programa: una fase se abre con lo que haces tú y el resultado', /^Aprendizaje[\s\S]*Lo que haces tú[\s\S]*Lo que consigues/.test(await prog.locator('[data-fase-detalle]').innerText()));
+  await prog.locator('[data-pilar]').nth(1).click(); await espera(400);
+  ok('Programa: un pilar se abre completo, con su botón, y se cierra', /meta nutricional diaria/.test(await p.locator('[data-hoja-pilar]').innerText()) && /Ver mi comida de hoy/.test(await p.locator('[data-pilar-ir]').innerText()));
+  await p.locator('[data-cerrar-pilar]').click(); await espera(300);
+  ok('Programa: …y vuelve a la página', (await p.locator('[data-hoja-pilar]').count()) === 0);
   await prog.locator('[data-parte="trayecto"]').scrollIntoViewIfNeeded();
   await foto(p, '10c-programa-fase');
   // ── El recorrido guiado: parte por parte, y solo termina con «Finalizar» ──

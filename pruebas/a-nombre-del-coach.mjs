@@ -4,7 +4,7 @@ import fs from 'node:fs'; import path from 'node:path';
 const raiz = path.join(import.meta.dirname, '..'), lee = (p) => fs.readFileSync(path.join(raiz, p), 'utf8');
 let mal = 0; const ok = (n, c, x = '') => { console.log(`  ${c ? 'ok ' : 'MAL'}  ${n}${c ? '' : '  ' + JSON.stringify(x)}`); if (!c) mal++; };
 const src = fs.readdirSync(path.join(raiz, 'src')).filter(f => /\.jsx?$/.test(f)), usan = src.filter(f => /<FotoCoach/.test(lee(`src/${f}`))).sort();
-ok('la foto solo sale en su nota, sus respuestas y la comunidad', usan.join() === 'Comunidad.jsx,RespuestaCoach.jsx', usan);
+ok('la foto solo sale en su nota, sus respuestas, la comunidad y «Mauro Morón, tu coach» del Programa', usan.join() === 'AcercaPrograma.jsx,Comunidad.jsx,RespuestaCoach.jsx', usan);
 ok('…y ahí el texto es el que él escribió, sin completar', /\{(nota|r|x|n)\.texto\}/.test(lee('src/RespuestaCoach.jsx')) && /\{p\.texto\}/.test(lee('src/Comunidad.jsx')));
 ok('la cabecera con frases automáticas no lleva firma', !src.some(f => /<CabeceraHoy[^>]*\sfirma(\s|=\{true|>)/.test(lee(`src/${f}`))));
 const voz = await import('../src/vozCoach.js'), frases = JSON.stringify(voz.VARIANTES);

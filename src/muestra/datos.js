@@ -126,7 +126,7 @@ export function tablasMuestra(ahora = new Date(), nuevo = false) {
     .map(([sem, peso, grasa, cintura], i) => ({ id: `mu-m${i}`, cliente_id: C, user_id: COACH, fecha: sem ? mas(lunes, -7 * sem) : mas(hoy, -1), peso, grasa_pct: grasa, cintura, musculo_kg: Math.round((peso * (1 - grasa / 100)) * 0.56 * 10) / 10 }));
 
   return {
-    clientes: [{ id: C, user_id: COACH, nombre: NOMBRE, estado: 'activo', sexo: 'F', fecha_inicio: nuevo ? hoy : mas(lunes, -112), dias_entreno: letras, dias_entreno_cantidad: 4, lugar_entreno: 'Gimnasio', dia_pago: 1 }],
+    clientes: [{ id: C, user_id: COACH, nombre: NOMBRE, estado: 'activo', sexo: 'F', journey: { _etapa: nuevo ? 0 : 3 }, fecha_inicio: nuevo ? hoy : mas(lunes, -112), dias_entreno: letras, dias_entreno_cantidad: 4, lugar_entreno: 'Gimnasio', dia_pago: 1 }],
     fases, rutinas, rutina_bloques, rutina_ejercicios, ejercicios, sesiones, series_log, actividades: nuevo ? [] : actividades, mediciones_corporales: nuevo ? [] : mediciones_corporales,
     actividades_catalogo: [
       ['caminata', 'Caminata', 'cardio', '🚶', true], ['cinta', 'Caminadora', 'cardio', '🏃', true], ['eliptica', 'Elíptica', 'cardio', '🌀', false], ['running', 'Running en calle', 'cardio', '👟', true],
