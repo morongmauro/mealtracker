@@ -20,7 +20,7 @@ const F = [
 const a = (nombre, p, veces = 2) => ({ nombre, veces, p, c: 0, g: 0, fiber: 0, sugar: 0 });
 
 const casos = {
-  'escalera, bajó al final': <G.Escalera pesos={[ej('Press', [40, 45, 60, 50])]} />,
+  'escalera, bajó al final': <G.LineaPeso pesos={[ej('Press', [40, 45, 60, 50])]} />,
   'constancia sin plan': <G.Constancia semanas={[sem(2, 0, 0, 0), sem(1, 0, 0, 0), { ...sem(0, 1, 0, 0), dias_fuerza: [] }]} hoy={hoy} />,
   'constancia primera semana': <G.Constancia semanas={[{ ...sem(0, 0, 3, 0), dias_fuerza: [{ fecha: hoy, plan: true, hecho: false }] }]} hoy={hoy} plan={{ dias: [{ fecha: hoy, rutina: { nombre: 'Una rutina con un nombre larguísimo que no cabe' } }] }} />,
   'constancia de más': <G.Constancia semanas={[sem(1, 5, 3, 0), { ...sem(0, 4, 3, 0), dias_fuerza: [] }]} hoy={hoy} />,

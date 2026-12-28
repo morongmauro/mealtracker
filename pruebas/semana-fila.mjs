@@ -24,9 +24,17 @@ ok('Dash › Tu semana: una fila de rutinas y otra de comida, siete días cada u
 await p.locator('[data-seccion-boton="entreno"]').first().click(); await p.waitForTimeout(1200);
 const fila = p.locator('[data-dia-fila]'), dias = p.locator('[data-vista="semana"] [data-fecha]');
 ok('siete días en una línea, sin salirse, de 44 px o más', await fila.evaluateAll(l => l.length === 7 && l.every(e => { const r = e.getBoundingClientRect(); return r.right <= innerWidth && r.width >= 40 && r.height >= 44; }) && new Set(l.map(e => Math.round(e.getBoundingClientRect().top))).size === 1));
+ok('cada día dice qué es, en una línea y sin salirse', await p.locator('[data-dia-palabra]').evaluateAll(l => l.length === 7 && l.every(e => { const r = e.getBoundingClientRect(), c = e.closest('button').getBoundingClientRect(); return e.textContent.trim() && r.width <= c.width + 1 && r.height < 20; })), await p.locator('[data-dia-palabra]').evaluateAll(l => l.map(e => `${e.textContent}:${Math.round(e.getBoundingClientRect().width)}/${Math.round(e.closest('button').getBoundingClientRect().width)}`).join(' ')));
 ok('los renglones están plegados', (await dias.count()) === 0);
 await fila.nth(0).click(); ok('tocar un día abre solo ese día', (await dias.count()) === 1);
 await fila.nth(0).click(); ok('y tocarlo otra vez lo cierra', (await dias.count()) === 0);
+const arriba = () => p.evaluate(() => { let m = document.querySelector('[data-dia-fila]'); while ((m = m.parentElement)) m.scrollTop = 0; });
+await arriba(); await fila.nth(4).click(); await p.waitForTimeout(900);
+ok('el día que se abre queda a la vista, encima de la barra', await dias.first().evaluate(e => e.getBoundingClientRect().bottom <= document.querySelector('[data-barra-v2] nav').getBoundingClientRect().top));
+await fila.nth(4).click(); await arriba(); await p.waitForTimeout(200);
 await p.locator('[data-ver-siete]').click(); ok('«Ver los siete días» los muestra todos', (await dias.count()) === 7);
+await p.waitForTimeout(1100);
+ok('y la pantalla baja sola hasta la semana: se ven cinco días o más', await p.evaluate(() => { const n = document.querySelector('[data-barra-v2] nav').getBoundingClientRect().top; return [...document.querySelectorAll('[data-vista="semana"] [data-fecha]')].filter(e => { const r = e.getBoundingClientRect(); return r.top > 0 && r.bottom <= n; }).length >= 5; }), await p.evaluate(() => [...document.querySelectorAll('[data-vista="semana"] [data-fecha]')].map(e => Math.round(e.getBoundingClientRect().bottom))));
+if (process.env.FOTOS_DIR) await p.screenshot({ path: `${process.env.FOTOS_DIR}/siete-dias.png` });
 ok('la tarjeta de hoy lleva la foto de su tipo de rutina', /\/rutinas\/lower\.webp/.test(await p.locator('[data-hoy-rutina]').getAttribute('data-foto') || await p.evaluate(() => document.querySelector('[data-foto]')?.dataset.foto || '')));
 await b.close(); srv.httpServer.close(); console.log(mal ? `${mal} MAL` : 'todo bien'); process.exit(mal ? 1 : 0);

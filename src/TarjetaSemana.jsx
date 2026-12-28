@@ -19,6 +19,7 @@ import React, { useState } from 'react';
 import { aFecha } from './entrenoDatos.js';
 import { armarSemana } from './semanaResumen.js';
 import { enPrueba } from './vistaApp.js';
+import { Moon } from '@phosphor-icons/react';
 
 const TXT = '#1F1F1F', MUT = '#5F5F64', SUAVE = '#68686D', LINEA = '#F3F1EB';
 const AZUL = '#2F6CC4', VERDE_TXT = '#2F7F45', AMARILLO = '#F2C94C', OCRE = '#8A6A12';
@@ -55,8 +56,14 @@ const Dias = ({ dias, hoyIdx = -1 }) => (
     })}
   </div>
 );
-// La semana en dos filas: rutinas (amarillo) y comida (verde). Se lee sin
-// texto: con visto, hecho; anillo, hoy; vacío, no; puntito, ese día no toca.
+// La semana en dos filas: rutinas (amarillo) y comida (verde). Cada estado
+// tiene SU dibujo (antes lo que falta y lo que no se hizo eran el mismo
+// círculo gris): visto = hecho, anillo negro = hoy, anillo suave = por hacer,
+// raya = no se hizo, luna = descanso. Debajo, qué es cada uno.
+const Luna = ({ n = 16, color = '#8E8A80' }) => <Moon size={n} weight="fill" color={color} aria-hidden="true" />;
+const Raya = () => <i style={{ width: 11, height: 3, borderRadius: 9, background: '#B9B4A8' }} />;
+const ANILLO = 'inset 0 0 0 2px #D3CEC2';
+const claseDia = (e) => (e === 'corto' ? 'nada' : e);
 const VERDE_LLENO = '#46965A';
 const Filas = ({ filas, hoyIdx }) => {
   const rejilla = { display: 'grid', gridTemplateColumns: '64px repeat(7, 1fr)', alignItems: 'center' };
@@ -65,8 +72,8 @@ const Filas = ({ filas, hoyIdx }) => {
       <span style={{ fontSize: 14, fontWeight: 700, color: TXT }}>{nombre}</span>
       {lista.map((e, i) => (
         <span key={i} data-dia={e} role="img" aria-label={`${nombre}, ${LETRAS[i]}: ${LEIDO[e]}`} style={{ justifySelf: 'center', width: 32, height: 32, borderRadius: 99, boxSizing: 'border-box', display: 'grid', placeItems: 'center',
-          ...(e === 'ok' ? { background: color } : e === 'hoy' ? { boxShadow: `inset 0 0 0 2.5px ${TXT}` } : e === 'libre' ? {} : { background: '#EFECE5' }) }}>
-          {e === 'ok' ? <Visto color={visto} /> : e === 'libre' ? <span style={{ width: 5, height: 5, borderRadius: 9, background: '#C9C4B8' }} /> : null}
+          ...(e === 'ok' ? { background: color } : e === 'hoy' ? { boxShadow: `inset 0 0 0 2.5px ${TXT}` } : e === 'futuro' ? { boxShadow: ANILLO } : {}) }}>
+          {e === 'ok' ? <Visto color={visto} /> : e === 'libre' ? <Luna /> : claseDia(e) === 'nada' ? <Raya /> : null}
         </span>
       ))}
     </div>
@@ -76,6 +83,11 @@ const Filas = ({ filas, hoyIdx }) => {
       <div style={rejilla} aria-hidden="true"><span />{LETRAS.map((l, i) => <span key={i} style={{ justifySelf: 'center', fontSize: 14, fontWeight: i === hoyIdx ? 800 : 600, color: i === hoyIdx ? TXT : MUT }}>{i === hoyIdx ? 'Hoy' : l}</span>)}</div>
       {fila('Rutinas', filas.rutinas, AMARILLO, TXT)}
       {fila('Comida', filas.comida, VERDE_LLENO, '#fff')}
+      <div data-semana-clave aria-hidden="true" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px', marginTop: 14 }}>
+        {[['futuro', 'Por hacer', <i key="f" style={{ width: 15, height: 15, borderRadius: 99, boxShadow: ANILLO }} />], ['libre', 'Descanso', <Luna key="l" n={15} />], ['nada', 'No se hizo', <Raya key="n" />]]
+          .filter(([k]) => [...(filas.rutinas || []), ...(filas.comida || [])].some(e => claseDia(e) === k))
+          .map(([k, t, d]) => <span key={k} data-letra-fija style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: MUT }}>{d}{t}</span>)}
+      </div>
     </div>
   );
 };

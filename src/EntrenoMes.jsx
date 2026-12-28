@@ -1111,6 +1111,24 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
   const [registrando, setRegistrando] = useState(null);
   const [diaSemana, setDiaSemana] = useState(null);     // el día abierto en «Tu semana»
   const [verSemana, setVerSemana] = useState(false);    // los siete días, uno por uno
+  // Lo que se abre queda a la vista: la lista sale debajo de la fila, casi
+  // siempre tapada por la barra, y parecía que el botón no hacía nada. Los
+  // siete días suben con su título; un solo día sube lo justo para leerse.
+  const semanaRef = useRef(null);
+  useEffect(() => {
+    if (!verSemana && !diaSemana) return undefined;
+    const t = requestAnimationFrame(() => {
+      const caja = semanaRef.current; if (!caja) return;
+      const quieto = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+      const borde = verSemana ? caja.getBoundingClientRect().top - 64
+        : caja.getBoundingClientRect().bottom + 16 - (window.innerHeight - 104);
+      // Entreno se desplaza dentro de su propio contenedor, no en la página.
+      let marco = caja.parentElement;
+      while (marco && !(marco.scrollHeight > marco.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(marco).overflowY))) marco = marco.parentElement;
+      if (borde > 4) (marco || window).scrollBy({ top: borde, behavior: quieto ? 'auto' : 'smooth' });
+    });
+    return () => cancelAnimationFrame(t);
+  }, [verSemana, diaSemana]);
   const [directo, setDirecto] = useState(null);        // { ev, fecha }: lo que se tocó en «Tu semana»
   const [catalogo, setCatalogo] = useState(() => cacheCatalogo.get(nombre) || null);
   const [aviso, setAviso] = useState(null);
@@ -1412,6 +1430,7 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
       {listo && modo === 'hoy' && (
         <>
           {/* Sin línea: lo separa el título y el espacio, como en el Dash. */}
+          <div ref={semanaRef}>
           <h2 style={{ fontSize: 22, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em', margin: '18px 2px 12px' }}>Tu semana</h2>
           {enPrueba() && <SemanaEnFila semana={semana} porFecha={porFecha} hoy={hoy} elegido={diaSemana} alElegir={(f) => setDiaSemana(x => (x === f ? null : f))}
             abierta={verSemana} alAbrir={() => { setVerSemana(v => !v); setDiaSemana(null); }} />}
@@ -1424,6 +1443,7 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
                 arrastrable={arrastrable(d)}
                 alEntrenar={(id, plan, hechaEl) => tocar(() => alEntrenar(id, plan, hechaEl))} alEvento={(ev) => abrirEvento(ev, f)} />;
             })}
+          </div>
           </div>
         </>
       )}
@@ -2602,31 +2622,53 @@ function LeyendaCal({ ciclo = false }) {
   </>);
 }
 
-// «Tu semana» de un vistazo: los siete días en una fila. Tocar un día abre lo
-// suyo debajo; «Ver los siete días» los muestra todos (y ahí se arrastran).
+// «Tu semana» de un vistazo: los siete días en una fila, y debajo de cada uno
+// su nombre (Upper, Tenis, Libre), para no adivinar qué significa el dibujo:
+// visto amarillo = hecho, anillo negro = hoy, anillo suave = por hacer, raya =
+// no se hizo, luna = descanso, ícono de la actividad = ese día va esa actividad.
+// Tocar un día abre lo suyo debajo; «Ver los siete días» los muestra todos.
+const cabe = (t) => { const w = String(t || '').trim().split(/\s+/)[0] || ''; return w.length <= 6 ? w : ''; };
+function diaDeSemana(d, hoy, f) {
+  const est = estadoCal(d, hoy);
+  if (d && (d.rutina || d.hecho)) {
+    const nombre = nombreCal(corto(d.hecho && d.hecho.reemplazo ? d.hecho : d.rutina || d.hecho));
+    return { k: est === 'hecha' ? 'hecha' : f === hoy ? 'hoy' : est === 'perdida' ? 'perdida' : 'pendiente', palabra: cabe(nombre) || `${nombre.slice(0, 5)}.` };
+  }
+  if (d && d.ausencia) return { k: 'libre', palabra: 'Pausa' };
+  const act = iconosActividad(d)[0];
+  if (act) {
+    const hecha = !!(d.actividades || []).length;
+    return { k: hecha ? 'hecha' : f === hoy ? 'hoy' : f < hoy ? 'perdida' : 'pendiente', I: act.I, palabra: cabe(act.t) || (act.c === PUNTO.deporte ? 'Activo' : 'Cardio') };
+  }
+  return { k: 'libre', palabra: 'Libre' };
+}
 function SemanaEnFila({ semana, porFecha, hoy, elegido, alElegir, abierta, alAbrir }) {
   return (
     <div data-semana-fila style={{ background: '#fff', borderRadius: 28, padding: '14px 8px 6px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
         {semana.map((f, i) => {
-          const d = porFecha[f], est = estadoCal(d, hoy), esHoy = f === hoy;
-          const toca = !!(d && (d.rutina || d.hecho)), hecha = est === 'hecha' || !!(d && d.hecho && d.hecho.reemplazo);
-          const algoMas = !!(d && ((d.actividades || []).length || (d.eventos || []).length || bloquesDe(d).length || d.corte_pago || d.ausencia));
-          const nombre = d && (d.hecho || d.rutina) ? corto(d.hecho && d.hecho.reemplazo ? d.hecho : d.rutina || d.hecho) : d && d.ausencia ? motivoTexto(d.ausencia) : 'descanso';
+          const d = porFecha[f], esHoy = f === hoy, { k, I, palabra } = diaDeSemana(d, hoy, f);
+          const nombre = d && (d.hecho || d.rutina) ? corto(d.hecho && d.hecho.reemplazo ? d.hecho : d.rutina || d.hecho) : d && d.ausencia ? motivoTexto(d.ausencia) : I ? palabra : 'descanso';
+          const leido = { hecha: ', hecho', hoy: ', es hoy', pendiente: ', por hacer', perdida: ', no se hizo', libre: '' }[k];
           return (
-            <button key={f} data-dia-fila={f} data-estado={hecha ? 'hecha' : toca ? est || 'pendiente' : 'libre'} aria-pressed={elegido === f} aria-label={`${DIAS_V2[i]} ${Number(f.slice(8))}: ${nombre}${hecha ? ', hecha' : ''}`} onClick={() => alElegir(f)}
-              style={{ border: 0, background: elegido === f ? 'rgba(118,118,128,0.10)' : 'transparent', borderRadius: 16, padding: '6px 0 7px', minHeight: 68, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+            <button key={f} data-dia-fila={f} data-estado={k} aria-pressed={elegido === f} aria-label={`${DIAS_V2[i]} ${Number(f.slice(8))}: ${nombre}${leido}`} onClick={() => alElegir(f)}
+              style={{ border: 0, background: elegido === f ? 'rgba(118,118,128,0.10)' : 'transparent', borderRadius: 16, padding: '6px 0 8px', minHeight: 84, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
               <span style={{ fontSize: 14, fontWeight: esHoy ? 800 : 600, color: esHoy ? TEXT : '#5F5F64' }}>{esHoy ? 'Hoy' : 'LMXJVSD'[i]}</span>
-              <span style={{ width: 34, height: 34, borderRadius: 99, display: 'grid', placeItems: 'center', boxSizing: 'border-box',
-                background: hecha ? AMARILLO_CAL : toca && !esHoy ? '#EFECE5' : 'transparent', border: esHoy && !hecha ? `2.5px solid ${TEXT}` : 'none', color: TEXT }}>
-                {hecha ? <Check size={17} weight="bold" /> : !toca && !esHoy ? <i style={{ width: 5, height: 5, borderRadius: 9, background: '#C9C4B8' }} /> : null}
+              <span style={{ width: 34, height: 34, borderRadius: 99, display: 'grid', placeItems: 'center', boxSizing: 'border-box', color: k === 'perdida' || k === 'libre' ? '#8E8A80' : TEXT,
+                background: k === 'hecha' ? AMARILLO_CAL : 'transparent', border: esHoy && k !== 'hecha' ? `2.5px solid ${TEXT}` : k === 'pendiente' ? '2px solid #D3CEC2' : 'none' }}>
+                {k === 'hecha' ? (I ? <I size={18} weight="bold" /> : <Check size={17} weight="bold" />)
+                  : I && k !== 'perdida' ? <I size={17} weight="bold" />
+                  : k === 'perdida' ? <i style={{ width: 11, height: 3, borderRadius: 9, background: '#B9B4A8' }} />
+                  : k === 'libre' ? <Moon size={17} weight="fill" /> : null}
               </span>
-              <i aria-hidden="true" style={{ width: 5, height: 5, borderRadius: 9, background: algoMas ? '#46965A' : 'transparent' }} />
+              <span data-dia-palabra data-letra-fija style={{ fontSize: 13, fontWeight: esHoy ? 800 : 600, letterSpacing: '-0.02em', lineHeight: 1.1, whiteSpace: 'nowrap', color: k === 'libre' || k === 'perdida' ? '#6A6860' : TEXT }}>{palabra}</span>
             </button>
           );
         })}
       </div>
-      <button data-ver-siete onClick={alAbrir} aria-expanded={abierta} style={{ width: '100%', minHeight: 44, border: 0, background: 'none', fontFamily: 'inherit', fontSize: 14.5, fontWeight: 700, color: '#2F6CC4', cursor: 'pointer' }}>{abierta ? 'Ver menos' : 'Ver los siete días'}</button>
+      <button data-ver-siete onClick={alAbrir} aria-expanded={abierta} style={{ width: '100%', minHeight: 44, border: 0, background: 'none', fontFamily: 'inherit', fontSize: 14.5, fontWeight: 700, color: '#2F6CC4', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        {abierta ? 'Ver menos' : 'Ver los siete días'}<CaretRight size={13} weight="bold" style={{ transform: abierta ? 'rotate(-90deg)' : 'rotate(90deg)' }} />
+      </button>
     </div>
   );
 }
