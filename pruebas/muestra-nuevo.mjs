@@ -28,6 +28,28 @@ try {
   const p = await ctx.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', e => errores.push(e.message));
   const W = ms => p.waitForTimeout(ms), foto = async n => { if (F) await p.screenshot({ path: `${F}/${n}.png` }); };
   await p.goto('http://localhost:5233/?muestra=nuevo');
+  // Cada tarea lleva a la sección donde se hace siempre: nada se resuelve en la ventana.
+  {
+    const donde = {}, q = await ctx.newPage(); q.setDefaultTimeout(9000); q.on('pageerror', e => errores.push(e.message));
+    await q.goto('http://localhost:5233/?muestra=nuevo'); const w = q.locator('[data-primeros-ventana]');
+    const ir = { comida: 'comida', entreno: 'entreno', capsula: 'aprende', dia: 'comida', video: 'entreno' };
+    for (const k of ['peso', 'comida', 'entreno', 'capsula', 'dia', 'video']) {
+      for (let i = 0; i < 7; i++) { await w.waitFor(); if (await w.getAttribute('data-primeros-ventana') === k) break; await w.locator('[data-primeros-no]').click(); await w.waitFor({ state: 'detached' }); }
+      ok(`«${k}» no manda a WhatsApp`, !/whats/i.test(await w.innerText()));
+      await w.locator('[data-primeros-hacer]').click(); await q.waitForTimeout(k === 'peso' ? 2600 : 1300);
+      if (k === 'peso') {
+        const g = q.locator('[data-guia-cuerpo]'), c = await g.boundingBox();
+        ok('el peso y las fotos: baja a Composición corporal y señala los dos botones', c && c.y > 0 && c.y < 844 && /Aquí van tu peso y tus fotos/.test(await g.innerText()) && await q.locator('[data-registrar-medida]').isVisible() && await q.locator('[data-ver-fotos]').isVisible(), JSON.stringify(c));
+        if (F) await q.screenshot({ path: `${F}/N-guia-peso.png` });
+        await q.locator('[data-ver-fotos]').click(); await q.waitForTimeout(1200);
+        ok('«Mis fotos» abre Fotos de progreso, dentro de la app', await q.locator('[data-tomar-foto]').isVisible()); if (F) await q.screenshot({ path: `${F}/N-guia-fotos.png` });
+      } else donde[k] = await q.evaluate(() => ['dash', 'entreno', 'comida', 'aprende'].find(x => !document.querySelector(`[data-seccion-boton="${x}"]`)) || '');
+      await q.evaluate(() => { Object.keys(localStorage).filter(x => x.startsWith('mt:primerosPasos')).forEach(x => localStorage.removeItem(x)); });
+      await q.goto('http://localhost:5233/?muestra=nuevo');
+    }
+    ok('cada tarea abre su sección', Object.entries(ir).every(([k, v]) => donde[k] === v), JSON.stringify(donde));
+    await q.close(); await p.bringToFront(); await p.evaluate(() => Object.keys(localStorage).filter(x => x.startsWith('mt:primerosPasos')).forEach(x => localStorage.removeItem(x))); await p.goto('http://localhost:5233/?muestra=nuevo');
+  }
   const v = p.locator('[data-primeros-ventana]');
   const vistos = [];
   for (let i = 0; i < 7; i++) {
