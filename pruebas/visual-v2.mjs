@@ -4295,6 +4295,8 @@ try {
     } });
     const p = l.p;
     await p.locator('[data-view="dash"]').getByText('Tu semana', { exact: true }).waitFor({ timeout: 25000 }); await espera(2000);
+    // La tarjeta nombra lo principal; la fecha de lo atrasado va en la lista completa.
+    await p.locator('[data-hoy-mas]').first().click({ timeout: 4000 }).catch(() => {}); await espera(500);
     const dashHoy = await p.locator('[data-recordatorios-dash]').innerText().catch(() => '');
     ok('Dash: el peso atrasado sale en Hoy con «desde el …»', /Registrar tu peso · desde el/.test(dashHoy), dashHoy.slice(0, 160));
     await p.getByRole('button', { name: /Entreno|Entrenamiento/ }).first().click(); await espera(1500);
