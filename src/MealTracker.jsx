@@ -4156,7 +4156,7 @@ SCHEMA:
     const firstName = name ? name.split(' ')[0] : '';
     setMessages(m => [...m, {
       role: 'assistant',
-      content: `${firstName ? firstName + ', ' : ''}guardé tu check-in. Esto le sirve mucho a Mauro para afinar la estrategia.`,
+      content: `${firstName ? firstName + ', ' : ''}guardé tu check-in. Mauro lo puede ver en su panel.`,
       ts: Date.now()
     }]);
   };

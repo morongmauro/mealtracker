@@ -19,6 +19,9 @@ const AZUL = '#2F6CC4';
 // La nota que el coach le deja cada semana (CRM › Seguimiento › «Nota de la
 // semana»): llega por la misma tabla, sin nota suya que responder. Vale 7 días.
 const esSemanal = (x) => /^Nota de la semana/.test(String((x && x.contexto) || ''));
+// Un mensaje suelto que el coach le escribe desde la Bandeja del CRM.
+const esMensaje = (x) => /^Mensaje/.test(String((x && x.contexto) || '')) || !!(x && !x.nota && !x.contexto);
+const esNota = (x) => esSemanal(x) || esMensaje(x);
 const vigente = (x) => !esSemanal(x) || !x.created_at || Date.now() - Date.parse(x.created_at) < 7 * 864e5;
 
 export default function RespuestaCoach({ name, whatsapp }) {
@@ -35,7 +38,7 @@ export default function RespuestaCoach({ name, whatsapp }) {
   useEffect(() => {
     const corto = (t) => { const x = String(t || '').replace(/\s+/g, ' ').trim(); return x.length > 70 ? `${x.slice(0, 68).trim()}…` : x; };
     publicarAvisos('respuesta', lista.map(x => ({
-      id: `resp:${x.id}`, texto: esSemanal(x) ? 'Tu nota de la semana' : 'Te respondió una nota', sub: x.texto ? `«${corto(x.texto)}»` : null,
+      id: `resp:${x.id}`, texto: esSemanal(x) ? 'Tu nota de la semana' : esMensaje(x) ? 'Te escribió' : 'Te respondió una nota', sub: x.texto ? `«${corto(x.texto)}»` : null,
       Icono: ChatCircle, color: '#3C7BD6', enDash: true,
       ir: () => { try { const el = document.querySelector('[data-view="dash"]'); if (el) el.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { /* sin scroll */ } },
     })));
@@ -48,7 +51,7 @@ export default function RespuestaCoach({ name, whatsapp }) {
     if (!enVerComo()) await api.respuestaVista(name, r.id).catch(() => null);
     setLista(l => l.slice(1)); setCerrando(false);
   };
-  if (esSemanal(r)) return (
+  if (esNota(r)) return (
     <section data-nota-semana style={{ background: '#fff', borderRadius: 28, padding: '16px 18px 8px', margin: '14px 0 4px', boxShadow: SOMBRA }}>
       <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
         <FotoCoach lado={56} />

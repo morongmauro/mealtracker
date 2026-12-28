@@ -708,7 +708,7 @@ function FilaRegistro({ ev, fecha, nombre, futuro, pasada = false, v2, alCambio,
   };
   if (quitado) return (
     <div data-registro-quitado style={{ borderRadius: 12, padding: '10px 13px', background: SURFACE, fontSize: 13, color: TEXT_MUTED }}>
-      Listo: no se te vuelve a pedir. Tu coach ya lo sabe.
+      Listo: no se te vuelve a pedir. Tu coach lo puede ver.
     </div>
   );
 
@@ -896,7 +896,7 @@ function FilaMedida({ eventos, coach, nombre, alCambio }) {
     alCambio && alCambio();
   };
   if (quitado && pesos.length === eventos.length && !coach.length) return (
-    <div data-registro-quitado style={{ fontSize: 13, color: TEXT_MUTED }}>Listo: no se te vuelve a pedir. Tu coach ya lo sabe.</div>
+    <div data-registro-quitado style={{ fontSize: 13, color: TEXT_MUTED }}>Listo: no se te vuelve a pedir. Tu coach lo puede ver.</div>
   );
   return (
     <div data-fila-medida data-registro-compacto={conGrasa ? 'medidas' : 'peso'} data-eventos={eventos.map(e => e.id).join(',')}>

@@ -8,9 +8,10 @@ const root = path.join(import.meta.dirname, '..'), outDir = 'node_modules/.linea
 let mal = 0; const ok = (n, c, x = '') => { console.log(`  ${c ? 'ok ' : 'MAL'}  ${n}${c ? '' : '  ' + JSON.stringify(x)}`); if (!c) mal++; };
 await build({ root, logLevel: 'error', build: { outDir, emptyOutDir: true } });
 const srv = await preview({ root, logLevel: 'error', build: { outDir }, preview: { port: PUERTO, strictPort: true } }), b = await chromium.launch();
-const abrir = async (q, W = 390) => {
+const abrir = async (q, W = 390, contexto = null) => {
   const ctx = await b.newContext({ viewport: { width: W, height: 844 }, deviceScaleFactor: F ? 2 : 1, hasTouch: true, isMobile: true, timezoneId: 'America/Bogota', serviceWorkers: 'block' });
   await ctx.route('**/*', r => (/localhost/.test(r.request().url()) ? r.continue() : r.abort()));
+  if (contexto) await ctx.route('**/assets/*.js', async r => { const x = await r.fetch(), t = await x.text(); await r.fulfill({ response: x, body: t.replace(/contexto:(["'`])Nota de la semana\1/, `contexto:"${contexto}"`) }); });
   const p = await ctx.newPage(), er = []; p.on('pageerror', e => er.push(e.message));
   await p.goto(`http://localhost:${PUERTO}/?muestra=${q}`); await p.locator('[data-seccion-boton="comida"]').first().waitFor({ timeout: 30000 }); await p.waitForTimeout(3300);
   return { ctx, p, er, ir: async (k) => { await p.evaluate(k => document.querySelector(`[data-seccion-boton="${k}"]`).click(), k); await p.waitForTimeout(1500); },
@@ -45,6 +46,10 @@ await Promise.all([
     await sw('descanso').click(); ok('el fin del descanso se apaga sin preguntar', !(await on('descanso')));
     ok('sin errores', !er.length, er); await ctx.close();
   })(),
+  // Un mensaje suelto del coach (Bandeja del CRM › «Escribir mensaje»): sale con su foto, no como «Te respondió».
+  (async () => { const { ctx, p, er } = await abrir('1', 360, 'Mensaje'); const n = p.locator('[data-nota-semana]');
+    ok('mensaje del coach: con su foto y tal cual, sin decir «Te respondió»', /Mauro, tu coach/.test(await n.innerText()) && !(await p.locator('[data-respuesta-coach]').count()));
+    ok('mensaje del coach: sin errores', !er.length, er); await ctx.close(); })(),
   (async () => { const { ctx, p, er, ir } = await abrir('nuevo', 320); ok('cliente nuevo: sin nota inventada', !(await p.locator('[data-nota-semana]').count()));
     for (const s of ['entreno', 'comida']) { await ir(s); const l = p.locator(`[data-linea-graficas="${s}"]`); ok(`cliente nuevo, ${s}: la línea solo si tiene un dato`, !(await l.count()) || /\d|Así van/.test(await l.innerText())); }
     ok('cliente nuevo: sin errores', !er.length, er); await ctx.close(); })(),
