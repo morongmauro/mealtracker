@@ -72,6 +72,7 @@ const FECHAS = (process.env.FECHAS || '2026-12-28T06:40:00-05:00,2027-01-03T21:3
 await Promise.all(FECHAS.map(async (fecha) => {
   const m = await abrir(fecha);
   await m.p.waitForTimeout(3500);
+  await m.p.locator('[data-hoy-nombres]', { hasText: 'Lower Body' }).waitFor({ timeout: 12000 }).catch(() => {});
   const d = await texto(m.p), t = fecha.slice(0, 10);
   ok(/Sof[ií]a/.test(d) && /Hoy\s+Lower Body/.test(d), `${t}: entra directo al Dash, con rutina para hoy`, d.slice(-600));
   ok(!VACIO.test(d), `${t}: ninguna gráfica vacía en el Dash`, (d.match(new RegExp(`.{0,60}(${VACIO.source}).{0,60}`, 'i')) || [])[0]);

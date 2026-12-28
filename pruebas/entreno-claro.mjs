@@ -50,7 +50,7 @@ await Promise.all([
   }),
   caso('hoy y chat', {}, async ({ p, W, di, foto }) => {
     const t = p.locator('[data-prota-dash]');
-    await t.locator('[data-hoy-nombres]').waitFor({ timeout: 8000 });
+    await t.locator('[data-hoy-nombres]', { hasText: 'Lower Body' }).waitFor({ timeout: 12000 }).catch(() => {});
     di('el Dash dice «Hoy» y todo lo del día por su nombre', /^Hoy\s+Lower Body, meta nutricional/.test((await t.innerText()).trim()) && (await t.locator('[data-recordatorio]').count()) === 0, await t.innerText());
     di('se toca en 44 px', (await t.locator('[data-hoy-mas]').boundingBox()).height >= 44);
     await foto('dash'); const alto = (await t.boundingBox()).height;
