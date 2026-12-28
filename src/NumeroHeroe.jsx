@@ -34,7 +34,7 @@ export default function NumeroHeroe({ tema, centro, pie, titulo, alTocar, activo
         flex: chico ? undefined : 1, display: chico ? 'block' : undefined, minWidth: 0, textAlign: 'left', border: 0, background: 'none', padding: 0, fontFamily: 'inherit', color: TEXT,
         cursor: alTocar ? 'pointer' : 'default', WebkitTapHighlightColor: 'transparent',
       }}>
-        {!chico && <div style={{ fontSize: 'clamp(64px, 19vw, 84px)', fontWeight: 800, lineHeight: 0.9, letterSpacing: '-0.045em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+        {!chico && <div style={{ fontSize: 'clamp(64px, 19vw, 84px)', fontWeight: 800, lineHeight: 0.9, letterSpacing: '-0.045em', fontVariantNumeric: 'normal', whiteSpace: 'nowrap' }}>
           {num}{resto && <span style={{ fontSize: '0.46em', letterSpacing: '-0.02em', fontWeight: 700, color: resto.startsWith('/') ? '#68686D' : TEXT }}>{resto}</span>}
         </div>}
         {pie && <div data-numero-pie style={chico ? { fontSize: 13.5, fontWeight: 600, color: TEXT_MUTED, marginTop: 8 } : { fontSize: 15, fontWeight: 600, color: TEXT_MUTED, marginTop: 10 }}>{pie}</div>}
@@ -50,7 +50,7 @@ export default function NumeroHeroe({ tema, centro, pie, titulo, alTocar, activo
           opacity: fuera ? 1 : 0, transform: fuera ? 'none' : 'translateY(-8px)', transition: 'opacity .22s ease, transform .28s cubic-bezier(.2,.8,.2,1)',
         }}>
           <span data-barra-heroe-titulo style={{ fontSize: 16, fontWeight: 800, color: TEXT, letterSpacing: '-0.01em' }}>{NOMBRE_SECCION[tema] || ''}</span>
-          <span style={{ fontSize: 16, fontWeight: 800, color: COLOR[tema] || TEXT, fontVariantNumeric: 'tabular-nums' }}>{centro}</span>
+          <span style={{ fontSize: 16, fontWeight: 800, color: COLOR[tema] || TEXT, fontVariantNumeric: 'normal' }}>{centro}</span>
         </div>,
         document.body,
       )}

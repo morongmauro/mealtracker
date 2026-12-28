@@ -113,7 +113,7 @@ export default function AprendeHoy({ nombre, alAbrir, arriba }) {
                 <div key={b.k} style={{ marginTop: 8 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5, color: TEXT }}>
                     <span style={{ fontWeight: 600 }}>{b.titulo}{PARTE[b.k] ? <span style={{ color: TEXT_MUTED, fontWeight: 500 }}> · {PARTE[b.k]}</span> : null}</span>
-                    <span style={{ color: TEXT_MUTED, fontVariantNumeric: 'tabular-nums' }}>{b.vistas}/{b.total}</span>
+                    <span style={{ color: TEXT_MUTED, fontVariantNumeric: 'normal' }}>{b.vistas}/{b.total}</span>
                   </div>
                   <div style={{ height: 6, borderRadius: 99, background: rielDe(N.base, 0.07, CREMA), marginTop: 4, overflow: 'hidden' }}>
                     <div style={{ width: `${b.total ? (b.vistas / b.total) * 100 : 0}%`, height: '100%', borderRadius: 99, background: N.base }} />

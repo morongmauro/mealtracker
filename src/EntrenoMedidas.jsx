@@ -77,7 +77,7 @@ export function MisMedidas({ nombre }) {
 function Dato({ valor, pie }) {
   return (
     <div>
-      <div style={{ fontSize: 26, fontWeight: 800, color: TEXT, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>{valor}</div>
+      <div style={{ fontSize: 26, fontWeight: 800, color: TEXT, lineHeight: 1.05, fontVariantNumeric: 'normal' }}>{valor}</div>
       <div style={{ fontSize: 12, color: TEXT_MUTED, marginTop: 3 }}>{pie}</div>
     </div>
   );

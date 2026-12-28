@@ -253,7 +253,7 @@ export default function Comunidad({ name, arriba = 0 }) {
                         transition: 'background .15s, color .15s',
                       }}>
                       <span className={p._pop === tipo ? 'mt-pop' : undefined} style={{ display: 'inline-flex' }}><Icono size={17} weight={on ? 'fill' : 'regular'} /></span>
-                      {n > 0 && <span style={{ fontVariantNumeric: 'tabular-nums' }}>{n}</span>}
+                      {n > 0 && <span style={{ fontVariantNumeric: 'normal' }}>{n}</span>}
                     </button>
                   );
                 })}

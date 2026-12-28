@@ -99,7 +99,7 @@ export default function Reconocimiento({
               {numero && (
                 <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: '#fff', textAlign: 'center' }}>
                   <div>
-                    <b data-rc-numero style={{ display: 'block', fontSize: 54, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
+                    <b data-rc-numero style={{ display: 'block', fontSize: 54, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1, fontVariantNumeric: 'normal' }}>
                       {typeof numero.valor === 'number' ? <Conteo valor={numero.valor} ms={900} /> : numero.valor}{numero.sufijo || ''}
                     </b>
                     {numero.pie && <span style={{ display: 'block', fontSize: 12, fontWeight: 800, letterSpacing: '.08em', marginTop: 4 }}>{numero.pie}</span>}
@@ -141,7 +141,7 @@ export default function Reconocimiento({
             <div data-rc-chips style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 18 }}>
               {chips.map(([b, s], i) => (
                 <div key={i} data-rc-chip style={{ minWidth: 0 }}>
-                  <b style={{ display: 'block', fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', color: TEXT, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{b}</b>
+                  <b style={{ display: 'block', fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', color: TEXT, fontVariantNumeric: 'normal', whiteSpace: 'nowrap' }}>{b}</b>
                   <span data-letra-fija style={{ fontSize: 13, color: TEXT_MUTED, lineHeight: 1.25, display: 'block', whiteSpace: 'nowrap' }}>{s}</span>
                 </div>
               ))}

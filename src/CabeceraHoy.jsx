@@ -232,13 +232,13 @@ export default function CabeceraHoy({ tema = 'entreno', voz, titulo, firma = fal
                 {prueba ? (() => { const Ic = ICONO_BLOB[tema] || ChartBar; return (
                   <div data-icono-blob={tema} style={{ display: 'grid', placeItems: 'center', gap: 3 }}>
                     <Ic size={18} weight="fill" color={color} />
-                    <div data-aro-centro style={{ fontSize: 30, fontWeight: 800, color: TEXT, letterSpacing: '-0.045em', fontVariantNumeric: 'tabular-nums', lineHeight: 0.9 }}>{aro.centro}</div>
+                    <div data-aro-centro style={{ fontSize: 30, fontWeight: 800, color: TEXT, letterSpacing: '-0.045em', fontVariantNumeric: 'normal', lineHeight: 0.9 }}>{aro.centro}</div>
                   </div>); })() : (
                 <div style={{ display: 'grid', placeItems: 'center' }}>
                   <div style={{ position: 'relative', width: ARO_G.objAncho, height: ARO_G.objAlto }}>
                     <div style={{ position: 'absolute', left: dentro.left, top: dentro.top, width: dentro.lado, height: dentro.lado }}><ObjetoCabecera tema={tema} activo={objetoAnima} tono="dos" /></div>
                   </div>
-                  <div data-aro-centro style={{ marginTop: 1, fontSize: 18, fontWeight: 800, color, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{aro.centro}</div>
+                  <div data-aro-centro style={{ marginTop: 1, fontSize: 18, fontWeight: 800, color, letterSpacing: '-0.02em', fontVariantNumeric: 'normal', lineHeight: 1 }}>{aro.centro}</div>
                 </div>)}
               </AnilloMarca>
               </CapaActiva.Provider>
@@ -305,7 +305,7 @@ export default function CabeceraHoy({ tema = 'entreno', voz, titulo, firma = fal
               pointerEvents: aro.alTocar ? 'auto' : undefined, cursor: aro.alTocar ? 'pointer' : undefined,
             }}>
               <AnilloMarca plano frac={aro.frac} color={COLOR_ARO[tema] || TEXT} tam={60} grosor={7} riel="rgba(255,255,255,0.9)" etiqueta={aro.pie || aro.titulo}>
-                <div style={{ fontSize: 15, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{aro.centro}</div>
+                <div style={{ fontSize: 15, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', fontVariantNumeric: 'normal' }}>{aro.centro}</div>
               </AnilloMarca>
               {aro.pie && <div data-aro-pie style={{ fontSize: 12, fontWeight: 500, color: TEXT_MUTED, textAlign: 'center', lineHeight: 1.2 }}>{aro.pie}</div>}
             </div>

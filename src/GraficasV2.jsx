@@ -113,7 +113,7 @@ export function Columnas({ datos, color, alto = 128, marca, etiquetaX, textoValo
         {marcas.map(m => (
           <g key={m}>
             <line x1={izq} x2={ancho} y1={y(m)} y2={y(m)} stroke={REJILLA} strokeWidth="1" strokeOpacity="0.6" />
-            <text x={izq - 6} y={y(m) + 3.5} textAnchor="end" fontSize="12" fill={TEXT_LIGHT} style={{ fontVariantNumeric: 'tabular-nums' }}>{fmt(m)}</text>
+            <text x={izq - 6} y={y(m) + 3.5} textAnchor="end" fontSize="12" fill={TEXT_LIGHT} style={{ fontVariantNumeric: 'normal' }}>{fmt(m)}</text>
           </g>
         ))}
         {datos.map((d, i) => {

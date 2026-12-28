@@ -36,7 +36,7 @@ import { esV2, v2Activa, WHATSAPP_COACH } from './v2.js';
 import { CapaActiva } from './capaActiva.js';
 import { recibirMudanza, enDireccionVieja, urlDeLlegada, enDireccionNueva } from './mudanza.js';
 import { Pastilla, BotonCristal, TONO_ATAJOS, FilaCristal } from './PastillaV2.jsx';
-import { Columnas, Leyenda as LeyendaV2, Tarjeta as TarjetaV2, useDesdeCero, ArcoApple, PuntaApple, rielDe } from './GraficasV2.jsx';
+import { Columnas, Leyenda as LeyendaV2, Tarjeta as TarjetaV2, useDesdeCero, ArcoApple, rielDe } from './GraficasV2.jsx';
 import CabeceraHoy, { TEMAS as TEMAS_CABECERA } from './CabeceraHoy.jsx';
 import EstiloFondoBlanco, { entrarContenido } from './FondoBlanco.jsx';
 import { AvisoSuma } from './Celebraciones.jsx';
@@ -6114,7 +6114,9 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
       {v2 && lote25() && <SinRed />}
 
       <style>{`
-        .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+        /* Los números de siempre de la letra de la marca. Los «de tabla» le ponen
+           base al 1 y separan todo: parecía otra letra. */
+        .num { font-variant-numeric: normal; font-feature-settings: normal; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-thumb { background: ${BORDER}; border-radius: 3px; }
         button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -6814,7 +6816,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
                 <div data-kcal-vacio className="relative flex items-center justify-between gap-3 px-1" style={{ minHeight: 44 }}>
                   <div className="min-w-0">
                     <div className="num" style={{ color: TEXT, fontSize: '19px', fontWeight: 800, lineHeight: 1.1 }}>
-                      <span>0</span><span style={{ color: TEXT_LIGHT, fontWeight: 700, fontSize: '14px' }}> / {Math.round(goals.kcal).toLocaleString('es')} kcal</span>
+                      <span>0</span><span style={{ color: TEXT_LIGHT, fontWeight: 700, fontSize: '14px' }}> / {conPunto(goals.kcal)} kcal</span>
                     </div>
                   </div>
                   <RingGauge size={44} stroke={5} pct={0} color="#46965A" track="rgba(47,127,69,0.14)" shadow={null}>
@@ -6826,8 +6828,8 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
                   <div className="relative flex items-baseline justify-between gap-2 px-1">
                     <div className="min-w-0">
                       <div className="num" style={{ color: TEXT, fontSize: '19px', fontWeight: 800, lineHeight: 1.1 }}>
-                        <span style={{ color: totals.kcal > goals.kcal * 1.05 ? DANGER_SOFT : TEXT }}>{Math.round(totals.kcal).toLocaleString('es')}</span>
-                        <span style={{ color: TEXT_LIGHT, fontWeight: 700, fontSize: '14px' }}> / {Math.round(goals.kcal).toLocaleString('es')} kcal</span>
+                        <span style={{ color: totals.kcal > goals.kcal * 1.05 ? DANGER_SOFT : TEXT }}>{conPunto(totals.kcal)}</span>
+                        <span style={{ color: TEXT_LIGHT, fontWeight: 700, fontSize: '14px' }}> / {conPunto(goals.kcal)} kcal</span>
                       </div>
                     </div>
                     <div className="text-[12px] font-semibold flex-shrink-0" style={{ color: ACCENT_DARK }}>Tu día · en vivo</div>
@@ -6870,13 +6872,13 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
                       (tres aros vacíos no dicen nada). */}
                   <div className="relative flex items-start" style={{ marginTop: v2 ? 8 : 14 }} data-aros-hoy={v2 && !entries.length ? 'solo-kcal' : 'todos'}>
                     {[
-                      { k: 'kcal', v: totals.kcal, g: goals.kcal, c: v2 ? '#46965A' : ACCENT, size: v2 ? 54 : 62, u: '', grad: true },
-                      { k: 'Proteína', v: totals.p, g: goals.p, c: C_PROTEIN, size: v2 ? 46 : 54, u: 'g' },
-                      { k: 'Carbos', v: totals.c, g: goals.c, c: C_CARBS, size: v2 ? 46 : 54, u: 'g' },
-                      { k: 'Grasas', v: totals.g, g: goals.g, c: C_FAT, size: v2 ? 46 : 54, u: 'g' },
+                      { k: 'kcal', v: totals.kcal, g: goals.kcal, c: v2 ? '#46965A' : ACCENT, size: v2 ? 60 : 62, u: '', grad: true },
+                      { k: 'Proteína', v: totals.p, g: goals.p, c: C_PROTEIN, size: v2 ? 60 : 54, u: 'g' },
+                      { k: 'Carbos', v: totals.c, g: goals.c, c: C_CARBS, size: v2 ? 60 : 54, u: 'g' },
+                      { k: 'Grasas', v: totals.g, g: goals.g, c: C_FAT, size: v2 ? 60 : 54, u: 'g' },
                     ].filter(mch => mch.grad || !v2 || entries.length > 0).map(mch => (
                       <div key={mch.k} className="flex-1 flex flex-col items-center gap-1.5">
-                        <RingGauge size={mch.size} stroke={mch.grad ? 6 : 5}
+                        <RingGauge size={mch.size} stroke={v2 || mch.grad ? 6 : 5}
                           pct={Math.min(100, Math.round((mch.v / (mch.g || 1)) * 100))}
                           color={mch.c}
                           gradId={mch.grad && !v2 ? 'ring-kcal' : null}
@@ -6884,14 +6886,14 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
                           track={mch.grad ? 'rgba(47,127,69,0.14)' : 'rgba(31,31,31,0.07)'}
                           // Visual nueva: como los del Dash — planos, sin halo.
                           shadow={v2 ? null : mch.grad ? 'drop-shadow(0 4px 9px rgba(74,82,56,0.28))' : 'drop-shadow(0 3px 7px rgba(60,66,42,0.18))'}>
-                          <div className="num" style={{ color: mch.g > 0 && mch.v > mch.g * 1.05 ? DANGER_SOFT : TEXT, fontWeight: 500, fontSize: mch.grad ? '13px' : '11.5px' }}>
-                            {mch.grad ? `${Math.round((mch.v / (mch.g || 1)) * 100)}%` : fmt1(mch.v)}
+                          <div className="num" style={{ color: mch.g > 0 && mch.v > mch.g * 1.05 ? DANGER_SOFT : TEXT, fontWeight: v2 ? 800 : 500, letterSpacing: v2 ? '-0.03em' : undefined, fontSize: v2 ? '17px' : mch.grad ? '13px' : '11.5px' }}>
+                            {mch.grad ? `${Math.round((mch.v / (mch.g || 1)) * 100)}%` : v2 ? fmt0(mch.v) : fmt1(mch.v)}
                           </div>
                         </RingGauge>
-                        <div className="text-center leading-tight">
-                          <div className="text-[12px] font-bold" style={{ color: '#8B8878', letterSpacing: '0.08em' }}>{mch.k}</div>
-                          <div className="num text-[12px]" style={{ color: TEXT_LIGHT, fontWeight: 600, marginTop: '1px' }}>
-                            {mch.grad ? `${fmt0(mch.v)}/${fmt0(mch.g)}` : `de ${fmt0(mch.g)} ${mch.u}`}
+                        <div className="text-center leading-tight" {...(v2 ? { 'data-letra-fija': '' } : {})}>
+                          <div className="text-[12px] font-bold" style={v2 ? { color: TEXT, fontSize: 15 } : { color: '#8B8878', letterSpacing: '0.08em' }}>{v2 && mch.grad ? 'Calorías' : mch.k}</div>
+                          <div className="num text-[12px]" style={{ color: TEXT_LIGHT, fontWeight: v2 ? 500 : 600, fontSize: v2 ? 13 : undefined, marginTop: '1px' }}>
+                            {mch.grad && !v2 ? `${fmt0(mch.v)}/${fmt0(mch.g)}` : `de ${v2 ? conPunto(mch.g) : fmt0(mch.g)} ${mch.u}`}
                           </div>
                         </div>
                       </div>
@@ -8313,9 +8315,12 @@ function formatDateShort(iso) {
 }
 
 // Visual nueva: los aros como los del Dash, estilo Apple (ArcoApple y
-// PuntaApple en GraficasV2.jsx). La crema queda de respaldo para el riel.
+// GraficasV2.jsx), sin punto en la punta. La crema queda de respaldo para el riel.
 const PISTA_V2 = '#F4F1EB';
 const CURVA_ARO = '1s cubic-bezier(.22,.8,.24,1)';
+
+// 1179 → «1.179», como en el resto de la app.
+const conPunto = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 // True Apple-style glass ring — the chart is the focal element
 function CompactMacro({ val, goal, color, label, unit = '' }) {
@@ -8328,7 +8333,7 @@ function CompactMacro({ val, goal, color, label, unit = '' }) {
   const over = goal > 0 && val > goal * 1.05;
   // Vista en prueba: el grosor y el riel de los aros del Dash.
   const P = enPrueba();
-  const size = P ? 32 : 30;
+  const size = v2Activa() ? 38 : 30;
   const stroke = P ? 4.5 : 3.5;
   const radius = (size - stroke) / 2;
   const circ = 2 * Math.PI * radius;
@@ -8339,13 +8344,10 @@ function CompactMacro({ val, goal, color, label, unit = '' }) {
       <div className="relative" style={{ width: size, height: size }}>
         <svg width={size} height={size}>
           {v2Activa() ? (
-            // Estilo Apple: riel de su color, degradado a lo largo y punta con sombrita.
+            // Estilo Apple: riel de su color, degradado a lo largo, sin punto en la punta.
             <>
               <circle cx={center} cy={center} r={radius} fill="none" stroke={rielDe(color, P ? 0.13 : 0.07, PISTA_V2)} strokeWidth={stroke} />
               <ArcoApple m={center} r={radius} grosor={stroke} frac={pct} color={color} transicion="stroke-dashoffset 0.6s ease" />
-              <g transform={`rotate(-90 ${center} ${center})`}>
-                <PuntaApple m={center} r={radius} grosor={stroke} frac={pct} color={color} transicion="0.6s ease" radioPunto={Math.max(1.1, stroke / 2 - 1.6)} />
-              </g>
             </>
           ) : (<>
           <circle cx={center} cy={center} r={radius} fill="none" stroke={color} strokeOpacity="0.16" strokeWidth={stroke} />
@@ -8355,11 +8357,11 @@ function CompactMacro({ val, goal, color, label, unit = '' }) {
           </g>
           </>)}
         </svg>
-        <div className="absolute inset-0 grid place-items-center text-[12px] font-bold" style={{ color: TEXT_LIGHT }}>{label}</div>
+        <div className="absolute inset-0 grid place-items-center font-bold" style={{ color: v2Activa() ? TEXT : TEXT_LIGHT, fontSize: label.length > 1 ? 12 : 14, letterSpacing: '-0.02em' }}>{label}</div>
       </div>
       <div className="num whitespace-nowrap leading-none">
-        <span className="text-[12px]" style={{ fontWeight: 600, color: over ? DANGER_SOFT : TEXT, letterSpacing: '-0.01em' }}>{Math.round(val)}</span>
-        <span className="text-[12px] font-medium" style={{ color: TEXT_LIGHT }}>/{Math.round(goal)}{unit}</span>
+        <span className="text-[12px]" style={{ fontWeight: 750, color: over ? DANGER_SOFT : TEXT, letterSpacing: '-0.01em' }}>{conPunto(val)}</span>
+        <span className="text-[12px] font-medium" style={{ color: TEXT_LIGHT }}>/{conPunto(goal)}{unit}</span>
       </div>
     </div>
   );
@@ -8385,13 +8387,10 @@ function GlassRing({ val, goal, color, label, unit = 'g' }) {
     <div className="flex flex-col items-center min-w-0 w-full">
       <svg viewBox={`0 0 ${size} ${size}`} style={{ width: '100%', height: 'auto', maxWidth: size, display: 'block' }}>
         {v2 ? (
-          // Estilo Apple: riel de su color, degradado a lo largo y punta con sombrita.
+          // Estilo Apple: riel de su color, degradado a lo largo, sin punto en la punta.
           <>
             <circle cx={center} cy={center} r={radius} fill="none" stroke={rielDe(color, P ? 0.13 : 0.07, PISTA_V2)} strokeWidth={stroke} />
             <ArcoApple m={center} r={radius} grosor={stroke} frac={pct} objetivo={pctReal} color={color} transicion={`stroke-dashoffset ${CURVA_ARO}`} />
-            <g transform={`rotate(-90 ${center} ${center})`}>
-              <PuntaApple m={center} r={radius} grosor={stroke} frac={pct} color={color} transicion={CURVA_ARO} radioPunto={Math.max(1.1, stroke / 2 - 1.6)} />
-            </g>
           </>
         ) : (<>
         <circle cx={center} cy={center} r={radius} fill="none" stroke={color} strokeOpacity="0.14" strokeWidth={stroke} />
@@ -8420,7 +8419,7 @@ function RingGauge({ size = 78, stroke = 6, pct = 0, color = ACCENT, track = 'rg
   const circ = 2 * Math.PI * r;
   const p = Math.max(0, Math.min(100, pct));
   // Visual nueva, estilo Apple: riel de su color, degradado a lo largo del
-  // aro, punta con sombrita y el punto blanco.
+  // aro, sin punto en la punta.
   if (v2Activa()) {
     const m = size / 2;
     return (
@@ -8428,9 +8427,6 @@ function RingGauge({ size = 78, stroke = 6, pct = 0, color = ACCENT, track = 'rg
         <svg width={size} height={size} style={{ overflow: 'visible' }}>
           <circle cx={m} cy={m} r={r} fill="none" stroke={rielDe(color, 0.07, PISTA_V2)} strokeWidth={stroke} />
           <ArcoApple m={m} r={r} grosor={stroke} frac={p / 100} color={color} transicion="stroke-dashoffset 0.7s cubic-bezier(0.2, 0, 0, 1)" />
-          <g transform={`rotate(-90 ${m} ${m})`}>
-            <PuntaApple m={m} r={r} grosor={stroke} frac={p / 100} color={color} transicion="0.7s cubic-bezier(0.2, 0, 0, 1)" radioPunto={Math.max(1.1, stroke / 2 - 1.6)} />
-          </g>
         </svg>
         <div className="absolute inset-0 grid place-items-center">{children}</div>
       </div>
@@ -12866,7 +12862,7 @@ function Onboarding({ onComplete, onCancel, existingGoals, existingName }) {
     <div className="min-h-screen p-5 flex items-center justify-center" style={{ background: BG, color: TEXT, fontFamily: FONT_UI }}>
       <FontStyles />
       <style>{`
-        .num { font-variant-numeric: tabular-nums; }
+        .num { font-variant-numeric: normal; }
         input[type="range"] { -webkit-appearance: none; appearance: none; height: 4px; background: ${BORDER}; border-radius: 2px; outline: none; }
         input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: 50%; background: white; border: 2px solid currentColor; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
         button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }

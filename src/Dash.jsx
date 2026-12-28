@@ -263,7 +263,7 @@ function BarraPct({ etiqueta, pct, valor, meta, unidad = 'g', color }) {
     <div style={{ marginTop: 9 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6, fontSize: 13.5, color: TEXT }}>
         <span style={{ fontWeight: 600 }}>{etiqueta}</span>
-        <span style={{ color: TEXT_MUTED, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+        <span style={{ color: TEXT_MUTED, fontVariantNumeric: 'normal', whiteSpace: 'nowrap' }}>
           {pct == null ? '—' : <><b style={{ color: TEXT }}>{pct} %</b> · {fmt(valor)}/{fmt(meta)} {unidad}</>}
         </span>
       </div>
@@ -283,7 +283,7 @@ function FilaSemana({ Icono, etiqueta, valor }) {
         <Icono size={19} weight="regular" />
       </span>
       <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, color: TEXT_MUTED, lineHeight: 1.25 }}>{etiqueta}</span>
-      <span style={{ fontSize: 15, fontWeight: 750, color: TEXT, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{valor}</span>
+      <span style={{ fontSize: 15, fontWeight: 750, color: TEXT, fontVariantNumeric: 'normal', whiteSpace: 'nowrap' }}>{valor}</span>
     </div>
   );
 }
@@ -366,15 +366,15 @@ function Linea({ puntos, color, alto = 46, textoValor, extremos, valor, enDos = 
           : <circle key={i} cx={x(i)} cy={y(p.v)} r="2.8" fill="#fff" stroke={color} strokeWidth="1.8" data-punto-linea />)}
         {puntos.map((p, i) => conNumero(i) && (curso && i === ult
           ? <text key={`t${i}`} x={x(i)} y={yCurso + 18} textAnchor="end" fontSize="12" fontWeight="700" fill={TEXT_LIGHT}
-              style={{ paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3, fontVariantNumeric: 'tabular-nums' }} data-valor-linea>{curso.texto}</text>
+              style={{ paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3, fontVariantNumeric: 'normal' }} data-valor-linea>{curso.texto}</text>
           : <text key={`t${i}`} x={x(i)} y={abajo(i) ? y(p.v) + 16 : y(p.v) - 8} textAnchor={i === 0 && puntos.length > 1 ? 'start' : i === ult && puntos.length > 1 ? 'end' : 'middle'}
             fontSize={i === ult ? 11.5 : 10.5} fontWeight={i === ult ? 800 : 650} fill={i === ult ? TEXT : TEXT_MUTED}
-            style={{ paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3, fontVariantNumeric: 'tabular-nums' }} data-valor-linea>{texto(p)}</text>
+            style={{ paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3, fontVariantNumeric: 'normal' }} data-valor-linea>{texto(p)}</text>
         ))}
       </svg>}
       {textoValor && sel != null && <Globo x={x(sel)} ancho={ancho} texto={textoValor(puntos[sel])} />}
       {extremos && puntos.length >= 2 && enDos && (
-        <div data-extremos style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, marginTop: 6, fontSize: 12.5, lineHeight: 1.25, color: TEXT_MUTED, fontVariantNumeric: 'tabular-nums' }}>
+        <div data-extremos style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, marginTop: 6, fontSize: 12.5, lineHeight: 1.25, color: TEXT_MUTED, fontVariantNumeric: 'normal' }}>
           {[0, ult].map((i, k) => {
             const [v, f] = String(extremos(puntos[i])).split(' · ');
             return (
@@ -387,7 +387,7 @@ function Linea({ puntos, color, alto = 46, textoValor, extremos, valor, enDos = 
         </div>
       )}
       {extremos && puntos.length >= 2 && !enDos && (
-        <div data-extremos style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 12.5, color: TEXT_MUTED, fontVariantNumeric: 'tabular-nums' }}>
+        <div data-extremos style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 12.5, color: TEXT_MUTED, fontVariantNumeric: 'normal' }}>
           <span>{extremos(puntos[0])}</span>
           {curso
             ? <span data-extremo-curso style={{ color: TEXT_LIGHT, fontWeight: 600 }}>Esta semana</span>
@@ -1102,7 +1102,7 @@ function ReferenciaGrasa({ sexo, grasa, fecha }) {
               {tablas.length > 1 && <div style={{ fontSize: 13, fontWeight: 700, color: TEXT_MUTED, marginBottom: 6 }}>{sx === 'F' ? 'Mujeres' : 'Hombres'}</div>}
               {grasa != null && (
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 10 }}>
-                  <span style={{ fontSize: 30, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{fmt(grasa, 1)}<span style={{ fontSize: 17, fontWeight: 700 }}> %</span></span>
+                  <span style={{ fontSize: 30, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', fontVariantNumeric: 'normal' }}>{fmt(grasa, 1)}<span style={{ fontSize: 17, fontWeight: 700 }}> %</span></span>
                   <span data-categoria-issa style={{ fontSize: 13.5, fontWeight: 750, color: TEXT, background: filas[i].color + '33', borderRadius: 999, padding: '4px 10px' }}>{filas[i].nombre}</span>
                 </div>
               )}
@@ -1123,7 +1123,7 @@ function ReferenciaGrasa({ sexo, grasa, fecha }) {
                   <div key={f.k} data-fila-issa={f.k} data-tu-fila={k === i ? '1' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 12, background: k === i ? CREMA : 'transparent' }}>
                     <span style={{ width: 10, height: 10, borderRadius: 99, background: f.color, flex: 'none' }} />
                     <span style={{ flex: 1, fontSize: 14.5, fontWeight: k === i ? 750 : 500, color: TEXT }}>{f.nombre}{k === i ? ' · tú' : ''}</span>
-                    <span style={{ fontSize: 14, color: k === i ? TEXT : TEXT_MUTED, fontWeight: k === i ? 700 : 500, fontVariantNumeric: 'tabular-nums' }}>{f.rango}</span>
+                    <span style={{ fontSize: 14, color: k === i ? TEXT : TEXT_MUTED, fontWeight: k === i ? 700 : 500, fontVariantNumeric: 'normal' }}>{f.rango}</span>
                   </div>
                 ))}
               </div>
