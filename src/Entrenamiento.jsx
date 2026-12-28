@@ -23,6 +23,7 @@ import { Pastilla, BotonCristal, TONO_ATAJOS, FilaCristal } from './PastillaV2.j
 import CabeceraHoy from './CabeceraHoy.jsx';
 import { CabezaCompacta } from './VistaCompacta.jsx';
 import { vozEntreno, vozFinEntreno } from './vozCoach.js';
+import FotoCoach from './FotoCoach.jsx';
 import { Conteo, Confeti, asegurarCSS, vibrar } from './Celebraciones.jsx';
 import { useUnidades, HojaUnidades } from './Unidades.jsx';
 import { aroEntrenoDe, progresoEntrenoDelPlan } from './aros.js';
@@ -2685,7 +2686,7 @@ function HojaCierre({ fue = null, conteo = null, hechas, total, onCerrar, onSalt
             <div data-como-le-fue={fue.caso}>
               <div style={{ fontSize: 28, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1.12, textWrap: 'balance' }}>{fue.titulo || (completo ? 'Viniste y terminaste' : 'Viniste y entrenaste')}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
-                <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 99, background: '#1F1F1F', color: '#F2C94C', display: 'grid', placeItems: 'center', fontSize: 16, fontWeight: 800, flex: 'none' }}>M</span>
+                <FotoCoach lado={46} />
                 <span style={{ fontSize: 16, color: TEXT, lineHeight: 1.35 }}>{fue.frase}</span>
               </div>
               {lista.length > 0 && <div style={{ marginTop: 16, background: '#FFFFFF', borderRadius: 20, padding: '4px 16px' }}>

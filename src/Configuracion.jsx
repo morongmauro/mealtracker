@@ -143,6 +143,7 @@ export function Interruptor({ encendido, alCambiar, etiqueta, id }) {
 
 export function HojaAvisos({ abierta, alCerrar, permiso, alActivar }) {
   const avisos = useAvisos();
+  const [pregunta, setPregunta] = useState(null);   // el aviso que está por apagar
   return (
     <Hoja abierta={abierta} alCerrar={alCerrar} titulo="Configuración · Notificaciones" alto="72vh" tono="dash">
       <div data-hoja-avisos>
@@ -156,12 +157,23 @@ export function HojaAvisos({ abierta, alCerrar, permiso, alActivar }) {
         )}
         <div style={{ background: '#FFFFFF', borderRadius: 20, boxShadow: SOMBRA, padding: '2px 0' }}>
           {TIPOS_AVISO.map((t, i) => (
-            <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px', borderTop: i ? '1px solid #EFEBE3' : 0 }}>
+            <div key={t.id} style={{ borderTop: i ? '1px solid #EFEBE3' : 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px' }}>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: 15.5, fontWeight: 700, color: TEXT }}>{t.titulo}</span>
                 <span style={{ display: 'block', fontSize: 13, color: TEXT_MUTED, marginTop: 1 }}>{t.detalle}</span>
               </span>
-              <Interruptor id={t.id} etiqueta={t.titulo} encendido={avisos[t.id] !== false} alCambiar={(v) => guardarAviso(t.id, v)} />
+              <Interruptor id={t.id} etiqueta={t.titulo} encendido={avisos[t.id] !== false} alCambiar={(v) => { if (!v && t.cuida && pregunta !== t.id) setPregunta(t.id); else { setPregunta(null); guardarAviso(t.id, v); } }} />
+            </div>
+            {pregunta === t.id && (
+              <div data-aviso-pregunta={t.id} style={{ padding: '0 16px 14px' }}>
+                <div style={{ fontSize: 15, color: TEXT, lineHeight: 1.4 }}>{t.cuida}</div>
+                <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                  <button type="button" data-aviso-dejar onClick={() => setPregunta(null)} style={{ flex: 1, minHeight: 44, border: 0, borderRadius: 999, background: TEXT, color: '#fff', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Dejarlo</button>
+                  <button type="button" data-aviso-apagar onClick={() => { setPregunta(null); guardarAviso(t.id, false); }} style={{ flex: 1, minHeight: 44, border: 0, borderRadius: 999, background: '#F1EFE9', color: TEXT, fontFamily: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Apagarlo</button>
+                </div>
+              </div>
+            )}
             </div>
           ))}
         </div>

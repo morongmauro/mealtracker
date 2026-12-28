@@ -46,7 +46,7 @@ import Firma from './Firma.jsx';
 import PrimerosPasos from './PrimerosPasos.jsx';
 import CabeceraHoy from './CabeceraHoy.jsx';
 import TarjetaBienestar from './Bienestar.jsx';
-import { LineaPeso, paraEscalera, ArosComida, Cambio as CambioCuerpo, conCuerpo, Lecturas, Constancia, Velocimetro, Discos, Fuerza, Volumen, CuerpoSemana,
+import { ListaGraficas, lineaFuerza, valorVolumen, valorIntensidad, valorMusculos, LineaPeso, paraEscalera, BarrasComida, Cambio as CambioCuerpo, conCuerpo, Lecturas, Constancia, Velocimetro, Discos, Fuerza, Volumen, CuerpoSemana,
   Recipientes, Plato, Calorias, MapaAlimentos, DiasRegistrados, Regla, Kilos, PesoGrasa, Tarjeta as TarjetaGraf } from './GraficasDash.jsx';
 import TarjetaSemana from './TarjetaSemana.jsx';
 import { TarjetaCiclo } from './MiCiclo.jsx';
@@ -57,11 +57,12 @@ import { cierreDelCiclo, balanceDe, vistoLocal, marcarLocal, fechaCortaC, num as
 import { PantallaCierre, PantallaBalance } from './CierreBalance.jsx';
 import { enVerComo, abrirMuestra, enMuestra, muestraNueva, salirDeMuestra } from './verComo.js';
 import { usoSeccion } from './usoApp.js';
+import { guardarLineaFuerza } from './LineaGraficas.jsx';
 import { reportarRecordatorios, reportarToque } from './recordatoriosReporte.js';
 import { useAncho, Tarjeta as TarjetaBase, Globo, REJILLA, AnilloMarca, rielDe } from './GraficasV2.jsx';
 import { RADIO, SOMBRA, C_FAT_TEXTO, C_PROTEIN_TEXTO,
   TEXT, TEXT_MUTED, TEXT_LIGHT,
-  FONT_DISPLAY, C_PROTEIN, C_CARBS, C_FAT, SECCION, DASH_AZUL,
+  FONT_DISPLAY, C_PROTEIN, C_CARBS, C_FAT, C_KCAL, SECCION, DASH_AZUL,
 } from './theme.js';
 
 const AZUL = SECCION.entreno.base;       // el entrenamiento, en todo el Dash
@@ -475,12 +476,18 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
   // Visual nueva: el Dash queda montado por detrás al ir a otra sección.
   // Al volver a él desde la barra (reinicio cambia) se abre en su inicio,
   // como siempre, pero sin armarse de cero ni volver a pedir los datos.
-  useEffect(() => { if (reinicio) setVista('inicio'); }, [reinicio]);
+  useEffect(() => { if (reinicio) { setVista('inicio'); setDesde(null); } }, [reinicio]);
   // Para el coach (Enganche en el CRM): si abrió la Comunidad ese día.
-  useEffect(() => { if (vista === 'comunidad') usoSeccion('comunidad'); }, [vista]);
+  useEffect(() => {
+    if (vista === 'comunidad') usoSeccion('comunidad');
+    if (['entreno', 'comida', 'composicion'].includes(vista)) usoSeccion(`graficas_${vista}`);   // Enganche: quién mira sus gráficas
+  }, [vista]);
+  // Vino desde Entreno o Comida (LineaGraficas): «volver» lo deja allá.
+  const [desde, setDesde] = useState(null);
+  const volver = () => { setVista('inicio'); if (desde) { alIr(desde, 'hoy'); setDesde(null); } };
   // Desde «Más» (vista compacta) se puede pedir abrir directo Configuración o
   // la Comunidad. Va DESPUÉS del de arriba: si llegan juntos, gana este.
-  useEffect(() => { if (abrir && abrir.v) setVista(abrir.v); }, [abrir && abrir.n]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (abrir && abrir.v) { setVista(abrir.v); setDesde(abrir.desde || null); } }, [abrir && abrir.n]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Qué aro se está explicando (las props de ExplicacionAro), o null.
   const [explicarAro, setExplicarAro] = useState(null);
   const [aprende, setAprende] = useState(() => (cacheAprende.has(name) ? cacheAprende.get(name) : undefined));   // undefined = cargando, null = sin datos
@@ -549,6 +556,9 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
     if (sc) sc.scrollTo({ top: 0 });
   }, [vista]);
 
+  // Entreno › Tu semana enseña el ejercicio que más subió (LineaGraficas.jsx).
+  useEffect(() => { if (ent && name) guardarLineaFuerza(name, lineaFuerza(ent.pesos)); }, [ent, name]);
+
   // Lo que falta por leer en la campanita (además de las notas del coach sin cumplir).
   const { sinLeer: sinLeerAvisos } = useAvisosCoach();
   const comida = useMemo(() => datosComida(history, goals, hoy), [history, goals, hoy]);
@@ -587,9 +597,9 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
     ? `https://wa.me/${WHATSAPP_COACH}?text=${encodeURIComponent('Hola Mau!')}`
     : null;
 
-  if (vista === 'entreno') return <Marco ref={raizRef}><Volver alVolver={() => setVista('inicio')} />
+  if (vista === 'entreno') return <Marco ref={raizRef}><Volver alVolver={volver} a={desde === 'entreno' ? 'Entreno' : desde === 'comida' ? 'Comida' : 'Dash'} />
     <DetalleEntreno ent={ent} falloEnt={falloEnt} cargar={cargar} plan={plan} hoy={hoy} /></Marco>;
-  if (vista === 'comida') return <Marco ref={raizRef}><Volver alVolver={() => setVista('inicio')} />
+  if (vista === 'comida') return <Marco ref={raizRef}><Volver alVolver={volver} a={desde === 'entreno' ? 'Entreno' : desde === 'comida' ? 'Comida' : 'Dash'} />
     <DetalleComida comida={comida} history={history} hoy={hoy} destacados={destacados} alCalendario={acciones.calendarioComida} /></Marco>;
   if (vista === 'composicion') return <Marco ref={raizRef}><Volver alVolver={() => setVista('inicio')} />
     <DetalleComposicion ent={ent} cargando={entrenoOn && !ent && !falloEnt} alMedir={() => setMidiendo(true)} />
@@ -744,7 +754,7 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
       )}
 
       {/* Protagonista 2: alimentación */}
-      {metaSemana && <ArosComida accion={<VerMas que="comida" onClick={() => setVista('comida')} />} meta={comida.metaK} metaP={comida.meta.p} proteina={comida.promedio.p?.valor}
+      {metaSemana && <BarrasComida accion={<VerMas que="comida" onClick={() => setVista('comida')} />} meta={comida.metaK} metas={comida.meta} promedio={comida.promedio}
         dias={metaSemana} />}
       {!metaSemana && <Tarjeta titulo="Alimentación" accion={<VerMas que="comida" onClick={() => setVista('comida')} />} detalle={comida.metaK && comida.registrados7 ? 'Tu promedio de los últimos 7 días registrados, contra tu meta.' : null}>
         {!comida.metaK ? (
@@ -754,7 +764,7 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
         ) : (
           <>
             <div data-comida-promedio style={{ display: 'flex', gap: 16, alignItems: 'center', marginTop: 14 }}>
-              <Anillo valor={Math.min(100, comida.promedio.kcal.pct || 0)} total={100} color={VERDE}
+              <Anillo valor={Math.min(100, comida.promedio.kcal.pct || 0)} total={100} color={C_KCAL}
                 centro={`${comida.promedio.kcal.pct} %`} pie="de tus calorías"
                 alTocar={() => setExplicarAro({
                   titulo: 'Calorías de la semana', grande: `${comida.promedio.kcal.pct} %`, que: 'de tu meta diaria, en promedio',
@@ -943,13 +953,13 @@ function TarjetaReloj({ reloj }) {
   );
 }
 
-function Volver({ alVolver }) {
+function Volver({ alVolver, a = 'Dash' }) {
   // Vista nueva: la flecha redonda arriba a la derecha, la misma de la receta.
   // Antes no había (se volvía tocando «Dash» en la barra) y la gente quedaba
   // sin saber cómo salir de Comunidad, Configuración o las gráficas.
   if (enPrueba()) {
     return (
-      <button onClick={alVolver} aria-label="Volver al Dash" data-volver-dash
+      <button onClick={alVolver} aria-label={a === 'Dash' ? 'Volver al Dash' : `Volver a ${a}`} data-volver-dash
         className="fixed rounded-full flex items-center justify-center active:scale-90 transition"
         style={{
           zIndex: 10,
@@ -999,13 +1009,16 @@ function DetalleEntreno({ ent, falloEnt, cargar, plan, hoy }) {
   return (
     <>
       <Titular bajada="Las últimas 12 semanas de tu entrenamiento.">Tus gráficas de entrenamiento</Titular>
-      <Constancia semanas={ent.semanas} hoy={hoy} plan={plan} />
-      {/* Qué tan duro se sintió cada entreno, del 1 al 10 (lo marca al terminar). */}
-      {(ent.intensidad?.dias || []).length > 0 && <Velocimetro dias={ent.intensidad.dias} />}
+      {/* Dos abiertas (lo que más mira) y las demás en una lista. */}
       <Discos pesos={ent.pesos} />
-      <Fuerza ejercicios={ent.ejercicios} />
-      <Volumen semanas={ent.semanas} />
-      {mus && (Object.keys(mus).length > 0 || deHoy.length > 0) && <CuerpoSemana musculos={mus} deHoy={deHoy} />}
+      <Constancia semanas={ent.semanas} hoy={hoy} plan={plan} />
+      <ListaGraficas filas={[
+        // Qué tan duro se sintió cada entreno, del 1 al 10 (lo marca al terminar).
+        (ent.intensidad?.dias || []).length > 0 && { id: 'intensidad', titulo: 'Qué tan duro entrenas', valor: valorIntensidad(ent.intensidad.dias), ver: <Velocimetro dias={ent.intensidad.dias} /> },
+        { id: 'fuerza', titulo: 'Tu fuerza máxima', valor: ent.ejercicios?.[0] ? `${fmt(ent.ejercicios[0].actual, 1)} kg` : null, ver: <Fuerza ejercicios={ent.ejercicios} /> },
+        { id: 'volumen', titulo: 'Cuánto peso mueves', valor: valorVolumen(ent.semanas), ver: <Volumen semanas={ent.semanas} /> },
+        mus && (Object.keys(mus).length > 0 || deHoy.length > 0) && { id: 'musculos', titulo: 'Músculos de la semana', valor: valorMusculos(mus), ver: <CuerpoSemana musculos={mus} deHoy={deHoy} /> },
+      ]} />
     </>
   );
 }
@@ -1018,10 +1031,12 @@ function DetalleComida({ comida, history, hoy, destacados, alCalendario }) {
       <Titular bajada="Tus metas de calorías y macros, día a día.">Tus gráficas de alimentación</Titular>
       {!hay && <TarjetaGraf etiqueta="Tu última semana" titulo="Registra tu comida y aquí ves cómo vas"><div style={{ fontSize: 15, color: TEXT_MUTED, marginTop: 8, lineHeight: 1.35 }}>Con un día anotado en el chat ya salen tus gráficas.</div></TarjetaGraf>}
       {comida.metaK && hay && <Recipientes comida={comida} cumple={CUMPLE} />}
-      {hay && <Plato siete={comida.siete} meta={comida.meta} />}
       {comida.metaK && (hay || comida.conDato > 0) && <Calorias history={history} meta={comida.metaK} hoy={hoy} />}
-      {destacados && destacados.porciones > 0 && <MapaAlimentos d={destacados} />}
-      <DiasRegistrados history={history} meta={comida.metaK} hoy={hoy} />
+      <ListaGraficas filas={[
+        hay && { id: 'plato', titulo: 'De qué está hecho tu plato', ver: <Plato siete={comida.siete} meta={comida.meta} /> },
+        destacados && destacados.porciones > 0 && { id: 'alimentos', titulo: 'Tus alimentos', ver: <MapaAlimentos d={destacados} /> },
+        { id: 'dias', titulo: 'Días registrados', ver: <DiasRegistrados history={history} meta={comida.metaK} hoy={hoy} /> },
+      ]} />
       <TarjetaGraf etiqueta="Cómo se cuenta"><div style={{ fontSize: 15, color: TEXT_MUTED, marginTop: 6, lineHeight: 1.4 }}>Un día cumple calorías si queda a ±10 % de tu meta; proteína, si llegas al menos al 90 %; carbohidratos y grasas, a ±15 %. Hoy no cuenta hasta que termine.</div></TarjetaGraf>
       {alCalendario && (
         <Profundiza color={VERDE} onClick={alCalendario}>

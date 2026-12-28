@@ -10,10 +10,11 @@ import { useEffect, useState } from 'react';
 
 export const CLAVE_AVISOS = 'mt:avisos';
 
+// `cuida`: apagarlo es quedarse sin enterarse de algo; se le pregunta antes.
 export const TIPOS_AVISO = [
-  { id: 'dia', titulo: 'Recordatorio del día', detalle: 'Hoy te toca entrenar / registrar' },
-  { id: 'coach', titulo: 'Comentarios de tu coach', detalle: 'Para la próxima vez y respuestas' },
-  { id: 'ciclo', titulo: 'Ciclo o rutina nueva', detalle: 'Cuando tu coach te envía el plan' },
+  { id: 'dia', titulo: 'Recordatorio del día', detalle: 'Tu rutina, a la hora en que sueles entrenar, y lo que falte al final del día' },
+  { id: 'coach', titulo: 'Comentarios de tu coach', detalle: 'Para la próxima vez, respuestas y su nota de la semana', cuida: 'Así no te enteras cuando tu coach te escribe. ¿Apagarlo?' },
+  { id: 'ciclo', titulo: 'Ciclo o rutina nueva', detalle: 'Cuando tu coach te envía el plan', cuida: 'Así no te enteras cuando tu coach te envía una rutina nueva. ¿Apagarlo?' },
   { id: 'descanso', titulo: 'Fin del descanso', detalle: 'Con la app minimizada' },
 ];
 

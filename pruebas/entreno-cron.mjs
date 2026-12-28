@@ -129,9 +129,9 @@ await caso('caso Carlos: la de ayer (o de hoy) con series se cierra a las 5 h de
 await caso('qué toca hoy: la rutina si no la hizo, y la medición', async () => {
   const db = base();
   const a = await agendaDeHoy(sbDe(db), hoy);
-  igual(a.get('mauro moron'), { rutina: 'Push', medicion: false, registros: [], manana: [], entrenoHoy: false, conPlan: true }, 'Mauro');
-  igual(a.get('otra persona'), { rutina: 'Push', medicion: true, registros: ['medicion'], manana: [], entrenoHoy: false, conPlan: true }, 'Otra');
-  igual(a.get('ya entreno'), { rutina: null, medicion: false, registros: [], manana: [], entrenoHoy: true, conPlan: true }, 'la hizo hoy: no se insiste');
+  igual(a.get('mauro moron'), { id: 'c1', rutina: 'Push', medicion: false, registros: [], manana: [], entrenoHoy: false, conPlan: true }, 'Mauro');
+  igual(a.get('otra persona'), { id: 'c2', rutina: 'Push', medicion: true, registros: ['medicion'], manana: [], entrenoHoy: false, conPlan: true }, 'Otra');
+  igual(a.get('ya entreno'), { id: 'c3', rutina: null, medicion: false, registros: [], manana: [], entrenoHoy: true, conPlan: true }, 'la hizo hoy: no se insiste');
 });
 
 await caso('qué toca hoy: sin ciclo enviado no tiene plan (no usa el módulo de entreno)', async () => {
@@ -299,6 +299,74 @@ await caso('cierre del día: entrenó y cumplió la meta → no se le molesta', 
   enviados.length = 0;
   await correr();
   igual(enviados.filter(e => e.a === 'Mauro').length, 0, 'nada para Mauro');
+});
+
+// ── Su rutina, a la hora en que suele entrenar ───────────────────────────
+// Reloj fijo en la hora de Bogotá que se pida; entrenos de otras semanas con
+// su primera serie a tal hora (la que marcó en el teléfono).
+const { horaDeSiempre } = await import('../api/_horaEntreno.js');
+const entrenos = (db, cli, horas) => horas.forEach((h, i) => {
+  const f = mas(hoy, -3 * (i + 1)), id = `${cli}-h${i}`;
+  db.db.sesiones.push({ id, cliente_id: cli, rutina_id: 'r-x', fecha: f, estado: 'completada', origen: 'cliente' });
+  db.db.series_log.push({ id: `s-${id}`, sesion_id: id, serie_num: 1, completada: true, created_at: `${f}T23:59:00-05:00`, marcada_en: `${f}T${h}:00-05:00` });
+});
+async function aLas(db, horas, antes = () => {}) {
+  const DateReal = Date; enviados.length = 0; globalThis.fetch = db.fetch;
+  db.db.push_subs.forEach((s, i) => { s.tz = 'America/Bogota'; s.user_id = 'u' + (i + 1); s.last_slot = null; });
+  const salio = {};
+  try {
+    for (const h of horas) {
+      const fijo = DateReal.parse(`${hoy}T${h}:00-05:00`);
+      globalThis.Date = class extends DateReal { constructor(...a) { if (a.length) super(...a); else super(fijo); } static now() { return fijo; } };
+      antes(h); const n = enviados.length; await correr(); salio[h] = enviados.slice(n);
+    }
+  } finally { globalThis.Date = DateReal; }
+  return salio;
+}
+const deM = (l, q = 'Mauro', tag = 'ecm-hora') => l.filter(e => e.a === q && e.tag === tag);
+
+await caso('su hora: el horario que más repite, no un promedio a mitad de camino', async () => {
+  const m = (hs) => hs.map((h, i) => { const f = mas(hoy, -i - 1); return { t: Date.parse(`${f}T${h}:00-05:00`), fecha: f }; });
+  igual(horaDeSiempre(m(['06:10', '06:25', '05:50', '19:00'])), 6, 'casi siempre en la mañana');
+  igual(horaDeSiempre(m(['06:10', '18:40', '18:20', '19:05'])), 18, 'casi siempre en la noche');
+  igual(horaDeSiempre(m(['06:10', '06:20'])), null, 'con dos entrenos aún no se sabe');
+  igual(horaDeSiempre(m(['06:10', '11:20', '19:00'])), null, 'sin horario fijo');
+  igual(horaDeSiempre([...m(['18:10', '18:20', '18:30']).map(x => ({ ...x, fecha: '2020-01-01' }))]), null, 'lo anotado otro día no cuenta');
+});
+
+await caso('a su hora (6 p. m.) una vez, y el cierre de las 8 no le repite el entreno', async () => {
+  const db = base(); entrenos(db, 'c1', ['18:10', '18:25', '18:05', '18:40']);
+  const r = await aLas(db, ['15:05', '16:05', '17:05', '18:05', '19:05', '20:05', '21:05']);
+  igual([deM(r['15:05']).length, deM(r['16:05']).length, deM(r['17:05']).length, deM(r['18:05']).length, deM(r['19:05']).length], [0, 0, 0, 1, 0], 'solo a las 6');
+  const m = deM(r['18:05'])[0]; if (!/Push/.test(m.body) || !/hora|sueles/.test(m.body) || m.url !== '/?ir=entreno') throw new Error(JSON.stringify(m));
+  const n = deM(r['20:05'], 'Mauro', 'ecm-n'); igual(n.length, 1, 'el cierre sale por la comida');
+  if (/Push/.test(n[0].body)) throw new Error('repite el entreno: ' + n[0].body);
+  igual(r['21:05'].length, 0, 'a las 9 no se repite nada');
+});
+
+await caso('cliente nuevo: a las 4 p. m.; si la hora saltó, a las 5', async () => {
+  let r = await aLas(base(), ['15:05', '16:05', '17:05']);
+  igual([deM(r['15:05'], 'Otra').length, deM(r['16:05'], 'Otra').length, deM(r['17:05'], 'Otra').length], [0, 1, 0], 'Otra a las 4');
+  r = await aLas(base(), ['15:05', '17:05']); igual(deM(r['17:05'], 'Otra').length, 1, 'el turno saltado sale en la hora siguiente');
+});
+
+await caso('entrena a las 9: le llegan la medición y su rutina, y nada se repite a las 10', async () => {
+  const db = base(); entrenos(db, 'c2', ['09:10', '09:20', '09:05']);
+  const r = await aLas(db, ['09:05', '10:05']);
+  igual(r['09:05'].filter(e => e.a === 'Otra').map(e => e.tag).sort(), ['ecm-hora', 'ecm-med'], 'a las 9');
+  igual(r['10:05'].filter(e => e.a === 'Otra').length, 0, 'a las 10');
+});
+
+await caso('no se le recuerda si ya entrenó, si está de viaje, si lo apagó o si entrena después de las 8', async () => {
+  let r = await aLas(base(), ['16:05']); igual(deM(r['16:05'], 'Ya').length, 0, 'ya entrenó');
+  let db = base(); db.db.ausencias = [{ id: 'au', cliente_id: 'c2', desde: mas(hoy, -1), hasta: mas(hoy, 2), motivo: 'viaje', anulada_en: null }];
+  r = await aLas(db, ['16:05', '20:05']); igual(deM(r['16:05'], 'Otra').length, 0, 'de viaje');
+  if (/Push/.test((deM(r['20:05'], 'Otra', 'ecm-n')[0] || {}).body || '')) throw new Error('de viaje, el cierre tampoco le habla del entreno');
+  db = base(); db.db.user_data = [{ user_id: 'u2', prefs: { 'mt:avisos': '{"dia":false}' } }];
+  r = await aLas(db, ['16:05']); igual(deM(r['16:05'], 'Otra').length, 0, 'apagado');
+  db = base(); entrenos(db, 'c2', ['20:30', '20:40', '21:00']);
+  r = await aLas(db, ['16:05', '19:05', '20:05']); igual([deM(r['16:05'], 'Otra').length, deM(r['19:05'], 'Otra').length], [0, 0], 'entrena de noche');
+  if (!/Push/.test(deM(r['20:05'], 'Otra', 'ecm-n')[0].body)) throw new Error('el cierre sí se lo recuerda');
 });
 
 const masDias = (f, n) => { const d = new Date(Date.parse(f + 'T12:00:00Z')); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };

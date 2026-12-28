@@ -45,6 +45,7 @@ import { IconoEvento, REGISTRO, iconoDeActividad, esDeporte } from './iconosEntr
 import { SoccerBall, Footprints, SneakerMove, Heartbeat, Bicycle } from '@phosphor-icons/react';
 import { v2Activa, WHATSAPP_COACH } from './v2.js';
 import { SECCION } from './theme.js';
+import { LineaFuerza } from './LineaGraficas.jsx';
 import { Card, Boton, Titulo, Hoja, Cargando, Fallo, Marca, MARCAS,
          ACCENT, ACCENT_DARK, ACCENT_LIGHT, SURFACE, BORDER, BORDER_SOFT,
          TEXT, TEXT_MUTED, TEXT_LIGHT } from './entrenoUI.jsx';
@@ -1432,7 +1433,7 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
           {/* Sin línea: lo separa el título y el espacio, como en el Dash. */}
           <div ref={semanaRef}>
           <h2 style={{ fontSize: 22, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em', margin: '18px 2px 12px' }}>Tu semana</h2>
-          {enPrueba() && <SemanaEnFila semana={semana} porFecha={porFecha} hoy={hoy} elegido={diaSemana} alElegir={(f) => setDiaSemana(x => (x === f ? null : f))}
+          {enPrueba() && <SemanaEnFila name={nombre} semana={semana} porFecha={porFecha} hoy={hoy} elegido={diaSemana} alElegir={(f) => setDiaSemana(x => (x === f ? null : f))}
             abierta={verSemana} alAbrir={() => { setVerSemana(v => !v); setDiaSemana(null); }} />}
           <div data-vista="semana" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: enPrueba() ? 8 : 0 }}>
             {semana.map((f, i) => {
@@ -2638,7 +2639,7 @@ function diaDeSemana(d, hoy, f) {
   }
   return { k: 'libre', palabra: 'Libre' };
 }
-function SemanaEnFila({ semana, porFecha, hoy, elegido, alElegir, abierta, alAbrir }) {
+function SemanaEnFila({ name, semana, porFecha, hoy, elegido, alElegir, abierta, alAbrir }) {
   return (
     <div data-semana-fila style={{ background: '#fff', borderRadius: 28, padding: '14px 8px 6px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
@@ -2665,6 +2666,7 @@ function SemanaEnFila({ semana, porFecha, hoy, elegido, alElegir, abierta, alAbr
       <button data-ver-siete onClick={alAbrir} aria-expanded={abierta} style={{ width: '100%', minHeight: 44, border: 0, background: 'none', fontFamily: 'inherit', fontSize: 14.5, fontWeight: 700, color: '#2F6CC4', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
         {abierta ? 'Ver menos' : 'Ver los siete días'}<CaretRight size={13} weight="bold" style={{ transform: abierta ? 'rotate(-90deg)' : 'rotate(90deg)' }} />
       </button>
+      {name && <div style={{ padding: '0 10px' }}><LineaFuerza name={name} /></div>}
     </div>
   );
 }

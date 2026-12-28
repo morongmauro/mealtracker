@@ -2055,7 +2055,7 @@ function ChipsMacros({ t, sinCG = false }) {
       <i style={{ ...CHIP_MACRO, color: TEXT }}>{r0(t.kcal)} kcal</i>
       <i style={{ ...CHIP_MACRO, color: '#A8460B' }}>P {r0(t.p)}</i>
       {!sinCG && <i style={{ ...CHIP_MACRO, color: '#8A6A0C' }}>C {r0(t.c)}</i>}
-      {!sinCG && <i style={{ ...CHIP_MACRO, color: '#2F6CC4' }}>G {r0(t.g)}</i>}
+      {!sinCG && <i style={{ ...CHIP_MACRO, color: '#4F6E22' }}>G {r0(t.g)}</i>}
     </span>
   );
 }

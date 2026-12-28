@@ -13,7 +13,7 @@ const isUuid = (s) => typeof s === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f
 const corto = (v, n) => (v == null ? '' : String(v).slice(0, n));
 const H = () => ({ apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`, 'Content-Type': 'application/json' });
 const esDia = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
-export const SECCIONES_USO = ['dash', 'entreno', 'comida', 'recetas', 'aprende', 'comunidad', 'chat'];
+export const SECCIONES_USO = ['dash', 'entreno', 'comida', 'recetas', 'aprende', 'comunidad', 'chat', 'graficas_entreno', 'graficas_comida', 'graficas_composicion'];
 const TOPE_RECETAS = 40;
 
 // Respira: cada vez que la termina se guarda una entrada { h: 'HH:MM',

@@ -9,6 +9,7 @@
 // la pantalla queda como visto, para que el coach sepa a cuántos les llegó.
 // ─────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useRef, useState } from 'react';
+import FotoCoach from './FotoCoach.jsx';
 import { Fire, Barbell, HandsClapping, Heart, PushPin, ArrowSquareOut, ChatCircle, PaperPlaneRight } from '@phosphor-icons/react';
 import CabeceraHoy from './CabeceraHoy.jsx';
 import { api } from './entrenoDatos.js';
@@ -226,7 +227,7 @@ export default function Comunidad({ name, arriba = 0 }) {
           {datos.posts.map(p => (
             <article key={p.id} data-post={p.id} style={tarjeta}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ width: 34, height: 34, borderRadius: 99, background: '#1D1D1F', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 14, flex: 'none' }}>M</span>
+                <FotoCoach lado={40} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 15, fontWeight: 600, color: TEXT, letterSpacing: '-0.01em' }}>Mauro <span style={{ fontWeight: 400, color: GRIS }}>· tu coach</span></div>
                   <div style={{ fontSize: 13, color: GRIS }}>{fecha(p.publicado_en)}</div>

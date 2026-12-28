@@ -34,9 +34,13 @@ export const C_CARBS = '#E3B23C';        // amarillo de marca (un punto más hon
 export const C_PROTEIN_TEXTO = '#A8460B';
 export const C_CARBS_TEXTO = '#8A6A0C';
 export const C_CARBS_PASTEL = '#F6E5B5';
-export const C_FAT = '#3C7BD6';          // azul de marca
-export const C_FAT_TEXTO = '#2F6CC4';
-export const C_FAT_PASTEL = '#CFE0F6';
+// La grasa de la comida, verde aguacate; las calorías, azul (antes la grasa era
+// azul y las calorías verdes: el verde queda para «cumpliste»).
+export const C_FAT = '#6E9438';
+export const C_FAT_TEXTO = '#4F6E22';
+export const C_FAT_PASTEL = '#DCE7C6';
+export const C_KCAL = '#3C7BD6';
+export const C_KCAL_TEXTO = '#2F6CC4';
 export const C_WATER = '#5BA3C7';
 
 // Neutros

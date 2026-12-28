@@ -56,6 +56,7 @@ import manejarDescanso from './_descanso.js';
 import { leerContexto, evaluarCliente, normalizeName as normPagos, crmHeaders } from './_pagos.js';
 import { agendaDeHoy, cerrarOlvidadas, hoyBogota, rutinasAbiertas, tocaAvisarAbierta } from './_entreno.js';
 import { cerrarSemana } from './_semana.js';
+import { HORA_NUEVOS, horaDeSiempre, marcasDeEntreno } from './_horaEntreno.js';
 import { avisosDe, permiteAviso, avisosPorUsuario } from './_avisos.js';
 import { TRAINING_PARA_TODOS, TRAINING_BETA } from './_clients.js';
 
@@ -102,6 +103,15 @@ MSGS.cierreEntreno = [
   'Hoy tenías {rutina} y aún no aparece registrada. Si ya entrenaste, márcala en la app; si no, todavía estás a tiempo 💪',
   '{rutina} sigue pendiente hoy. ¿Ya entrenaste? Regístralo en la app para que cuente 💪',
   'Antes de cerrar el día: tu {rutina} de hoy aún no está registrada. Márcala si ya la hiciste 🏋️',
+];
+// A la hora en que suele entrenar (o a las 4 p. m. si aún no se sabe).
+MSGS.suHora = [
+  'A esta hora sueles entrenar. Hoy te toca {rutina} 💪',
+  'Hoy te toca {rutina} y esta es tu hora de siempre 💪',
+];
+MSGS.horaNuevos = [
+  'Hoy te toca {rutina} 💪 Ábrela cuando vayas a empezar.',
+  'Tu rutina de hoy es {rutina}. Te espera en la app 💪',
 ];
 MSGS.cierreAmbos = [
   'Cierre del día 🌙 Tu {rutina} aún no está registrada y tu comida va en {pct}% de la meta. Registra lo que entrenaste y lo que comiste.',
@@ -544,15 +554,21 @@ export default async function handler(req, res) {
     //    de prueba del coach), con caché por invocación.
     // Agenda de entrenamiento de hoy (rutina + medición), solo si alguna
     // suscripción está en su turno de mañana. Una sola pasada por el CRM.
-    let agenda = null;
+    let agenda = null, marcas = null;
     const cargarAgenda = async () => {
       if (agenda || !CRM_URL || !CRM_KEY) return;
       try { agenda = await agendaDeHoy(sbCrm, hoyBogota()); } catch (e) { agenda = new Map(); }
     };
+    // A qué hora suele entrenar cada uno de los que hoy tienen rutina pendiente.
+    const cargarMarcas = async () => {
+      if (marcas) return;
+      const ids = [...(agenda || new Map()).values()].filter(x => x.rutina && !x.entrenoHoy).map(x => x.id);
+      try { marcas = await marcasDeEntreno(sbCrm, ids, hoyBogota()); } catch (e) { marcas = new Map(); }
+    };
 
     // Turnos con VENTANA de 2 horas (resiliencia a saltos del cron de GitHub).
-    // El orden importa: son secuenciales en el día, así una sola marca
-    // `last_slot` ("YYYY-MM-DD#id") basta para no duplicar dentro del turno.
+    // `last_slot` guarda la fecha y los turnos ya atendidos ("YYYY-MM-DD#me"):
+    //   m · la mañana · e · la rutina a su hora · n · el cierre del día.
     let sent = 0, removed = 0;
     for (const s of subs) {
       // El CRM del coach (avisos de sus clientes) no recibe recordatorios de cliente.
@@ -568,16 +584,36 @@ export default async function handler(req, res) {
       let slot = null;
       if (hour === 9 || hour === 10) slot = 'm';
       else if (hour === 20 || hour === 21) slot = 'n';
-      if (!slot) continue;
-
-      // Anti-duplicado: si este turno ya se atendió hoy, saltar
-      const marca = `${date}#${slot}`;
-      if (s.last_slot === marca) continue;
+      // Anti-duplicado: el turno que ya se atendió hoy no se repite.
+      const hechos = String(s.last_slot || '').startsWith(`${date}#`) ? String(s.last_slot).slice(date.length + 1) : '';
+      if (slot && hechos.includes(slot)) slot = null;
+      // Su rutina, a su hora: de 5 a. m. a 7 p. m. (después habla el cierre del día).
+      const puedeSerSuHora = hour >= 5 && hour < 20 && !!s.name && !hechos.includes('e');
+      if (!slot && !puedeSerSuHora) continue;
       // «Recordatorio del día» apagado en su Configuración: el turno se
       // marca como atendido (abajo) pero no se le envía nada.
       const quiereDia = permiteAviso(act.avisos, 'dia');
+      // 3 días o más sin abrir la app: se le recuerda solo cada 3 días.
+      const sinAbrir = act.date && /^\d{4}-\d{2}-\d{2}$/.test(act.date) ? Math.round((Date.parse(date) - Date.parse(act.date)) / 86400000) : 0;
+      const descansa = sinAbrir >= 3 && sinAbrir % 3 !== 0;
 
       const payloads = [];
+      let atendidos = slot || '';
+      if (puedeSerSuHora && quiereDia && !descansa && date === hoyBogota()) {
+        await cargarAgenda();
+        const hoyEs = agenda && agenda.get(normalizeName(s.name));
+        if (hoyEs && hoyEs.rutina && !hoyEs.entrenoHoy && (enBetaEntreno(s.name) || hoyEs.conPlan)) {
+          await cargarMarcas();
+          const suya = horaDeSiempre(marcas.get(hoyEs.id), s.tz || 'America/Bogota');
+          const objetivo = suya == null ? HORA_NUEVOS : Math.max(5, suya);
+          if (objetivo < 20 && (hour === objetivo || hour === objetivo + 1)) {
+            payloads.push({ title: 'Tu coach', body: pick(suya == null ? MSGS.horaNuevos : MSGS.suHora).replace('{rutina}', hoyEs.rutina), tag: 'ecm-hora', url: '/?ir=entreno' });
+            atendidos += 'e';
+          }
+        }
+      }
+      if (!atendidos) continue;
+      const marca = `${date}#${hechos}${atendidos}`;
       if (slot === 'm') {
         // Mañana: SOLO la medición, peso o fotos que puso el coach para hoy.
         // Comida y entreno esperan al cierre del día (un solo mensaje).
@@ -622,7 +658,8 @@ export default async function handler(req, res) {
           const hoyEs = agenda && agenda.get(normalizeName(s.name));
           // Con el módulo: en la prueba o con ciclo enviado (lo mismo que
           // decide /api/resources).
-          if ((enBetaEntreno(s.name) || (hoyEs && hoyEs.conPlan)) && hoyEs && hoyEs.rutina && !hoyEs.entrenoHoy) rutina = hoyEs.rutina;
+          if ((enBetaEntreno(s.name) || (hoyEs && hoyEs.conPlan)) && hoyEs && hoyEs.rutina && !hoyEs.entrenoHoy
+            && !hechos.includes('e')) rutina = hoyEs.rutina;   // ya se le recordó a su hora: aquí no se repite
         }
         let manana = null, conApp = false;
         if (s.name) {
@@ -630,9 +667,6 @@ export default async function handler(req, res) {
           manana = hoyEs && hoyEs.manana && hoyEs.manana.length ? hoyEs.manana : null;
           conApp = enBetaEntreno(s.name) || !!(hoyEs && hoyEs.conPlan);
         }
-        // 3 días o más sin abrir la app: el cierre solo cada 3 días.
-        const sinAbrir = act.date && /^\d{4}-\d{2}-\d{2}$/.test(act.date) ? Math.round((Date.parse(date) - Date.parse(act.date)) / 86400000) : 0;
-        const descansa = sinAbrir >= 3 && sinAbrir % 3 !== 0;
         const body = descansa ? null : textoCierre({ rutina, comida, manana, conApp });
         if (body) payloads.push({ title: 'Tu coach', body, tag: 'ecm-n' });
       }
