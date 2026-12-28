@@ -3480,7 +3480,7 @@ try {
   ok('por tiempo: al acabar se cierra la cuenta y la serie queda hecha', (await n.p.locator('[data-cuenta-ejercicio]').count()) === 0
     && (await n.p.locator(`[data-serie="${filaTiempo}"] [data-empezar-tiempo]`).count()) === 0);
   await n.ctx.clock.setFixedTime(new DateReal(FIJO));
-  ok('el reloj de arriba dice «Entreno»: es el tiempo total', /^Entreno/.test(await n.p.locator('[data-reloj-sesion]').innerText()));
+  ok('el reloj de arriba es el tiempo total del entreno', /^(Entreno\s*)?\d+:\d\d/.test(await n.p.locator('[data-reloj-sesion]').innerText()) && /entreno/i.test(await n.p.locator('[data-reloj-sesion]').getAttribute('aria-label')));
   await n.p.locator('[data-terminar]').click();
   // La intensidad es obligatoria: sin ella no se puede enviar.
   ok('cierre: sin marcar la intensidad no deja enviar', await n.p.locator('[data-enviar-coach]').isDisabled() && /Elige tu intensidad/.test(await n.p.locator('[data-enviar-coach]').innerText()));
@@ -3933,14 +3933,11 @@ try {
         && document.querySelectorAll('[data-ligera] [data-separador-series]').length >= 3
         && campo && getComputedStyle(campo).backgroundColor === 'rgb(242, 242, 244)';
     }));
-    ok('rutina (prueba, lote 28): la barra de avance es una píldora ovalada con margen de 12 px, delgada y en una sola línea (Volver · 1/7 · barrita · tiempo), con el desvanecido detrás', await p.evaluate(() => {
-      const bar = document.querySelector('[data-avance-rutina]'), r = bar && bar.getBoundingClientRect(), velo = document.querySelector('[data-velo-arriba]');
-      const barrita = bar && bar.querySelector('[data-barrita-ejercicios]');
-      return !!bar && bar.dataset.discreta === '1' && r.top >= 2 && r.top <= 14 && Math.abs(r.left - 12) <= 1 && Math.abs(innerWidth - r.right - 12) <= 1 && r.height <= 44 && parseFloat(getComputedStyle(bar).borderTopLeftRadius) >= 20
-        && !!barrita && barrita.querySelectorAll('[data-segmento]').length >= 3 && Math.abs(barrita.getBoundingClientRect().top + barrita.getBoundingClientRect().height / 2 - (bar.querySelector('[data-volver-semana]').getBoundingClientRect().top + bar.querySelector('[data-volver-semana]').getBoundingClientRect().height / 2)) < 8
-        && !!velo && velo.getBoundingClientRect().bottom > r.bottom && !document.querySelector('[data-velo-avance]')
-        && /^Volver$/.test(bar.querySelector('[data-volver-semana]').textContent.trim());
-    }), await p.evaluate(() => { const bar = document.querySelector('[data-avance-rutina]'), velo = document.querySelector('[data-velo-arriba]'); return JSON.stringify({ bar: bar?.getBoundingClientRect(), disc: bar?.dataset.discreta, rad: bar && getComputedStyle(bar).borderTopLeftRadius, velo: velo?.getBoundingClientRect(), va: !!document.querySelector('[data-velo-avance]'), volver: bar?.querySelector('[data-volver-semana]')?.textContent }); }));
+    ok('rutina: arriba van sueltos «Volver» (44 px, blanco, letra oscura) y nada que repita el camino, con el desvanecido detrás', await p.evaluate(() => {
+      const bar = document.querySelector('[data-avance-rutina]'), v = bar && bar.querySelector('[data-volver-semana]'), r = v && v.getBoundingClientRect(), velo = document.querySelector('[data-velo-arriba]'), c = v && getComputedStyle(v);
+      return !!v && r.height === 44 && Math.abs(r.left - 12) <= 1 && r.top >= 2 && r.top <= 14 && c.backgroundColor === 'rgb(255, 255, 255)' && /^Volver$/.test(v.textContent.trim())
+        && !bar.querySelector('[data-segmento]') && bar.querySelector('[data-donde-vas]').dataset.dondeVas === 'no' && !!velo && velo.getBoundingClientRect().bottom > r.bottom;
+    }), await p.evaluate(() => document.querySelector('[data-avance-rutina]')?.outerHTML.slice(0, 600)));
     ok('rutina (prueba): AHORA va en orden: sin nada marcado, está en el primer ejercicio de la rutina (calentamiento incluido) y se mueve en su cuadrito', await p.evaluate(() => {
       const items = [...document.querySelectorAll('[data-ejercicio], [data-ejercicio-circuito]')];
       const conAhora = items.filter(x => x.matches('[data-ahora="1"]') || x.querySelector(':scope [data-ahora-circuito]'));
@@ -3973,7 +3970,7 @@ try {
     ok('Hoy (prueba): la rutina empezada y sin terminar sale arriba con «Continuar»', /Rutina a medias/.test(await p.locator('[data-continuar-rutina]').innerText().catch(() => '')));
     await foto(p, '40f-prueba-continuar');
     await p.locator('[data-continuar-rutina]').click(); await p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 }); await espera(500);
-    ok('…«Continuar» vuelve a la rutina con lo marcado', (await p.locator('[data-avance-rutina] [data-segmento="hecho"]').count()) >= 1);
+    ok('…«Continuar» vuelve a la rutina con lo marcado', Number(await p.locator('[data-avance-rutina]').getAttribute('data-hechos')) >= 1);
     ok('rutina: ya no existe la pregunta «¿La pasas a hoy?»', (await p.locator('[data-pregunta-mover]').count()) === 0);
     // La del miércoles (sin hacer), abierta hoy martes, con la de hoy ya empezada: no se mueve nada (la de hoy no se toca).
     await p.locator('[data-volver-semana]').click(); await espera(1200);

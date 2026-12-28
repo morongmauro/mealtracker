@@ -1688,8 +1688,26 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
     if (falta) setCardioFinal(falta); else porDefecto();
   };
 
+  // Arriba van sueltos «Volver» y el reloj. En el medio, solo cuando ya bajó y
+  // no se ve el camino de las partes, en cuál va y cuánto lleva: así no se
+  // repite lo mismo dos veces en la pantalla.
+  const vaEn = camino && parteAhora && conteo[parteAhora]
+    ? { texto: String(partesTexto[parteAhora] || '').split(/,| y /)[0], ...conteo[parteAhora] }
+    : { texto: 'Ejercicios', hechos: ejHechos, total: ejTotal };
+  const barraSuelta = (
+    <div data-avance-rutina data-discreta="1" data-hechos={ejHechos} style={{
+      position: 'sticky', top: 'calc(env(safe-area-inset-top, 0px) + 8px)', zIndex: 20, pointerEvents: 'none',
+      margin: `calc(-1 * (${FADE_TOP}px + 4px)) calc(50% - 50vw + 12px) 18px`,
+      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, height: 44,
+    }}>
+      <button data-volver-semana onClick={onVolver} aria-label="Volver a Hoy" style={{ ...SUELTO, padding: '0 17px 0 11px', gap: 4, border: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 16, fontWeight: 750 }}>
+        <ChevronLeft size={20} strokeWidth={2.6} /> Volver</button>
+      <DondeVas {...vaEn} />
+      {inicio && hechas > 0 ? <RelojSesion desde={inicio} suelto /> : <span />}
+    </div>
+  );
   // La barra de avance (ejercicios hechos, reloj y segmentos).
-  const barraAvance = (
+  const barraAvance = prueba && lote25() ? barraSuelta : (
         // Estilo Apple: vidrio, el avance dicho en claro y un segmento por
         // ejercicio que se va llenando; el reloj del entreno a la derecha.
         // En la vista en prueba, más baja y discreta: acompaña, no protagoniza.
@@ -1700,10 +1718,6 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
           position: 'sticky', top: 'calc(env(safe-area-inset-top, 0px) + 6px)', zIndex: 20,
           margin: `calc(-1 * (${FADE_TOP}px + 6px)) 0 14px`,
           padding: '8px 16px 9px', borderRadius: 999,
-          // Lote 28 (solo Mauro): de extremo a extremo, delgada y en una sola
-          // línea: Volver · 1/7 · barrita · tiempo.
-          // Píldora ovalada con margen a los bordes del teléfono (12 px).
-          ...(lote25() ? { top: 'calc(env(safe-area-inset-top, 0px) + 6px)', margin: `calc(-1 * (${FADE_TOP}px + 6px)) calc(50% - 50vw + 12px) 14px`, padding: '5px 14px 6px', borderRadius: 999 } : {}),
           background: 'linear-gradient(160deg, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0.16) 50%, rgba(255,255,255,0.26) 100%)',
           backdropFilter: 'blur(36px) saturate(2) contrast(1.05)', WebkitBackdropFilter: 'blur(36px) saturate(2) contrast(1.05)',
           boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.7), inset 0 -1px 0 rgba(255,255,255,0.35), inset 0 0 0 0.8px rgba(255,255,255,0.28), inset 0 0 14px rgba(255,255,255,0.35), inset 0 -8px 12px rgba(30,30,40,0.10), 0 0 0 0.5px rgba(30,30,40,0.045), 0 1px 2px rgba(30,30,40,0.06), 0 10px 22px rgba(40,44,30,0.14)',
@@ -1721,19 +1735,10 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
               borderRadius: 999, border: 0, background: prueba ? 'transparent' : 'rgba(118,118,128,0.14)', color: prueba ? '#6E6E73' : TEXT, cursor: 'pointer',
               fontFamily: 'inherit', fontSize: prueba ? 12 : 13, fontWeight: 700,
             }}><ChevronLeft size={prueba ? 14 : 16} /> {prueba ? 'Volver' : 'Mi semana'}</button>
-            <span style={{ fontWeight: prueba ? 600 : 700, color: prueba ? '#6E6E73' : TEXT, flex: prueba && lote25() ? 'none' : 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontVariantNumeric: 'tabular-nums' }}>{ejHechos}/{ejTotal}{prueba && lote25() ? '' : ' ejercicios'}</span>
-            {prueba && lote25() && (
-              // La barrita en la misma línea: un segmento por ejercicio, blanco
-              // que se va llenando de grafito.
-              <span data-barrita-ejercicios style={{ flex: 1, minWidth: 40, display: 'grid', gridTemplateColumns: `repeat(${Math.min(ejTotal, 24)}, 1fr)`, gap: 3, alignItems: 'center', margin: '0 4px' }}>
-                {Array.from({ length: Math.min(ejTotal, 24) }, (_, i) => (
-                  <span key={i} data-segmento={i < Math.round((ejHechos / Math.max(1, ejTotal)) * Math.min(ejTotal, 24)) ? 'hecho' : 'falta'} style={{ height: 4, borderRadius: 12, background: i < Math.round((ejHechos / Math.max(1, ejTotal)) * Math.min(ejTotal, 24)) ? '#1D1D1F' : 'rgba(255,255,255,0.92)', boxShadow: '0 0 0 0.5px rgba(30,30,40,0.10)', transition: 'background .25s ease' }} />
-                ))}
-              </span>
-            )}
+            <span style={{ fontWeight: prueba ? 600 : 700, color: prueba ? '#6E6E73' : TEXT, flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontVariantNumeric: 'tabular-nums' }}>{ejHechos}/{ejTotal} ejercicios</span>
             {inicio && hechas > 0 && <RelojSesion desde={inicio} v2 />}
           </div>
-          {prueba && lote25() ? null : ejTotal <= 16 ? (
+          {ejTotal <= 16 ? (
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(${ejTotal}, 1fr)`, gap: prueba ? 3 : 4, marginTop: prueba ? 5 : 8 }}>
               {Array.from({ length: ejTotal }, (_, i) => (
                 <span key={i} data-segmento={i < ejHechos ? 'hecho' : 'falta'} style={{ height: prueba ? 3 : 4, borderRadius: 12, background: i < ejHechos ? '#1D1D1F' : 'rgba(118,118,128,0.18)', transition: 'background .25s ease' }} />
@@ -2227,11 +2232,49 @@ function HojaFin({ fin, plan = null, rutinaId = null, alCerrar }) {
 }
 // El reloj del entreno, en la barra de avance: arranca con la primera serie.
 // Va aparte para que el segundo que pasa no vuelva a pintar toda la rutina.
-function RelojSesion({ desde, v2 = false }) {
+// Las piezas sueltas de arriba en la rutina: blancas, de 44 px y con sombra.
+const SUELTO = {
+  height: 44, borderRadius: 999, background: '#FFFFFF', color: TEXT, flex: 'none', display: 'inline-flex', alignItems: 'center', pointerEvents: 'auto',
+  boxShadow: '0 1px 2px rgba(30,30,40,0.08), 0 8px 22px rgba(40,44,30,0.16)',
+};
+// «Fuerza 2 de 6»: sale cuando el camino de las partes ya quedó arriba. Si no
+// cabe entero (teléfono angosto), queda solo la cuenta.
+function DondeVas({ texto, hechos, total }) {
+  const caja = useRef(null), mirado = useRef(null), ojo = useRef(null);
+  const [sale, setSale] = useState(false);
+  useEffect(() => {
+    const v = caja.current && caja.current.closest('[data-view]') || document;
+    const el = v.querySelector('[data-camino]') || v.querySelector('[data-rutina-minutos]');
+    if (el === mirado.current) return;
+    if (ojo.current) ojo.current.disconnect();
+    mirado.current = el; ojo.current = null;
+    if (!el || typeof IntersectionObserver === 'undefined') { setSale(false); return; }
+    ojo.current = new IntersectionObserver(([e]) => setSale(!e.isIntersecting && e.boundingClientRect.top < 200), { rootMargin: '-56px 0px 0px 0px' });
+    ojo.current.observe(el);
+  });
+  useEffect(() => () => { if (ojo.current) ojo.current.disconnect(); mirado.current = null; }, []);
+  useLayoutEffect(() => {
+    const c = caja.current, n = c && c.firstElementChild; if (!n) return;
+    n.style.display = ''; if (c.scrollWidth > c.clientWidth + 1) n.style.display = 'none';
+  });
+  return (
+    <span ref={caja} data-donde-vas={sale ? 'si' : 'no'} aria-hidden={!sale} style={{ ...SUELTO, flex: '0 1 auto', minWidth: 0, overflow: 'hidden', gap: 6, padding: '0 14px', whiteSpace: 'nowrap', fontSize: 15, pointerEvents: 'none',
+      opacity: sale ? 1 : 0, transform: sale ? 'none' : 'translateY(-6px)', transition: 'opacity .2s ease, transform .2s ease' }}>
+      <b style={{ fontWeight: 800 }}>{texto}</b>
+      <span style={{ fontWeight: 650, color: '#5F5F64', fontVariantNumeric: 'tabular-nums' }}>{hechos} de {total}</span>
+    </span>
+  );
+}
+
+function RelojSesion({ desde, v2 = false, suelto = false }) {
   const [ahora, setAhora] = useState(Date.now());
   useEffect(() => { asegurarCSS(); const id = setInterval(() => setAhora(Date.now()), 1000); return () => clearInterval(id); }, []);
   const s = Math.max(0, Math.floor((ahora - desde) / 1000));
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = String(s % 60).padStart(2, '0');
+  if (suelto) return (
+    <span data-reloj-sesion role="timer" aria-live="off" aria-label="Tiempo de entreno" className="mt-pop" style={{ ...SUELTO, padding: '0 15px', fontSize: 17, fontWeight: 800, letterSpacing: '-0.01em', fontVariantNumeric: 'tabular-nums' }}>
+      {h ? `${h}:${String(m).padStart(2, '0')}` : m}:{ss}</span>
+  );
   return (
     <span data-reloj-sesion className="mt-pop" style={{
       flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 8px', borderRadius: 99,
