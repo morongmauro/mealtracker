@@ -28,6 +28,7 @@ import { nombresEj } from './v2.js';
 import { SURFACE, TEXT, TEXT_MUTED, TEXT_LIGHT, BORDER, SECCION } from './theme.js';
 import { asegurarCSS, vibrar } from './Celebraciones.jsx';
 import { enPrueba, lote25 } from './vistaApp.js';
+import { IconoActividad } from './iconosEntreno.jsx';
 import { VideoMini } from './VideoLimpio.jsx';
 
 const AZUL = SECCION.entreno.base;
@@ -431,6 +432,27 @@ function FilaCerrada({ e, texto, alAbrir, attr = {} }) {
 // que toca; lo que falta, en una fila con su foto; lo hecho, en una línea.
 // Tocar una fila la abre. Nada cambia de sitio ni de orden.
 export const FONDO_ACTIVA = '#FBF1D2';
+// El cardio de después de entrenar mientras no le toca: la misma fila de los
+// ejercicios que faltan.
+export function FilaCardio({ ev, clave, alAbrir }) {
+  const op = ev.opciones && ev.opciones.lista && ev.opciones.lista.length ? ev.opciones : null;
+  const min = ev.duracion_min || (op && op.minutos && op.minutos[0]) || null;
+  return (
+    <button data-cerrado="1" data-cardio-cerrado={ev.id} data-re-id={clave} onClick={alAbrir} style={{
+      ...TARJETA, width: '100%', border: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
+      display: 'flex', alignItems: 'center', gap: 12, padding: '9px 14px 9px 10px', marginBottom: 9, minHeight: 64,
+    }}>
+      <span style={{ width: 62, height: 46, borderRadius: 14, background: CREMA, flex: 'none', display: 'grid', placeItems: 'center', color: TEXT }}>
+        <IconoActividad slug={(op && op.lista[0].slug) || ev.slug} titulo={ev.titulo} size={24} />
+      </span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 16, fontWeight: 750, color: TEXT, lineHeight: 1.2, letterSpacing: '-0.01em' }}>{ev.titulo}</span>
+        <span style={{ display: 'block', fontSize: 14, color: GRIS, marginTop: 2 }}>{min ? `Cardio, ${min} min` : 'Cardio'}</span>
+      </span>
+      <CaretDown size={16} color="#6E6E73" />
+    </button>
+  );
+}
 function FilaSiguiente({ e, texto, alAbrir, espera = null, attr = {} }) {
   const thumb = miniatura(e);
   return (

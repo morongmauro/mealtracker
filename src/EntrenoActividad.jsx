@@ -398,7 +398,7 @@ export function ChipActividad({ actividad, catalogo, onClick }) {
 // ─────────────────────────────────────────────────────────────────────────
 // `conFuerza`: si ese día hay rutina de fuerza; sin ella, «después de
 // entrenar» no tiene sentido y se lee solo «de tu coach».
-export function TarjetaCardioCoach({ ev, fecha, nombre, sesionId = null, alCambio, enRutina = false, conFuerza = true, plana = false }) {
+export function TarjetaCardioCoach({ ev, fecha, nombre, sesionId = null, alCambio, enRutina = false, antesDeEstirar = true, conFuerza = true, plana = false }) {
   const [abierta, setAbierta] = useState(false);
   const [hecho, setHecho] = useState(!!ev.hecho);
   useEffect(() => { setHecho(!!ev.hecho); }, [ev.hecho, ev.id]);
@@ -412,7 +412,7 @@ export function TarjetaCardioCoach({ ev, fecha, nombre, sesionId = null, alCambi
   const op = ev.opciones && ev.opciones.lista && ev.opciones.lista.length ? ev.opciones : null;
   if (op) return (
     <TarjetaCardioOpciones ev={ev} op={op} fecha={fecha} nombre={nombre} sesionId={sesionId} alCambio={alCambio}
-      enRutina={enRutina} hecho={hecho} setHecho={setHecho} abierta={abierta} setAbierta={setAbierta} futuro={futuro} cerrada={cerrada} plana={plana} />
+      enRutina={enRutina} hecho={hecho} setHecho={setHecho} abierta={abierta} setAbierta={setAbierta} futuro={futuro} cerrada={cerrada} plana={plana} antesDeEstirar={antesDeEstirar} />
   );
   return (
     <>
@@ -428,7 +428,7 @@ export function TarjetaCardioCoach({ ev, fecha, nombre, sesionId = null, alCambi
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: TEXT_LIGHT }}>
-            {enRutina ? 'Ahora: tu cardio · antes de estirar' : ev.despues && conFuerza ? 'Después de entrenar · de tu coach' : 'De tu coach'}
+            {enRutina ? (hecho ? 'Tu cardio' : antesDeEstirar ? 'Ahora: tu cardio, antes de estirar' : 'Ahora: tu cardio') : ev.despues && conFuerza ? 'Después de entrenar · de tu coach' : 'De tu coach'}
           </div>
           <div style={{ fontSize: 15, fontWeight: 750, color: TEXT, lineHeight: 1.25, marginTop: 2 }}>
             {ev.hora ? `${String(ev.hora).slice(0, 5)} · ` : ''}{ev.titulo}{cuanto ? <span style={{ fontWeight: 500, color: TEXT_MUTED }}> · {cuanto}</span> : null}
@@ -488,7 +488,7 @@ const textoMinutos = (ms) => {
   if (ms.length === 1) return `${ms[0]} min`;
   return `${ms.slice(0, -1).join(', ')} o ${ms[ms.length - 1]} min`;
 };
-function TarjetaCardioOpciones({ ev, op, fecha, nombre, sesionId, alCambio, enRutina, hecho, setHecho, abierta, setAbierta, futuro, cerrada, plana = false }) {
+function TarjetaCardioOpciones({ ev, op, fecha, nombre, sesionId, alCambio, enRutina, hecho, setHecho, abierta, setAbierta, futuro, cerrada, plana = false, antesDeEstirar = true }) {
   const v2 = v2Activa();
   const A = SECCION.entreno;
   const intensidad = op.intensidad ? INTENSIDAD_COACH[op.intensidad] : null;
@@ -507,7 +507,7 @@ function TarjetaCardioOpciones({ ev, op, fecha, nombre, sesionId, alCambio, enRu
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: TEXT_LIGHT }}>
-              {enRutina ? 'Ahora: tu cardio · antes de estirar' : 'De tu coach · elige una'}
+              {enRutina ? (hecho ? 'Tu cardio' : antesDeEstirar ? 'Ahora: tu cardio, antes de estirar' : 'Ahora: tu cardio') : 'De tu coach · elige una'}
             </div>
             <div style={{ fontSize: 15.5, fontWeight: 750, color: TEXT, lineHeight: 1.25, marginTop: 2 }}>
               {ev.hora ? `${String(ev.hora).slice(0, 5)} · ` : ''}{ev.titulo}

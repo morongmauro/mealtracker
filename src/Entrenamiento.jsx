@@ -35,7 +35,7 @@ import { diasConComida } from './resumenMes.js';
 import { motivoTexto } from './Ausencias.jsx';
 import { prepararSonido, sonarInicioDescanso, programarFinDescanso, programarAviso, sonarFinDescanso } from './sonidoDescanso.js';
 import { partesDelCoach, clasePorPartes, fasesDeTramos, tituloPrincipal } from './momentos.js';
-import { EjercicioV2, CircuitoV2, PAUSA_HECHO_MS, PLIEGUE_MS, SeparadorMomento, CuentaEjercicio, porLado, TipIconos, AvisoComentarios, textoSerieAnterior, siempreCoach, SIN_CARGA } from './EntrenoEjercicioV2.jsx';
+import { EjercicioV2, CircuitoV2, FilaCardio, PAUSA_HECHO_MS, PLIEGUE_MS, SeparadorMomento, CuentaEjercicio, porLado, TipIconos, AvisoComentarios, textoSerieAnterior, siempreCoach, SIN_CARGA } from './EntrenoEjercicioV2.jsx';
 import { rutinaLigera, enPrueba, COLORES_MODULO, aclarar, fondoBlanco } from './vistaApp.js';
 import { Trophy as TrophyV2 } from '@phosphor-icons/react';
 import { Dumbbell, Calendar, ChevronLeft, Check, Play, Loader2, Info, Timer, CloudOff } from 'lucide-react';
@@ -1103,7 +1103,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
       ]);
       if (!vivo) return;
       let rutina = r && r.ok ? r.rutina : null;
-      if (rutina) guardarRutinaLocal(almacen, rutina);
+      if (rutina) guardarRutinaLocal(almacen, { ...rutina, cardio_del_dia: Array.isArray(r.cardio) ? { fecha, lista: r.cardio } : null });
       // El cardio del coach es el de HOY: no va dentro de la rutina de otro día.
       if (r && r.ok && Array.isArray(r.cardio)) setCardio(fechaSesion ? [] : r.cardio);
       else if (r && r.motivo === 'sin_red') {
@@ -1111,6 +1111,8 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
         // entrenar igual; lo marcado sube cuando vuelva la red.
         rutina = leerRutinaLocal(almacen, rutinaId);
         if (rutina) setSinRed(true);
+        const cd = rutina && rutina.cardio_del_dia;
+        if (cd && cd.fecha === fecha && !fechaSesion && Array.isArray(cd.lista)) setCardio(cd.lista);
       }
       setDatos(rutina);
       const m = {};
@@ -1521,15 +1523,26 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
       if (c) { c.total++; if (listo) c.hechos++; }
     });
   });
+  // El cardio que el coach le asignó para después de entrenar es un paso más
+  // del enfriamiento: cuenta ahí y en la barra de arriba, y le llega su turno
+  // al terminar la fuerza, antes de estirar. En el cierre («5 de 6
+  // ejercicios») no cuenta: ese cardio se pregunta aparte.
+  const soloEjercicios = { hechos: ejHechos, total: ejTotal };
+  const pasoCardio = v2 && fases.some(Boolean) ? cardio.map(ev => ({ clave: `cardio:${ev.id}`, completo: !!ev.hecho, empezado: false })) : [];
+  const iCardio = fases.includes('enfriamiento') ? fases.indexOf('enfriamiento') : tramos.length;
+  if (pasoCardio.length) {
+    const c = conteo.enfriamiento || (conteo.enfriamiento = { hechos: 0, total: 0 });
+    pasoCardio.forEach(x => { c.total++; ejTotal++; if (x.completo) { c.hechos++; ejHechos++; } });
+  }
   // Kilos movidos hoy (reps × peso, todo pasado a kg), para el cierre.
   const kilos = Object.values(marcadas).reduce((a, m) => {
     const kg = Number(convertir(m.peso, m.unidad || 'kg', 'kg'));
     return a + (Number.isFinite(kg) && m.reps ? kg * Number(m.reps) : 0);
   }, 0);
-  conteoRef.current = { hechos: ejHechos, total: ejTotal, series: hechas, kilos: Math.round(kilos) };
+  conteoRef.current = { ...soloEjercicios, series: hechas, kilos: Math.round(kilos) };
   // Visual nueva: el ejercicio que toca ahora (el primero suelto sin terminar)
   // lleva su marca «AHORA».
-  let ahoraId = null, ahoraCircuito = null;
+  let ahoraId = null, ahoraCircuito = null, ahoraCardio = null;
   if (v2 && prueba) {
     // Vista en prueba: en orden desde el primer ejercicio (también el
     // calentamiento en circuito): el primero que falta; al marcarlo pasa
@@ -1538,17 +1551,21 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
     // ejercicio más abajo, AHORA va en el SIGUIENTE a ese (el que la pantalla
     // le muestra), no se queda arriba en lo saltado.
     const puestos = [];
-    tramos.forEach(tr => {
+    const ponerCardio = () => pasoCardio.forEach(x => puestos.push({ cardio: x.clave, hecho: x.completo }));
+    tramos.forEach((tr, i) => {
+      if (i === iCardio) ponerCardio();
       if (tr.vueltas.length > 1) {
         tr.vueltas.forEach((v, vi) => v.forEach(re => puestos.push({ circ: `${re.id}:${vi + 1}`, hecho: !!marcadas[`${re.id}:${vi + 1}`] })));
       } else {
         tr.vueltas[0].forEach(x => puestos.push({ id: x.id, hecho: Array.from({ length: Math.max(1, x.series || 1) }, (_, k) => k + 1).every(n => marcadas[`${x.id}:${n}`]) }));
       }
     });
+    if (iCardio === tramos.length) ponerCardio();
+    // El cardio pudo marcarse antes, desde Hoy: eso no adelanta la rutina.
     let ultimo = -1;
-    puestos.forEach((x, i) => { if (x.hecho) ultimo = i; });
+    puestos.forEach((x, i) => { if (x.hecho && !x.cardio) ultimo = i; });
     const toca = puestos.slice(ultimo + 1).find(x => !x.hecho) || puestos.find(x => !x.hecho);
-    if (toca) { if (toca.circ) ahoraCircuito = toca.circ; else ahoraId = toca.id; }
+    if (toca) { if (toca.cardio) ahoraCardio = toca.cardio; else if (toca.circ) ahoraCircuito = toca.circ; else ahoraId = toca.id; }
   } else if (v2) {
     for (const tr of tramos) {
       if (tr.vueltas.length > 1) continue;
@@ -1561,9 +1578,9 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   // el primero sin terminar; tocar otro lo abre. Al terminar el abierto, se
   // abre solo el siguiente.
   const compactaRutina = compacta && v2;
-  const itemsRutina = tramos.flatMap(tr => (tr.vueltas.length > 1
+  const itemsRutina = tramos.flatMap((tr, i) => [...(i === iCardio ? pasoCardio : []), ...(tr.vueltas.length > 1
     ? [{ clave: tr.clave, completo: tr.vueltas.every((v, vi) => v.every(re => marcadas[`${re.id}:${vi + 1}`])), empezado: tr.vueltas.some((v, vi) => v.some(re => marcadas[`${re.id}:${vi + 1}`])) }]
-    : tr.vueltas[0].map(re => ({ clave: re.id, completo: Array.from({ length: Math.max(1, re.series || 1) }, (_, k) => k + 1).every(n => marcadas[`${re.id}:${n}`]), empezado: !!marcadas[`${re.id}:1`] }))));
+    : tr.vueltas[0].map(re => ({ clave: re.id, completo: Array.from({ length: Math.max(1, re.series || 1) }, (_, k) => k + 1).every(n => marcadas[`${re.id}:${n}`]), empezado: !!marcadas[`${re.id}:1`] })))]).concat(iCardio === tramos.length ? pasoCardio : []);
   // Más liviana en la vista normal (a prueba, vistaApp.js).
   const ligera = v2 && !compactaRutina && rutinaLigera(name);
   // El que abrió a mano sigue abierto mientras le falte algo; si lo abrió
@@ -1580,7 +1597,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   // dentro; la mecánica de uno a la vez se prueba en rutina-uno.mjs.)
   const uno = ligera && prueba && !(typeof window !== 'undefined' && window.__mtRutinaAbierta === true);
   const vivo = (clave) => itemsRutina.some(x => x.clave === clave && !x.completo);
-  const claveAhora = ahoraId || (ahoraCircuito && (tramos.find(tr => tr.vueltas.length > 1 && tr.vueltas[0].some(re => ahoraCircuito.startsWith(`${re.id}:`))) || {}).clave) || null;
+  const claveAhora = ahoraId || ahoraCardio || (ahoraCircuito && (tramos.find(tr => tr.vueltas.length > 1 && tr.vueltas[0].some(re => ahoraCircuito.startsWith(`${re.id}:`))) || {}).clave) || null;
   const esperaVivo = enEspera && vivo(enEspera) ? enEspera : null;
   const abiertaUno = uno ? (elegidoVivo || esperaVivo || claveAhora) : null;
   const abrirUno = (clave) => {
@@ -1601,10 +1618,18 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   siguienteRef.current = { items: itemsRutina, activo: compactaRutina || ligera, abierta: compactaRutina ? abiertaClave : abiertaUno };
 
   const marcarCardio = (id) => setCardio(c => c.map(x => (x.id === id ? { ...x, hecho: true } : x)));
-  const tarjetasCardio = cardio.length ? cardio.map(ev => (
-    <TarjetaCardioCoach key={ev.id} ev={ev} fecha={fecha} nombre={name} sesionId={sesion?.id || null} enRutina
-      alCambio={() => marcarCardio(ev.id)} />
-  )) : null;
+  const hayEstiramiento = fases.includes('enfriamiento');
+  const tarjetasCardio = cardio.length ? cardio.map(ev => {
+    const clave = `cardio:${ev.id}`;
+    // Uno a la vez, como los ejercicios: hasta que le toque, en una fila.
+    if (uno && pasoCardio.length > 0 && !ev.hecho && abiertaUno !== clave) return <FilaCardio key={ev.id} ev={ev} clave={clave} alAbrir={() => abrirUno(clave)} />;
+    return (
+      <div key={ev.id} data-re-id={clave} style={{ scrollMarginTop: 96 }}>
+        <TarjetaCardioCoach ev={ev} fecha={fecha} nombre={name} sesionId={sesion?.id || null} enRutina antesDeEstirar={hayEstiramiento}
+          alCambio={() => marcarCardio(ev.id)} />
+      </div>
+    );
+  }) : null;
   // Al terminar: si el cardio que le dejó el coach sigue sin marcar, se le
   // recuerda una vez (puede decir que no y salir).
   const alTerminar = (porDefecto) => {
@@ -1910,8 +1935,10 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
         );
       })()}
 
-      {/* Sin enfriamiento en la rutina: el cardio va al final, antes de terminar. */}
-      {!fases.includes('enfriamiento') && tarjetasCardio}
+      {/* Sin estiramiento en la rutina: el cardio va al final, con su título
+          «Enfriamiento» igual, para que lo encuentre donde lo busca. */}
+      {!hayEstiramiento && pasoCardio.length > 0 && <SeparadorMomento fase="enfriamiento" hechos={conteo.enfriamiento.hechos} total={conteo.enfriamiento.total} />}
+      {!hayEstiramiento && tarjetasCardio}
 
       {cuenta && (
         <BarraCuenta cuenta={cuenta} queda={quedaCuenta} onPausa={alternarPausa} onListo={() => terminarCuenta(cuenta, false)} />
