@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Prueba de color</title>
+<!-- Página de prueba interna: varias formas de pintar la misma tarjeta, para ver
+     cuál deja intacta el modo oscuro forzado de Samsung Internet. No guarda nada. -->
+<script>var modo=new URLSearchParams(location.search).get('m')||'app';document.write(modo==='nada'?'':'<meta name="color-scheme" content="'+({app:'light dark',claro:'only light',oscuro:'dark'}[modo]||'light dark')+'">');</script>
+<style>
+body{margin:0;padding:14px 12px 24px;background:#F3F1EB;color:#1F1F1F;font:600 15px/1.25 system-ui,sans-serif}
+h1{font-size:18px;margin:0 0 4px}p{margin:0 0 12px;font-size:13px;font-weight:500}
+#g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.c{border-radius:14px;height:104px;padding:8px;box-sizing:border-box;position:relative;overflow:hidden;background:#FFFFFF;color:#1F1F1F}
+.c b{font-size:19px;display:block}.c i{font-style:normal;font-size:12px;display:block}.c u{text-decoration:none;position:absolute;left:8px;bottom:8px;border-radius:99px;padding:5px 11px;font-size:12px;background:#F2C94C;color:#1F1F1F}
+img.c,canvas.c{padding:0;width:100%;display:block}iframe.c{padding:0;border:0;width:100%}
+#q{margin-top:12px;font:500 11px/1.35 ui-monospace,monospace;overflow-wrap:anywhere}
+</style></head><body>
+<h1>Prueba de color</h1><p>Toma una captura de esta pantalla y mándasela a tu coach.</p><div id="g"></div><div id="q"></div>
+<script>
+var g=document.getElementById('g'),n=0,D=devicePixelRatio||2;
+function caja(nom,est,cu,ex){n++;var d=document.createElement('div');d.className='c';d.style.cssText=est||'';d.innerHTML='<b style="'+(ex||'')+'">'+n+'</b><i style="'+(ex||'')+'">'+nom+'</i><u style="'+(cu||'')+'">Listo</u>';g.appendChild(d);return d}
+function pinta(x,w,h,num,nom,a){x.scale(D,D);x.fillStyle=a||'#FFFFFF';x.fillRect(0,0,w,h);x.fillStyle='#1F1F1F';x.font='600 19px system-ui';x.fillText(num,8,26);x.font='600 12px system-ui';x.fillText(nom,8,43);x.fillStyle='#F2C94C';x.beginPath();x.roundRect?x.roundRect(8,71,50,25,13):x.rect(8,71,50,25);x.fill();x.fillStyle='#1F1F1F';x.fillText('Listo',18,88)}
+function lienzo(w,h,f){var c=document.createElement('canvas');c.width=w*D;c.height=h*D;f(c.getContext('2d'));return c}
+var W=Math.floor((innerWidth-40)/3);
+caja('normal');
+caja('solo claro','color-scheme:only light');
+caja('oscuro','color-scheme:dark');
+caja('degradado','background:linear-gradient(#FFFFFF,#FEFEFE)','background:linear-gradient(#F2C94C,#F1C84B)');
+var foto=lienzo(W,104,function(x){x.scale(D,D);x.fillStyle='#FFFFFF';x.fillRect(0,0,W,104);for(var i=0;i<900;i++){x.fillStyle='rgba('+(Math.random()*255|0)+','+(Math.random()*255|0)+',200,.03)';x.fillRect(Math.random()*W,Math.random()*104,2,2)}}).toDataURL();
+caja('foto fondo','background:url('+foto+') 0 0/100% 100%');
+(function(){n++;var i=new Image();i.className='c';i.src=lienzo(W,104,function(x){pinta(x,W,104,String(n),'imagen')}).toDataURL();g.appendChild(i)})();
+(function(){n++;var c=lienzo(W,104,function(x){pinta(x,W,104,String(n),'lienzo')});c.className='c';g.appendChild(c)})();
+caja('invertida','background:#000000;color:#E0E0E0;filter:invert(1)','background:#0D36B3;color:#E0E0E0');
+(function(){n++;var f=document.createElement('iframe');f.className='c';f.srcdoc='<meta name="color-scheme" content="dark"><style>:root{color-scheme:dark}body{margin:8px;background:#FFFFFF;color:#1F1F1F;font:600 12px system-ui}b{font-size:19px;display:block}u{text-decoration:none;display:inline-block;margin-top:14px;border-radius:99px;padding:5px 11px;background:#F2C94C}</style><b>'+n+'</b>marco<br><u>Listo</u>';g.appendChild(f)})();
+caja('p3','background:color(display-p3 1 1 1);color:color(display-p3 .12 .12 .12)','background:color(display-p3 .92 .79 .36);color:color(display-p3 .12 .12 .12)');
+caja('letra fondo','background:url('+foto+') 0 0/100% 100%','background:#D9A21B','background:#1F1F1F;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;width:max-content');
+caja('sombra','background:transparent;box-shadow:inset 0 0 0 999px #FFFFFF','background:transparent;box-shadow:inset 0 0 0 99px #F2C94C');
+document.getElementById('q').textContent=modo+' | oscuro:'+matchMedia('(prefers-color-scheme: dark)').matches+' | app:'+matchMedia('(display-mode: standalone)').matches+' | '+navigator.userAgent.replace(/^.*Android/,'Android');
+</script></body></html>
