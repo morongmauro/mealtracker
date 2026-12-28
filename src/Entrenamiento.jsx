@@ -2924,7 +2924,7 @@ export function comoLeFue(datos, marcadas) {
   if (sube.length) return { caso: 'subio', titulo: `Hoy moviste más peso en ${n(sube)}`, frase: 'Así se construye, serie a serie.', lista: sube, verde: true };
   if (reps.length) return { caso: 'reps', titulo: `Hoy hiciste más reps en ${n(reps)}`, frase: 'Así se construye, serie a serie.', lista: reps, verde: true };
   if (baja.length) return { caso: 'pesado', titulo: null, frase: 'Hay días pesados. Este también suma.', lista: [] };
-  if (igual.length) return { caso: 'igual', titulo: 'Mantuviste tus pesos', frase: 'Mantener también cuenta. La próxima, busca una rep más.', lista: igual };
+  if (igual.length) return { caso: 'igual', titulo: 'Mantuviste tus pesos', frase: 'Mantener también cuenta.', lista: igual };
   return { caso: 'primera', titulo: 'Entreno terminado', frase: 'Lo de hoy queda guardado. La próxima vez vas a ver contra qué comparar.', lista: [] };
 }
 
