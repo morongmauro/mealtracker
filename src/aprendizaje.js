@@ -256,8 +256,13 @@ if (typeof window !== 'undefined') {
     const d = ev && ev.data;
     if (!d || d.tipo !== 'em-visto' || !d.key) return;
     vistasAhora.add(String(d.key));
+    if (/^cap:/.test(String(d.key))) { try { localStorage.setItem('mt:ultimaCapsula', JSON.stringify({ id: String(d.key).slice(4), t: Date.now() })); } catch (e) { /* nada */ } }
     oyentesVistas.forEach(f => { try { f(); } catch (e) { /* nada */ } });
   });
+}
+// La última cápsula que leyó, si fue hace menos de un día.
+export function capsulaReciente() {
+  try { const u = JSON.parse(localStorage.getItem('mt:ultimaCapsula') || 'null'); return u && Date.now() - u.t < 864e5 ? u.id : null; } catch (e) { return null; }
 }
 export const vistaAhora = (key) => vistasAhora.has(String(key));
 export function alVerAhora(f) { oyentesVistas.add(f); return () => oyentesVistas.delete(f); }
