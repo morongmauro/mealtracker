@@ -397,7 +397,7 @@ try {
         if (quiere('entreno')) await tomar('entreno', { completa: !!v.completa });
         if (quiere('rutina')) {
           await p.locator(`[data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click().catch(() => {});
-          await p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 }).catch(() => {});
+          await p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 }).catch(() => {});
           await p.locator('[data-tip-entendido]').click().catch(() => {});
           await p.locator('[data-ejercicio="Barbell Bench Press"]').evaluate(el => el.scrollIntoView({ block: 'center' })).catch(() => {});
           await tomar('rutina');
@@ -566,7 +566,7 @@ try {
     const rr = await abrir('Mauro Morón', { caliente: true });
     await rr.p.getByRole('button', { name: /Entreno|Entrenamiento/ }).first().click(); await espera(800);
     await rr.p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
-    await rr.p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 });
+    await rr.p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 });
     const bancaR = rr.p.locator('[data-ejercicio="Barbell Bench Press"]');
     await bancaR.getByLabel('Repeticiones serie 1').fill('8');
     await bancaR.getByLabel('Peso serie 1').fill('60');
@@ -577,7 +577,7 @@ try {
     for (let i = 1; i <= 8; i++) {
       await espera(1000);
       const b2 = rr.p.locator('[data-ejercicio="Barbell Bench Press"]');
-      console.log(`${i}s: warm=${await rr.p.evaluate(() => document.documentElement.className)} ready=${await rr.p.evaluate(() => document.body.classList.contains('app-ready'))} calent=${await rr.p.getByText('Calentamiento y movilidad').count()} deshacer=${await b2.getByRole('button', { name: 'Deshacer serie 1' }).count()} deshacerTodos=${await rr.p.getByRole('button', { name: /Deshacer serie/ }).count()} marcar1=${await b2.getByRole('button', { name: 'Marcar serie 1' }).count()} rep2=${await b2.getByLabel('Repeticiones serie 2').inputValue().catch(() => '?')}`);
+      console.log(`${i}s: warm=${await rr.p.evaluate(() => document.documentElement.className)} ready=${await rr.p.evaluate(() => document.body.classList.contains('app-ready'))} calent=${await rr.p.locator('[data-momento="calentamiento"]').count()} deshacer=${await b2.getByRole('button', { name: 'Deshacer serie 1' }).count()} deshacerTodos=${await rr.p.getByRole('button', { name: /Deshacer serie/ }).count()} marcar1=${await b2.getByRole('button', { name: 'Marcar serie 1' }).count()} rep2=${await b2.getByLabel('Repeticiones serie 2').inputValue().catch(() => '?')}`);
       if (i === 3 || i === 6) await rr.p.screenshot({ path: path.join(CAPTURAS, `recarga-${i}s.png`) });
     }
     console.log('errores', rr.errores.slice(0, 3));

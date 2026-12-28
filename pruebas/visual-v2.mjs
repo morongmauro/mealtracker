@@ -486,7 +486,7 @@ try {
         if (quiere('rutina')) {
           await p.locator(`[data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click().catch(() => {});
           await p.locator('[data-entrenar-hoy]').click({ timeout: 3000 }).catch(() => {});
-          await p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 }).catch(() => {});
+          await p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 }).catch(() => {});
           await p.locator('[data-tip-entendido]').click().catch(() => {});
           await p.locator('[data-ejercicio="Barbell Bench Press"]').evaluate(el => el.scrollIntoView({ block: 'center' })).catch(() => {});
           await tomar('rutina');
@@ -746,7 +746,7 @@ try {
     const rr = await abrir('Mauro Morón', { caliente: true });
     await rr.p.getByRole('button', { name: /Entreno|Entrenamiento/ }).first().click(); await espera(800);
     await rr.p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
-    await rr.p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await rr.p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 });
+    await rr.p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await rr.p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 });
     const bancaR = rr.p.locator('[data-ejercicio="Barbell Bench Press"]');
     await bancaR.getByLabel('Repeticiones serie 1').fill('8');
     await bancaR.getByLabel('Peso serie 1').fill('60');
@@ -757,7 +757,7 @@ try {
     for (let i = 1; i <= 8; i++) {
       await espera(1000);
       const b2 = rr.p.locator('[data-ejercicio="Barbell Bench Press"]');
-      console.log(`${i}s: warm=${await rr.p.evaluate(() => document.documentElement.className)} ready=${await rr.p.evaluate(() => document.body.classList.contains('app-ready'))} calent=${await rr.p.getByText('Calentamiento y movilidad').count()} deshacer=${await b2.getByRole('button', { name: 'Deshacer serie 1' }).count()} deshacerTodos=${await rr.p.getByRole('button', { name: /Deshacer serie/ }).count()} marcar1=${await b2.getByRole('button', { name: 'Marcar serie 1' }).count()} rep2=${await b2.getByLabel('Repeticiones serie 2').inputValue().catch(() => '?')}`);
+      console.log(`${i}s: warm=${await rr.p.evaluate(() => document.documentElement.className)} ready=${await rr.p.evaluate(() => document.body.classList.contains('app-ready'))} calent=${await rr.p.locator('[data-momento="calentamiento"]').count()} deshacer=${await b2.getByRole('button', { name: 'Deshacer serie 1' }).count()} deshacerTodos=${await rr.p.getByRole('button', { name: /Deshacer serie/ }).count()} marcar1=${await b2.getByRole('button', { name: 'Marcar serie 1' }).count()} rep2=${await b2.getByLabel('Repeticiones serie 2').inputValue().catch(() => '?')}`);
       if (i === 3 || i === 6) await rr.p.screenshot({ path: path.join(CAPTURAS, `recarga-${i}s.png`) });
     }
     console.log('errores', rr.errores.slice(0, 3));
@@ -1100,7 +1100,7 @@ try {
     await p.getByRole('button', { name: 'Entrenamiento', exact: true }).click(); await espera(1500);
     await p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click(); await espera(1500);
     await p.screenshot({ path: path.join(SHOT, 'd1-lunes.png') });
-    console.log('lunes: calentamiento=', await p.getByText('Calentamiento y movilidad').count(), 'entrenarla hoy=', await p.getByRole('button', { name: 'Entrenarla hoy' }).count());
+    console.log('lunes: calentamiento=', await p.locator('[data-momento="calentamiento"]').count(), 'entrenarla hoy=', await p.getByRole('button', { name: 'Entrenarla hoy' }).count());
     await p.getByRole('button', { name: 'Entrenarla hoy' }).click().catch(() => {}); await espera(1500);
     await p.locator('[data-tip-entendido]').click().catch(() => {});
     const fichas = p.getByRole('button', { name: 'Ficha' });
@@ -1613,7 +1613,7 @@ try {
     await espera(1200);
     const entrenarla = q.getByRole('button', { name: 'Entrenarla hoy' });
     if (await entrenarla.count()) { await entrenarla.first().click(); await espera(1200); }
-    await q.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await q.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 });
+    await q.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await q.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 });
     await q.locator('[data-tip-entendido]').click().catch(() => {});
     await q.locator('[data-ejercicio="Barbell Bench Press"]').first().evaluate(el => el.scrollIntoView({ block: 'start' }));
     await q.evaluate(() => window.scrollBy(0, -90));
@@ -1658,7 +1658,7 @@ try {
     // Si ese día ya está hecho, la tarjeta muestra lo que hizo: se abre la rutina con «Entrenarla hoy».
     const entrenarla = q.getByRole('button', { name: 'Entrenarla hoy' });
     if (await entrenarla.count()) { await entrenarla.first().click(); await espera(1200); }
-    await q.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await q.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 });
+    await q.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await q.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 });
     await q.locator('[data-tip-entendido]').click().catch(() => {});
     const banca = q.locator('[data-ejercicio="Barbell Bench Press"]').first();
     await banca.evaluate(el => el.scrollIntoView({ block: 'center' }));
@@ -1697,7 +1697,7 @@ try {
     await q.evaluate(() => document.body.classList.add('app-ready'));
     await q.getByRole('button', { name: /Entreno|Entrenamiento/ }).first().click(); await espera(1200);
     await q.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
-    await q.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await q.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 });
+    await q.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await q.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 });
     await q.locator('[data-tip-entendido]').click().catch(() => {});
     const pu = q.locator('[data-re-id="re-e11"]');
     await pu.evaluate(el => el.scrollIntoView({ block: 'center' })); await espera(300);
@@ -1780,7 +1780,7 @@ try {
     await q.keyboard.press('Escape'); await espera(400);
     // La rutina, con los contadores de sonido.
     await q.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
-    await q.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await q.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 });
+    await q.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await q.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 });
     await q.locator('[data-tip-entendido]').click().catch(() => {});
     await q.evaluate(() => {
       window.__notas = 0; window.__audio = 0;
@@ -2422,13 +2422,13 @@ try {
   ok('una rutina ya hecha de un día pasado abre «Lo que hiciste» (con «Entrenarla hoy»)', (await p.locator('[data-rutina-hecha]').count()) === 1);
   await p.locator('[data-entrenar-hoy]').click().catch(() => {});
   let alInstante = true;
-  await p.getByText('Calentamiento y movilidad').waitFor({ timeout: 900 }).catch(() => { alInstante = false; });
+  await p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 900 }).catch(() => { alInstante = false; });
   ok('abrir una rutina con red lenta: se ve al instante (sin pantalla vacía)', alInstante);
   ok('…con «Actualizando» mientras llega lo del servidor', (await p.locator('[data-aviso="actualizando"]').count()) === 1);
   await foto(p, '04i-rutina-actualizando');
   await p.locator('[data-aviso="actualizando"]').waitFor({ state: 'detached', timeout: 8000 });
   Object.assign(lento, { accion: null, ms: 0 });
-  await p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 });
+  await p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 });
   // Cuánto dura: calculado con series, descansos y cambios (api/_tiempo.js).
   ok('rutina: debajo del nombre, en chico, el tiempo sugerido y cuántos ejercicios', /^~\d+ min sugeridos · \d+ ejercicios$/.test((await p.locator('[data-rutina-minutos]').innerText().catch(() => '')).trim()),
     await p.locator('[data-rutina-minutos]').innerText().catch(() => 'no está'));
@@ -3337,7 +3337,7 @@ try {
     await espera(1200);
     await w.p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
     await w.p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 3000 }).catch(() => {});
-    await w.p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 });
+    await w.p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 });
     await w.p.locator('[data-ejercicio="Barbell Bench Press"]').getByLabel('Repeticiones serie 1').fill('8');
     await w.p.locator('[data-ejercicio="Barbell Bench Press"]').getByRole('button', { name: 'Marcar serie 1' }).click();
     await espera(300);
@@ -3393,7 +3393,7 @@ try {
   await espera(1200);
   await n.p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
   await n.p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 3000 }).catch(() => {});
-  await n.p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 });
+  await n.p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 });
   // Las reproducciones de audio se cuentan (el pitido del descanso).
   // Se cuentan las dos vías: el <audio> de respaldo (si suena, no en silencio)
   // y las notas de Web Audio (al empezar el descanso y al acabar).
@@ -3925,7 +3925,7 @@ try {
     ok('vista en prueba: Entreno con la cifra en el blob y su mancuerna', (await p.locator('[data-cabecera-hoy="entreno"] [data-icono-blob="entreno"]').count()) === 1 && (await p.locator('[data-numero-heroe="entreno"]').count()) === 1);
     await foto(p, '40d-prueba-entreno');
     await p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
-    await p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 }); await espera(800);
+    await p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 }); await espera(800);
     ok('rutina ligera (prueba): lo recetado en su línea y Historial · Nota arriba a la derecha (la Ficha se abre con la foto o el nombre), sin tapar ningún texto', await p.evaluate(() => {
       const filas = [...document.querySelectorAll('[data-ligera] [data-recetado-ligero]')];
       const f = filas.find(x => /^3 × 6-12 reps · .*descanso/i.test(x.textContent.trim()));
@@ -3987,7 +3987,7 @@ try {
     await p.locator('[data-volver-semana]').click(); await espera(1200);
     ok('Hoy (prueba): la rutina empezada y sin terminar sale arriba con «Continuar»', /Rutina a medias/.test(await p.locator('[data-continuar-rutina]').innerText().catch(() => '')));
     await foto(p, '40f-prueba-continuar');
-    await p.locator('[data-continuar-rutina]').click(); await p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 }); await espera(500);
+    await p.locator('[data-continuar-rutina]').click(); await p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 }); await espera(500);
     ok('…«Continuar» vuelve a la rutina con lo marcado', (await p.locator('[data-avance-rutina] [data-segmento="hecho"]').count()) >= 1);
     ok('rutina: ya no existe la pregunta «¿La pasas a hoy?»', (await p.locator('[data-pregunta-mover]').count()) === 0);
     // La del miércoles (sin hacer), abierta hoy martes, con la de hoy ya empezada: no se mueve nada (la de hoy no se toca).
@@ -4084,7 +4084,7 @@ try {
     // La rutina compacta: uno abierto a la vez y los botones solo con su ícono.
     await cab.locator('[data-compacta-opcion="hoy"]').click(); await espera(1200);
     await p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
-    await p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 });
+    await p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 });
     await espera(600);
     const rut = p.locator('[data-view="entrena"]');
     ok('rutina compacta: un solo ejercicio abierto y el resto en una línea', (await rut.locator('[data-ejercicio][data-compacta]').count()) === 1
@@ -4121,7 +4121,7 @@ try {
     // el cuadrito y una línea separa el ejercicio de las series.
     await vc2.p.locator('[data-compacta-boton="entreno"]').click(); await espera(1500);
     await vc2.p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click().catch(() => {});
-    await vc2.p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await vc2.p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 }).catch(() => {}); await espera(900);
+    await vc2.p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await vc2.p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 }).catch(() => {}); await espera(900);
     const abiertoC = vc2.p.locator('[data-view="entrena"] [data-ejercicio][data-compacta]');
     const vivo = await abiertoC.evaluate(el => {
       const conVideo = [...el.querySelectorAll('img')].some(i => /ytimg/.test(i.src)) || el.querySelector('[data-video-mini]');
@@ -4148,7 +4148,7 @@ try {
     await p.locator('[data-view="dash"]').getByText('Tu semana', { exact: true }).waitFor({ timeout: 25000 }); await espera(1500);
     await p.getByRole('button', { name: /Entreno|Entrenamiento/ }).first().click(); await espera(1500);
     await p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
-    await p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 }); await espera(900);
+    await p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 }); await espera(900);
     const tarjeta = p.locator('[data-re-id="re-e1"]').first();
     ok('comentario del coach: la nubecita del ejercicio lleva el circulito azul con 1 (solo lo puntual sin leer)', await tarjeta.locator('[data-punto-coach="1"]').count() === 1
       && await p.locator('[data-re-id="re-e4"] [data-punto-coach]').count() === 0 && await p.locator('[data-re-id="re-e11"] [data-punto-coach]').count() === 0);
@@ -4196,7 +4196,7 @@ try {
     await p.getByRole('button', { name: /Entreno|Entrenamiento/ }).first().click(); await espera(1000);
     await p.getByRole('button', { name: 'Hoy', exact: true }).click().catch(() => {}); await espera(600);
     await p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
-    await p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 }); await espera(800);
+    await p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 }); await espera(800);
     await p.locator('[data-ejercicio="Barbell Bench Press"]').getByText('Barbell Bench Press', { exact: true }).first().click();   // la ficha se abre con el nombre
     await p.locator('[data-hoja-agarre]').waitFor({ timeout: 5000 }); await espera(300);
     const toque = (tipo, y) => p.evaluate(([tipo, y]) => {
@@ -4443,7 +4443,7 @@ try {
     const rr = await abrir('Mauro Morón', { caliente: true });
     await rr.p.getByRole('button', { name: /Entreno|Entrenamiento/ }).first().click(); await espera(800);
     await rr.p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
-    await rr.p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await rr.p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 });
+    await rr.p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await rr.p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 });
     const bancaR = rr.p.locator('[data-ejercicio="Barbell Bench Press"]');
     await bancaR.getByLabel('Repeticiones serie 1').fill('8');
     await bancaR.getByLabel('Peso serie 1').fill('60');
@@ -4451,12 +4451,12 @@ try {
     await bancaR.getByLabel('Repeticiones serie 2').fill('7');   // tecleado, sin marcar
     await espera(300);
     await rr.p.reload(); await espera(1500);
-    await rr.p.getByText('Calentamiento y movilidad').waitFor({ timeout: 15000 }).catch(() => {});
+    await rr.p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 15000 }).catch(() => {});
     const bancaR2 = rr.p.locator('[data-ejercicio="Barbell Bench Press"]');
     // La serie marcada vuelve apenas la app termina de armarse tras la
     // entrada: se le da ese tiempo en vez de mirar en un instante fijo.
     await bancaR2.getByRole('button', { name: 'Deshacer serie 1' }).waitFor({ timeout: 8000 }).catch(() => {});
-    ok('recarga a mitad del entreno: vuelve sola a la rutina abierta', (await rr.p.getByText('Calentamiento y movilidad').count()) === 1);
+    ok('recarga a mitad del entreno: vuelve sola a la rutina abierta', (await rr.p.locator('[data-momento="calentamiento"]').count()) === 1);
     ok('…con la serie marcada y lo tecleado sin marcar', (await bancaR2.getByRole('button', { name: 'Deshacer serie 1' }).count()) === 1
       && (await bancaR2.getByLabel('Repeticiones serie 2').inputValue()) === '7', await bancaR2.getByLabel('Repeticiones serie 2').inputValue());
     await foto(rr.p, '25-rutina-recuperada');
@@ -4464,7 +4464,7 @@ try {
     await rr.p.locator('[data-avance-rutina] [data-volver-semana]').click(); await espera(500);
     await rr.p.reload(); await espera(1500);
     await rr.p.locator('[data-view="dash"], [data-view="entrena"]').first().waitFor({ timeout: 15000 }).catch(() => {});
-    ok('al salir con «Mi semana», recargar ya no vuelve a la rutina', (await rr.p.getByText('Calentamiento y movilidad').count()) === 0);
+    ok('al salir con «Mi semana», recargar ya no vuelve a la rutina', (await rr.p.locator('[data-momento="calentamiento"]').count()) === 0);
     await rr.ctx.close();
   }
   // ── La bitácora: un error en el teléfono del cliente llega al CRM. ──
@@ -4698,7 +4698,7 @@ try {
     await p.locator('[data-view="dash"]').getByText('Tu semana', { exact: true }).waitFor({ timeout: 25000 }); await espera(1200);
     await p.getByRole('button', { name: /Entreno|Entrenamiento/ }).first().click(); await espera(1300);
     await p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
-    await p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 }); await espera(900);
+    await p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 }); await espera(900);
     const banca = p.locator('[data-ejercicio="Barbell Bench Press"]');
     await banca.scrollIntoViewIfNeeded();
     await banca.getByLabel('Repeticiones serie 1').fill('8'); await banca.getByRole('button', { name: 'Marcar serie 1' }).click(); await espera(500);
@@ -4760,7 +4760,7 @@ try {
     await io.p.locator('[data-view="dash"]').getByText('Tu semana', { exact: true }).waitFor({ timeout: 25000 }); await espera(1000);
     await io.p.getByRole('button', { name: /Entreno|Entrenamiento/ }).first().click(); await espera(1200);
     await io.p.locator(`[data-view="entrena"] [data-vista="semana"] [data-fecha="${lunes}"] [data-chip]`).first().click();
-    await io.p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await io.p.getByText('Calentamiento y movilidad').waitFor({ timeout: 10000 }); await espera(800);
+    await io.p.getByRole('button', { name: 'Entrenarla hoy' }).click({ timeout: 1500 }).catch(() => {}); await io.p.locator('[data-momento="calentamiento"]').waitFor({ timeout: 10000 }); await espera(800);
     await io.p.locator('[data-re-id="re-e4"] button[aria-label^="Nota al coach"]').first().click(); await espera(800);
     await io.p.evaluate(() => { window.__desplazo = 0; window.addEventListener('scroll', () => { window.__desplazo++; }, true); });
     await io.p.locator('[data-hoja-panel] textarea').tap(); await espera(300);

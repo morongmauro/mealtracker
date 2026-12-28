@@ -2146,7 +2146,7 @@ function HojaCambiar({ fecha, dia, P, hoy, rutinas = [], musculosDe = {}, respal
   const titulo = paso === 'menu' ? (pasado ? '¿Qué hiciste ese día?' : 'Cambiar o añadir')
     : paso === 'mover' ? `Pasar ${corto(base)} a otro día`
     : paso === 'que' && elegida ? (modo === 'sumar' ? `¿Sumas ${corto(elegida)}?` : `${pasado ? 'Ese día hiciste' : fecha === hoy ? 'Hoy haces' : 'Ese día haces'} ${corto(elegida)}`)
-    : modo === 'sumar' || paso === 'sumar' ? 'Sumar otra rutina' : 'Cambiar por otra rutina';
+    : paso === 'planb' ? 'Plan B' : modo === 'sumar' || paso === 'sumar' ? 'Sumar otra rutina' : 'Cambiar por otra rutina';
   const d = elegida ? deDia(elegida) : null;
   return (
     <Hoja abierta alCerrar={alCerrar} titulo={titulo} alto="80vh">

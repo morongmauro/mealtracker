@@ -1638,9 +1638,8 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   const camino = partesVista && partesVista.map(p => ({ ...p, ahora: p.k === parteAhora,
     hecha: !!conteo[p.k] && conteo[p.k].hechos >= conteo[p.k].total, luego: p.k === 'cardio' && pasoCardio.some(x => x.luego) }));
   const irAParte = (k) => { const el = document.querySelector(`[data-momento="${k}"]`); if (el) { el.style.scrollMarginTop = 'calc(env(safe-area-inset-top, 0px) + 72px)'; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } };
-  // El título de cada parte es el mismo del camino (el del calentamiento dice
-  // además «y movilidad», como siempre).
-  const tituloParte = (f) => (f === 'calentamiento' ? undefined : partesTexto[f]);
+  // El título de cada parte dice lo mismo que el camino de arriba.
+  const tituloParte = (f) => partesTexto[f];
 
   siguienteRef.current = { items: itemsRutina, activo: compactaRutina || ligera, abierta: compactaRutina ? abiertaClave : abiertaUno };
 
