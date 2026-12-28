@@ -1102,7 +1102,7 @@ try {
     console.log('lunes: calentamiento=', await p.locator('[data-momento="calentamiento"]').count(), 'entrenarla hoy=', await p.getByRole('button', { name: 'Entrenarla hoy' }).count());
     await p.getByRole('button', { name: 'Entrenarla hoy' }).click().catch(() => {}); await espera(1500);
     await p.locator('[data-tip-entendido]').click().catch(() => {});
-    const fichas = p.getByRole('button', { name: 'Ficha' });
+    const fichas = p.getByRole('button', { name: 'Ficha', exact: true });
     console.log('fichas:', await fichas.count());
     for (const k of [0, 3]) {
       if (await fichas.count() <= k) continue;
@@ -2557,7 +2557,7 @@ try {
   ok('…lo hecho: check verde con la palomita blanca, y un segmento lleno', await p.locator('[data-plegado] > span').first().evaluate(b => getComputedStyle(b).backgroundColor === 'rgb(70, 150, 90)' && getComputedStyle(b).color === 'rgb(255, 255, 255)')
     && (await p.locator('[data-avance-rutina] [data-segmento="hecho"]').count()) >= 1);
   // La ficha tiene scroll propio (el fallo del teléfono) y la silueta va en Características
-  await p.getByRole('button', { name: 'Ficha' }).nth(3).click();
+  await p.getByRole('button', { name: 'Ficha', exact: true }).nth(3).click();
   await p.locator('[data-hoja-scroll]').waitFor({ timeout: 5000 });
   await ctx.clock.runFor(1500); await espera(400);
   const hs = p.locator('[data-hoja-scroll]');
