@@ -18,6 +18,7 @@ import { titulosDelgados } from './titulosDelgados.js';
 import { letraLegible } from './letraLegible.js';
 // Vista coach (solo Mauro): abre el CRM dentro de la app al tocar un aviso.
 import './vistaCoach.js';
+import { conFoto, salirConFoto } from './entradaFoto.js';
 
 // El dashboard del coach se carga en un chunk aparte: los clientes no
 // descargan su código, y el coach solo lo baja al entrar a /coach.
@@ -41,7 +42,7 @@ const esperaEntrada = (() => {
   if (typeof window === 'undefined' || !import.meta.env.DEV) return 0;
   const r = document.documentElement;
   if (!r.classList.contains('intro-anda') || r.classList.contains('warm-start') || r.classList.contains('intro-corta')) return 0;
-  return Math.max(0, (window.__introDesde || 0) + 2000 - performance.now());
+  return Math.max(0, (window.__introDesde || 0) + (r.classList.contains('intro-foto') ? 1550 : 2000) - performance.now());
 })();
 
 const montar = () => ReactDOM.createRoot(document.getElementById('root')).render(
@@ -95,11 +96,14 @@ if (typeof window !== 'undefined') {
     } catch (e) { /* sin almacenamiento: la completa, como siempre */ }
     return true;
   };
-  const cerrarEntrada = () => {
+  const abrirApp = () => {
     document.body.classList.add('app-ready');
     if (splashV2) { const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#F3F1EB'); }
     try { sessionStorage.setItem('mt:booted', '1'); } catch (e) {}
   };
+  // Con la entrada de foto (a prueba), el círculo de la pesa sube al aro.
+  const cerrarEntrada = () => { if (conEntradaAhora() && conFoto()) salirConFoto(abrirApp); else abrirApp(); };
+  const conEntradaAhora = () => raiz.classList.contains('intro-completa') && raiz.classList.contains('intro-anda') && (!raiz.classList.contains('warm-start') || raiz.classList.contains('intro-repite'));
   // Cierra la entrada 2,7 s después de que arrancó (o en cuanto la app esté
   // armada, si tardó más): el nombre termina de entrar a los ~2 s y se ve
   // quieto ~0,7 s más, con el blob ya convertido en el ícono. La app se arma
@@ -107,11 +111,11 @@ if (typeof window !== 'undefined') {
   // congelaba las letras a mitad de camino y las soltaba de golpe.
   const correrEntrada = () => {
     const desde = (window.__empezarIntro && window.__empezarIntro()) || performance.now();
-    const dura = raiz.classList.contains('intro-corta') ? ENTRADA_CORTA_MS : ENTRADA_MS;
+    const dura = conFoto() ? 2000 : raiz.classList.contains('intro-corta') ? ENTRADA_CORTA_MS : ENTRADA_MS;
     setTimeout(cerrarEntrada, Math.max(80, desde + dura - performance.now()));
   };
   // Por si algo se traba: la app nunca queda escondida debajo de la entrada.
-  if (splashV2 && conEntrada) setTimeout(cerrarEntrada, 9000);
+  if (splashV2 && conEntrada) setTimeout(abrirApp, 9000);
   if (warmStart || !splashV2) {
     // La de siempre (otros clientes): mínimo 2,2 s; recarga en la misma sesión: nada.
     const MIN = warmStart ? 0 : 2200;
@@ -143,9 +147,11 @@ if (typeof window !== 'undefined') {
       if (!viejo) return;
       // Un clon limpio y en cero: así todo arranca desde el inicio.
       const nuevo = viejo.cloneNode(true);
+      nuevo.classList.remove('f-sale', 'f-vuela');
+      const ft = nuevo.querySelector('.f-foto'); if (ft && conFoto() && !ft.getAttribute('src')) ft.src = '/entrada.webp';
       raiz.classList.remove('intro-anda');
       raiz.classList.add('intro-completa', 'intro-repite');
-      raiz.classList.toggle('intro-corta', !esPrimeraDelDia());
+      raiz.classList.toggle('intro-corta', !esPrimeraDelDia() && !conFoto());
       document.body.classList.remove('app-ready');
       viejo.replaceWith(nuevo);
       window.__introDesde = 0;
