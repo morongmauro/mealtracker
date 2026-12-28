@@ -163,7 +163,7 @@ export function LineaPeso({ pesos, accion }) {
         </svg>}
       </div>
       <Trazo />
-      <Nota data-linea-nota>{p ? <>{larga(p.fecha)}: <B>{n1(p.kg)} kg{p.reps ? ` × ${p.reps}` : ''}</B>.</> : <>Has subido de peso <B>{veces} {veces === 1 ? 'vez' : 'veces'}</B> desde el {corta(s[0].fecha)}.</>}</Nota>
+      <Nota data-linea-nota>{p ? <>{larga(p.fecha)}: <B>{n1(p.kg)} kg{p.reps ? ` × ${p.reps}` : ''}</B>.</> : <>Le subiste al peso <B>{veces} {veces === 1 ? 'vez' : 'veces'}</B> desde el {corta(s[0].fecha)}.</>}</Nota>
       <Chips etiqueta="Ejercicio" items={lista.map(nom)} sel={Math.min(k, lista.length - 1)} alTocar={(j) => { setK(j); soltar(null); }} />
     </Tarjeta>
   );
