@@ -241,7 +241,11 @@ if (typeof window !== 'undefined') {
     const fuera = ocultaDesde ? Date.now() - ocultaDesde : 0;
     ocultaDesde = 0;
     const aplicarConEntrada = () => {
-      if (!updateReady || fuera < 30 * 60 * 1000) return;
+      // El coach la prueba apenas se publica: a su usuario le entra al volver,
+      // sin esperar los 30 minutos.
+      let coach = false;
+      try { coach = /^"?mauro mor[oó]n\b/i.test(localStorage.getItem('mt:name') || ''); } catch (e) {}
+      if (!updateReady || (!coach && fuera < 30 * 60 * 1000)) return;
       try { sessionStorage.removeItem('mt:booted'); } catch (e) {}
       applyIfReady();
     };

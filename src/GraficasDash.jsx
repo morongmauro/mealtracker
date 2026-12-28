@@ -68,10 +68,10 @@ function Chips({ items, sel, alTocar, color = TXT, etiqueta }) {
     </div>
   );
 }
-function Segmento({ items, sel, alTocar }) {
+function Segmento({ items, sel, alTocar, ancho = false }) {
   return (
-    <div role="group" style={{ display: 'inline-flex', background: 'rgba(118,118,128,.12)', borderRadius: 999, padding: 3, marginTop: 10 }}>
-      {items.map((t, i) => <button key={t} type="button" aria-pressed={i === sel} onClick={() => alTocar(i)} style={{ position: 'relative', border: 0, height: 38, padding: '0 15px', borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14.5,
+    <div role="group" style={{ display: ancho ? 'flex' : 'inline-flex', background: 'rgba(118,118,128,.12)', borderRadius: 999, padding: 3, marginTop: 10 }}>
+      {items.map((t, i) => <button key={t} type="button" aria-pressed={i === sel} onClick={() => alTocar(i)} style={{ position: 'relative', border: 0, height: 38, ...(ancho ? { flex: '1 1 auto', padding: '0 8px' } : { padding: '0 15px' }), borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14.5,
         fontWeight: i === sel ? 750 : 650, background: i === sel ? '#fff' : 'none', color: i === sel ? TXT : MUT, boxShadow: i === sel ? '0 1px 4px rgba(0,0,0,.1)' : 'none' }}>{t}</button>)}
     </div>
   );
@@ -724,6 +724,87 @@ export function PesoGrasa({ medidas, pie, etiqueta = null, accion = null }) {
       <div {...(n === 'Peso' ? { 'data-linea-peso': '' } : { 'data-linea-grasa': '' })}>{L.length >= 2 && <Linea key={n} puntos={L} color={c} u={u} />}</div>
       <Nota>{L.length < 2 ? 'La línea sale con tu segunda medición.' : <>Cada punto es una medición.{sem >= 2 && d !== 0 && Math.abs(d / sem) >= 0.01 ? <> Vas a un ritmo de <B>{n1(Math.abs(d / sem), 2)} {un}</B> por semana.</> : ''}</>}</Nota>
       {pie}
+    </Tarjeta>
+  );
+}
+
+// ── COMIDA · Calendario del mes ───────────────────────────────────────────
+// Cada día se pinta con qué tan cerca quedó de SU meta de calorías (la que
+// regía ese día), igual que lo ve el coach en el CRM: ±10 % en meta, ±20 %
+// cerca, y de ahí para arriba o para abajo. Hoy va aparte: todavía no termina.
+const TONO_MES = { meta: ['#3B8350', '#FFFFFF'], cerca: ['#F6DD8F', TXT], encima: ['#F0924A', TXT], debajo: ['#A9C6EF', TXT] };
+export const tonoMes = (pct) => (pct == null ? null : Math.abs(pct - 100) <= 10 ? 'meta' : Math.abs(pct - 100) <= 20 ? 'cerca' : pct > 100 ? 'encima' : 'debajo');
+export function MesComida({ nombre, celdas, hoy, metaDe, metaHoy, mesAtras, alMes, alTocar }) {
+  const D = celdas.map(c => {
+    if (!c) return null;
+    const kcal = Math.round(c.data?.kcal || 0), m = Number(metaDe(c.date)) || 0, pct = kcal > 0 && m > 0 ? Math.round((kcal / m) * 100) : null;
+    const esHoy = c.date === hoy, t = tonoMes(pct);
+    return { ...c, kcal, pct, esHoy, futuro: c.date > hoy, tono: esHoy && t !== 'meta' ? null : t };
+  });
+  const cuentan = D.filter(d => d && d.kcal > 0 && (!d.esHoy || d.tono === 'meta')), en = cuentan.filter(d => d.tono === 'meta').length, conMeta = cuentan.some(d => d.pct != null);
+  const titulo = !cuentan.length ? (mesAtras ? 'Sin registros este mes' : 'Aquí vas a ver tu mes') : !conMeta ? `Registraste ${cuentan.length} ${cuentan.length === 1 ? 'día' : 'días'}` : `En tu meta ${en} de ${cuentan.length} ${cuentan.length === 1 ? 'día' : 'días'}`;
+  const flecha = (dir, apagada, f, txt) => <button type="button" aria-label={txt} disabled={apagada} onClick={f} style={{ width: 44, height: 44, border: 0, borderRadius: 999, background: CREMA, display: 'grid', placeItems: 'center', cursor: apagada ? 'default' : 'pointer', opacity: apagada ? 0.4 : 1, color: TXT }}><CaretDown size={17} weight="bold" style={{ transform: `rotate(${dir}deg)` }} /></button>;
+  return (
+    <section data-calendario-comidas style={{ background: '#FFFFFF', borderRadius: 28, padding: '12px 14px 16px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        {flecha(90, false, () => alMes(1), 'Mes anterior')}
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: 17, fontWeight: 800, color: TXT }}>{may(nombre.replace(' de ', ' '))}</div>
+          {mesAtras > 0 && <button type="button" onClick={() => alMes(0)} style={{ border: 0, background: 'none', padding: '4px 8px', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: VERDE_T, cursor: 'pointer' }}>Volver a hoy</button>}
+        </div>
+        {flecha(-90, mesAtras === 0, () => alMes(-1), 'Mes siguiente')}
+      </div>
+      <h3 data-mes-respuesta style={{ margin: '10px 4px 0', fontSize: 21, lineHeight: 1.2, fontWeight: 800, color: TXT, letterSpacing: '-0.02em' }}>{titulo}</h3>
+      {metaHoy > 0 && <div style={{ margin: '2px 4px 0', fontSize: 15, color: MUT }}>Tu meta: {n1(metaHoy, 0)} kcal al día</div>}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, marginTop: 14 }}>
+        {'LMXJVSD'.split('').map((l, i) => <div key={i} style={{ fontSize: 13, fontWeight: 700, color: MUT, textAlign: 'center', paddingBottom: 2 }}>{l}</div>)}
+        {D.map((d, i) => {
+          if (!d) return <div key={i} />;
+          const [fondo, tinta] = TONO_MES[d.tono] || [d.futuro ? 'transparent' : '#FFFFFF', d.futuro ? '#8C887D' : MUT];
+          const dice = { meta: 'en tu meta', cerca: 'cerca de tu meta', encima: 'por encima', debajo: 'por debajo' }[d.tono];
+          return (
+            <button key={i} type="button" disabled={d.futuro} onClick={() => alTocar(d.date)} data-dia-comida={d.tono || (d.kcal ? (d.esHoy ? 'hoy' : 'sin_meta') : 'sin_registro')}
+              aria-label={`${larga(d.date)}: ${d.kcal ? `${n1(d.kcal, 0)} kcal${d.pct != null ? `, ${d.pct} % de tu meta` : ''}${dice ? `, ${dice}` : ''}` : d.futuro ? 'aún no llega' : 'sin registro'}`}
+              style={{ height: 50, minWidth: 0, border: 0, padding: 0, borderRadius: 13, background: fondo, color: tinta, fontFamily: 'inherit', cursor: d.futuro ? 'default' : 'pointer',
+                boxShadow: d.esHoy ? `inset 0 0 0 2px ${TXT}` : !d.tono && !d.futuro ? 'inset 0 0 0 1.5px #E2DED4' : 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+              <span data-letra-fija style={{ fontSize: 13, fontWeight: d.esHoy ? 800 : 600, lineHeight: 1.15, color: d.esHoy && !d.tono ? TXT : 'inherit' }}>{d.dia}</span>
+              {d.kcal > 0 && <span data-letra-fija style={{ fontSize: 13, fontWeight: 800, lineHeight: 1.1, letterSpacing: '-0.03em', color: d.esHoy && !d.tono ? TXT : 'inherit' }}>{d.pct != null ? `${d.pct}%` : n1(d.kcal, 0)}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {conMeta && <div data-leyenda-comida style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', margin: '13px 4px 0', fontSize: 14, color: MUT }}>
+        {[['meta', 'En meta'], ['cerca', 'Cerca'], ['encima', 'Por encima'], ['debajo', 'Por debajo']].map(([k, t]) => <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><i style={{ width: 12, height: 12, borderRadius: 4, background: TONO_MES[k][0] }} />{t}</span>)}
+      </div>}
+    </section>
+  );
+}
+
+// ── COMIDA · Tus macros: una sola tarjeta en vez de una por macro ─────────
+const DE_MACRO = { kcal: ['Calorías', 'Calorías', ' kcal'], p: ['Proteína', 'Proteína', ' g'], c: ['Carbos', 'Carbos', ' g'], g: ['Grasas', 'Grasas', ' g'] };
+export function MacrosPeriodo({ dias, metas, hoy, cuales = ['p', 'c', 'g'] }) {
+  const ks = cuales.filter(k => Number(metas?.[k]) > 0), [j, setJ] = useState(0), [ref, w] = useAncho();
+  const k = ks[Math.min(j, ks.length - 1)], meta = Number(metas?.[k]) || 0, U = dias.map(d => ({ fecha: d.date, v: Number(d.data?.[k]) || 0 }));
+  const mes = U.length > 14, alto = 176, base = alto - 26, s = w / Math.max(1, U.length), bw = mes ? Math.max(4, s * 0.62) : Math.min(36, s - 10), X = (i) => i * s + s / 2;
+  const [i, dedo, soltar] = useDedo(U.map((_, q) => X(q)));
+  if (!ks.length) return null;
+  const [, nom, u] = DE_MACRO[k], ok = (v) => Math.abs(v - meta) <= meta * 0.1;
+  const reg = U.filter(d => d.v > 0), cuenta = reg.filter(d => d.fecha !== hoy || ok(d.v)), en = cuenta.filter(d => ok(d.v)).length, prom = reg.length ? reg.reduce((a, d) => a + d.v, 0) / reg.length : 0;
+  const max = Math.max(meta * 1.25, ...U.map(d => d.v)), h = (v) => (v / max) * (base - 8), sel = i != null ? U[i] : null, col = MACRO[k];
+  return (
+    <Tarjeta etiqueta={cuales.includes('kcal') ? 'Calorías y macros' : 'Tus macros'} id="Tus macros" titulo={null}>
+      <Segmento ancho items={ks.map(q => DE_MACRO[q][0])} sel={Math.min(j, ks.length - 1)} alTocar={(q) => { setJ(q); soltar(null); }} />
+      <h3 data-respuesta style={{ margin: '14px 0 0', fontSize: 21, lineHeight: 1.2, fontWeight: 800, color: TXT, letterSpacing: '-0.02em' }}>{cuenta.length ? `${nom} en meta ${en} de ${cuenta.length} ${cuenta.length === 1 ? 'día' : 'días'}` : 'Aún sin registros'}</h3>
+      <Nota style={{ marginTop: 3 }}>{sel ? <>{larga(sel.fecha)}: {sel.v ? <B>{n1(sel.v, 0)}{u}</B> : 'sin registro'}</> : reg.length ? <>Promedio: <B>{n1(prom, 0)}{u} al día</B>. La franja es tu meta: {n1(meta, 0)}{u}.</> : <>Tu meta es {n1(meta, 0)}{u} al día.</>}</Nota>
+      <div ref={ref} data-macros-periodo={k} style={{ marginTop: 8, minHeight: alto }}>
+        {w > 0 && <svg width={w} height={alto} {...dedo}><rect width={w} height={alto} fill="transparent" />
+          <rect x="0" y={base - h(meta * 1.1)} width={w} height={h(meta * 1.1) - h(meta * 0.9)} rx="6" fill={col} opacity="0.16" />
+          {U.map((d, q) => <rect key={d.fecha} data-barra={d.v ? (ok(d.v) ? 'ok' : 'fuera') : 'sin'} x={X(q) - bw / 2} y={base - Math.max(d.v ? 5 : 3, h(d.v))} width={bw} height={Math.max(d.v ? 5 : 3, h(d.v))} rx={Math.min(bw / 2, 8)} fill={!d.v ? LINEA : ok(d.v) || d.fecha === hoy ? col : '#CFCABD'} opacity={(sel && i !== q ? 0.45 : 1) * (d.fecha === hoy && !ok(d.v) ? 0.45 : 1)} />)}
+          {U.map((d, q) => { const esHoy = d.fecha === hoy, n = aFecha(d.fecha).getDate(), va = mes ? esHoy || (q % 7 === 0 && !(U[U.length - 1].fecha === hoy && U.length - 1 - q < 4)) : true; if (!va) return null;
+            return <Texto key={d.fecha} x={q === 0 && mes ? 0 : q === U.length - 1 && mes ? w : X(q)} y={alto - 6} a={q === 0 && mes ? 'start' : q === U.length - 1 && mes ? 'end' : 'middle'} p={esHoy ? 800 : 600} c={esHoy ? TXT : MUT}>{mes ? (esHoy ? 'Hoy' : n) : letra(d.fecha)}</Texto>; })}
+        </svg>}
+      </div>
+      {reg.length > 0 && <Leyenda items={[[col, 'En tu meta'], ['#CFCABD', 'De más o de menos']]} />}
     </Tarjeta>
   );
 }

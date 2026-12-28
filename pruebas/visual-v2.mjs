@@ -409,13 +409,12 @@ const foto = (p, nombre) => p.screenshot({ path: path.join(CAPTURAS, nombre + '.
 
 // Las 5 familias en la galería y la ficha según la familia.
 async function probarFamilias(p) {
-  ok('galería: el estante se llama «Movilidad y estiramientos» y cada tarjeta dice el suyo', await p.evaluate(() => {
+  ok('galería: el grupo se llama «Movilidad y estiramientos» y trae sus ejercicios', await p.evaluate(() => {
     const est = document.querySelector('[data-estante="movilidad"]');
-    const et = (t) => [...est.querySelectorAll('[data-familia]')].find(b => b.innerText.includes(t))?.querySelector('[data-familia-etiqueta]')?.textContent;
-    return /Movilidad y estiramientos/.test(est.querySelector('div').textContent) && et('Dislocaciones') === 'Movilidad' && et('Postura del niño') === 'Estiramiento';
+    return /Movilidad y estiramientos/.test(est.querySelector('div').textContent) && ['Dislocaciones', 'Postura del niño'].every(t => est.querySelector(`[data-nombre-es*="${t}"]`));
   }));
   // La ficha según la familia.
-  const fichaDe = async (t) => { await p.getByText(t).first().click(); await espera(700); const x = await p.evaluate(() => { const f = document.querySelector('[data-ficha-familia]'); const l = document.querySelector('[data-leyenda-musculos]'); return { fam: f && f.dataset.fichaFamilia, txt: f ? f.innerText.replace(/\s+/g, ' ') : '', ley: l ? l.innerText.replace(/\s+/g, ' ') : '' }; }); return x; };
+  const fichaDe = async (t) => { await p.locator(`[data-familia][data-nombre-es*="${t}"]`).first().click(); await espera(700); const x = await p.evaluate(() => { const f = document.querySelector('[data-ficha-familia]'); const l = document.querySelector('[data-leyenda-musculos]'); return { fam: f && f.dataset.fichaFamilia, txt: f ? f.innerText.replace(/\s+/g, ' ') : '', ley: l ? l.innerText.replace(/\s+/g, ' ') : '' }; }); return x; };
   const cerrarFicha = async () => { await p.getByRole('button', { name: 'Cerrar', exact: true }).last().click().catch(() => {}); await espera(500); };
   let fx = await fichaDe('Rotación torácica');
   await foto(p, '07b-ficha-movilidad');
@@ -449,7 +448,7 @@ try {
     await p.screenshot({ path: path.join(CAPTURAS, 'familias-0-inicio.png') });
     await p.locator('nav[aria-label="Secciones"]').getByRole('button', { name: 'Entrenamiento', exact: true }).click(); await espera(900);
     await p.getByRole('button', { name: 'Galería' }).click();
-    await p.getByText('Sentadilla con barra').first().waitFor({ timeout: 15000 });
+    await p.locator('[data-familia][data-nombre-es*="Sentadilla con barra"]').first().waitFor({ timeout: 15000 });
     await espera(800);
     await foto(p, '06-entreno-galeria');
     await p.screenshot({ path: path.join(CAPTURAS, '06b-galeria-completa.png'), fullPage: true });
@@ -2852,45 +2851,31 @@ try {
   ok('dedo: soltar no abre la hoja del día', (await p.getByText('Mover a otro día').count()) === 0);
   void c0;
   await p.getByRole('button', { name: 'Galería' }).click();
-  await p.getByText('Sentadilla con barra').first().waitFor({ timeout: 10000 });
+  await p.locator('[data-familia][data-nombre-es*="Sentadilla con barra"]').first().waitFor({ timeout: 10000 });
   await espera(600);
   await foto(p, '06-entreno-galeria');
-  ok('galería: cada tarjeta con su tipo (movilidad, resistencia, potencia, fuerza) y la fuerza dice empuje/jalón y tren', await p.evaluate(() => {
-    const tarjeta = (t) => [...document.querySelectorAll('[data-familia]')].find(b => b.innerText.includes(t));
+  ok('galería: cada tarjeta con su tipo (movilidad, resistencia, potencia, fuerza) y la fuerza sabe si es empuje o jalón', await p.evaluate(() => {
+    const tarjeta = (t) => document.querySelector(`[data-familia][data-nombre-es*="${t}"]`);
     const fam = (t) => tarjeta(t)?.getAttribute('data-familia'), fz = (t) => tarjeta(t)?.getAttribute('data-fuerza');
     return fam('Press banca') === 'fuerza' && fz('Press banca') === 'Empuje · tren superior'
       && fz('Remo con mancuerna') === 'Jalón · tren superior' && fz('Sentadilla con barra') === 'Empuje · tren inferior'
-      && fz('Hip thrust') === 'Jalón · tren inferior' && fam('Carrera continua') === 'resistencia' && fam('Dislocaciones') === 'movilidad'
-      && /Empuje · tren superior/.test(tarjeta('Press banca').innerText)
-      && getComputedStyle(tarjeta('Press banca')).backgroundImage === getComputedStyle(tarjeta('Sentadilla con barra')).backgroundImage
-      && document.querySelectorAll('[data-familia-etiqueta]').length >= 8;
+      && fz('Hip thrust') === 'Jalón · tren inferior' && fam('Carrera continua') === 'resistencia' && fam('Dislocaciones') === 'movilidad';
   }));
-  ok('galería: tarjetas sin borde, con el cuadro a todo el ancho y el velo del color del tipo', await p.evaluate(() => {
-    const ts = [...document.querySelectorAll('[data-familia]')];
-    return ts.length >= 8 && ts.every(b => getComputedStyle(b).borderTopStyle === 'none' && /gradient/.test(getComputedStyle(b).backgroundImage) && b.querySelector('[data-familia-velo]'));
+  ok('galería: solo el nombre, sin etiqueta, sin nombre en español y sin músculos', await p.evaluate(() => {
+    const b = document.querySelector('[data-familia][data-nombre-es*="Press banca"]');
+    return b.innerText.trim() === 'Barbell Bench Press' && !document.querySelector('[data-familia] [data-familia-etiqueta]');
   }));
-  ok('galería: un estante por tipo (movilidad, fuerza…, resistencia) en ese orden, la fuerza en rejilla de dos', await p.evaluate(() => {
-    const est = [...document.querySelectorAll('[data-estante]')].map(e => e.dataset.estante);
-    const fz = document.querySelector('[data-estante="fuerza"] > div:last-child');
-    const orden = ['movilidad', 'fuerza', 'potencia', 'agilidad', 'resistencia'].filter(f => est.includes(f));
-    return est.length >= 3 && est.join() === orden.join() && getComputedStyle(fz).gridTemplateColumns.split(' ').length === 2
-      && [...document.querySelectorAll('[data-estante]')].every(e => [...e.querySelectorAll('[data-familia]')].every(b => b.dataset.familia === e.dataset.estante));
-  }));
-  ok('galería: la etiqueta es de vidrio con su punto y el nombre va en blanco sobre el cuadro', await p.evaluate(() => {
-    const b = [...document.querySelectorAll('[data-familia]')].find(x => x.innerText.includes('Press banca'));
-    const et = b.querySelector('[data-familia-etiqueta]');
-    return /blur/.test(getComputedStyle(et).backdropFilter || getComputedStyle(et).webkitBackdropFilter || '') && !!et.querySelector('i')
-      && [...b.querySelectorAll('span')].some(s => s.textContent === 'Barbell Bench Press' && getComputedStyle(s).color === 'rgb(255, 255, 255)');
-  }));
-  ok('galería: el estante que se desliza arranca alineado con el margen de la página', await p.evaluate(() => {
-    const fila = document.querySelector('[data-estante="movilidad"] > div:last-child');
-    const t = fila.querySelector('[data-familia]').getBoundingClientRect(), tit = document.querySelector('[data-estante="movilidad"] > div:first-child').getBoundingClientRect();
-    return Math.abs(t.left - tit.left) < 1.5;
+  ok('galería: un grupo por tipo en orden, todos en rejilla de dos con la foto 16:9', await p.evaluate(() => {
+    const est = [...document.querySelectorAll('[data-estante]')], fs = est.map(e => e.dataset.estante);
+    const orden = ['movilidad', 'fuerza', 'potencia', 'agilidad', 'resistencia'].filter(f => fs.includes(f));
+    return est.length >= 3 && fs.join() === orden.join() && est.every(e => getComputedStyle(e.lastElementChild).gridTemplateColumns.split(' ').length === 2
+      && [...e.querySelectorAll('[data-familia]')].every(b => b.dataset.familia === e.dataset.estante))
+      && [...document.querySelectorAll('[data-foto-ejercicio]')].every(x => { const q = x.getBoundingClientRect(); return Math.abs(q.width / q.height - 16 / 9) < 0.03; });
   }));
   ok('galería: los filtros sin borde', await p.evaluate(() => [...document.querySelectorAll('[data-view="entrena"] button')].filter(b => b.textContent === 'Todas').every(b => getComputedStyle(b).borderTopStyle === 'none')));
   ok('entreno: sin firma (va solo en el Dash y en «Acerca del programa»)', (await p.locator('[data-view="entrena"] [data-firma]').count()) === 0);
   await probarFamilias(p);
-  await p.getByText('Sentadilla con barra').first().click();
+  await p.locator('[data-familia][data-nombre-es*="Sentadilla con barra"]').first().click();
   await espera(700);
   await foto(p, '07-galeria-ficha');
   ok('ficha de fuerza sin «También mejora»: no sale el cuadro de familia', (await p.locator('[data-ficha-familia]').count()) === 0);
@@ -3023,20 +3008,22 @@ try {
   await p.locator('[data-pagina-calendario-comida]').waitFor({ timeout: 5000 }); await espera(500);
   ok('del chat al calendario de comidas: la barra de escribir se va', await p.locator('[data-barra-escribir]').evaluate(el => getComputedStyle(el).display === 'none'));
   const calC = p.locator('[data-calendario-comidas]');
-  ok('calendario de comidas: con la forma del de entreno (días en verde, casillas blancas)', (await calC.count()) === 1
-    && await calC.getByText('L', { exact: true }).first().evaluate(el => getComputedStyle(el).color !== 'rgb(31, 31, 31)')
-    && await calC.locator('[data-dia-comida]').first().evaluate(el => ['rgb(255, 255, 255)', 'rgb(242, 248, 243)', 'rgb(221, 239, 225)'].includes(getComputedStyle(el).backgroundColor)), await calC.locator('[data-dia-comida]').first().evaluate(el => getComputedStyle(el).backgroundColor).catch(() => 'sin calendario'));
+  ok('calendario de comidas: cada día con su color y su % de la meta, y el título dice cuántos van en meta', (await calC.count()) === 1
+    && /En tu meta \d+ de \d+ días?|Registraste|Aquí vas a ver|Sin registros/.test(await calC.locator('[data-mes-respuesta]').innerText())
+    && await calC.evaluate(c => { const T = { meta: 'rgb(59, 131, 80)', cerca: 'rgb(246, 221, 143)', encima: 'rgb(240, 146, 74)', debajo: 'rgb(169, 198, 239)' };
+      const ds = [...c.querySelectorAll('[data-dia-comida]')], con = ds.filter(d => T[d.dataset.diaComida]);
+      return con.length > 0 && con.every(d => getComputedStyle(d).backgroundColor === T[d.dataset.diaComida] && /\d+%/.test(d.textContent)); }), await calC.innerText().catch(() => 'sin calendario'));
   ok('calendario de comidas: selector estilo Apple (como el de entreno): la activa en píldora blanca con texto verde', await p.locator('[data-pestanas-comida] button').first().evaluate(el => {
     const cs = getComputedStyle(el); return cs.backgroundColor === 'rgb(255, 255, 255)' && cs.color === 'rgb(42, 106, 58)' && el.getAttribute('aria-pressed') === 'true';
   }));
-  ok('calendario de comidas: las gráficas son las del Dash', (await p.locator('[data-grafica-comida]').count()) === 3
-    && (await p.locator('[data-view="calendario-comida"] svg rect').count()) > 10);
+  ok('calendario de comidas: los macros van en una sola tarjeta, con selector', (await p.locator('[data-macros-periodo]').count()) === 1 && (await p.locator('[data-tarjeta="Tus macros"] [role="group"] button').allInnerTexts()).join() === 'Proteína,Carbos,Grasas'
+    && (await p.locator('[data-macros-periodo] [data-barra]').count()) > 10);
   ok('calendario de comidas: sin oliva', await p.evaluate(() => {
     const oliva = /rgb\((1[2-4]\d), (1[4-5]\d), (8\d|9\d)\)|rgb\(212, 218, 184\)|rgb\(74, 82, 56\)/;
     const caja = document.querySelector('[data-view="calendario-comida"]');
     return ![...caja.querySelectorAll('*')].some(el => oliva.test(getComputedStyle(el).color) || oliva.test(getComputedStyle(el).backgroundColor));
   }));
-  await p.locator('[data-view="calendario-comida"] [data-grafica-comida]').first().scrollIntoViewIfNeeded();
+  await p.locator('[data-view="calendario-comida"] [data-macros-periodo]').first().scrollIntoViewIfNeeded();
   await espera(300);
   await foto(p, '10d-graficas-comidas');
   // La vista de un día, con la estética de la marca.
@@ -4185,7 +4172,7 @@ try {
     ok('galería: buscador y botón de filtros como en todas las secciones', await p.locator('[data-buscador-galeria] [data-boton-filtros]').count() === 1);
     await p.getByRole('button', { name: 'Alimentación', exact: true }).click(); await espera(900);
     await p.getByRole('button', { name: 'Calendario', exact: true }).click().catch(() => {}); await espera(1500);
-    ok('lote 26: la leyenda del calendario de comidas deja aire abajo para la barra', await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('[data-leyenda-comida]')).paddingBottom) >= 80));
+    ok('lote 26: el calendario de comidas deja aire abajo para la barra', await p.evaluate(async () => { const t = document.querySelector('[data-tarjeta="Tus macros"]'); let c = t; while (c && !(c.scrollHeight > c.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(c).overflowY))) c = c.parentElement; (c || document.scrollingElement).scrollTop = 99999; await new Promise(r => setTimeout(r, 300)); return t.getBoundingClientRect().bottom <= document.querySelector('[data-barra-v2]').getBoundingClientRect().top + 4; }));
     await p.getByRole('button', { name: 'Chat', exact: true }).click().catch(() => {}); await espera(1500);
     const plegados = await p.locator('[data-texto-plegable]').count();
     ok('lote 26: los avisos largos del chat van plegados a 3 líneas con «Saber más»', plegados >= 1 && await p.locator('[data-saber-mas]').first().isVisible()

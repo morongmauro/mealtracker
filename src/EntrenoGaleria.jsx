@@ -44,11 +44,6 @@ export function armarGaleria(rutinas) {
 // Movilidad y estiramientos. La fuerza va toda en el mismo color y
 // dice además si es empuje o jalón, de tren superior o inferior. Sale del
 // tipo, el patrón y el segmento que el coach le puso en la galería.
-// El velo de abajo de cada tarjeta (visual nueva): el tono oscuro del tipo,
-// para que el texto blanco se lea sobre cualquier cuadro del video. El punto
-// de la etiqueta va en el tono vivo.
-const VELO = { agilidad: '150,90,18', movilidad: '19,116,121', resistencia: '169,46,102', potencia: '170,50,44', fuerza: '52,57,64' };
-const PUNTO = { agilidad: '#E09A3A', movilidad: '#2CA5AA', resistencia: '#D9599A', potencia: '#DA5E55', fuerza: '#9AA1AA' };
 // Los estantes, en este orden: lo que prepara, lo principal y lo de cierre.
 const ORDEN_FAMILIAS = ['movilidad', 'fuerza', 'potencia', 'agilidad', 'resistencia'];
 export { familiaDe, etiquetaDe, FAMILIAS };
@@ -64,83 +59,51 @@ export function tipoFuerza(e) {
   return null;
 }
 
-// ── Tarjeta de la visual nueva ─────────────────────────────────────────────
-// El cuadro del video ocupa toda la tarjeta; abajo, un velo del color del
-// tipo con el nombre en blanco; arriba, la etiqueta de vidrio con su punto.
-function TarjetaV2({ item, alto, alTocar }) {
-  const e = item.ejercicio;
-  const img = miniatura(e);
-  const f = familiaDe(e), fam = FAMILIAS[f];
-  const sub = f === 'fuerza' ? tipoFuerza(e) : null;
-  const musculos = (e.musculos_primarios || []).map(s => MUSCULO_POR_SLUG[s]?.corto).filter(Boolean);
-  const n = nombresEj(e);
+// ── Tarjeta de la visual nueva (dic 2026) ──────────────────────────────────
+// Dos por fila: el cuadro del video completo (16:9) y, debajo, solo el nombre.
+// El tipo ya lo dice el título del grupo; los músculos y el nombre en español
+// siguen en la ficha.
+function FotoNitida({ src }) {
+  // Debajo, el cuadro chico (llega al instante); encima, el grande de YouTube.
+  // El grande no existe en todos los videos: cuando falta, YouTube manda una
+  // imagen gris de 120 px, y entonces se prueba la siguiente.
+  const m = /^(https:\/\/i\.ytimg\.com\/vi\/[^/]+\/)mq(default|[123])\.jpg$/.exec(src || '');
+  const [paso, setPaso] = useState(0), [lista, setLista] = useState(false);
+  const grande = m ? [`${m[1]}sd${m[2]}.jpg`, `${m[1]}hq${m[2]}.jpg`][paso] : null;
+  const capa = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' };
   return (
-    <button data-familia={f} data-fuerza={sub || undefined} onClick={alTocar} style={{
-      position: 'relative', display: 'block', width: '100%', height: alto, padding: 0, border: 'none', borderRadius: 20,
-      overflow: 'hidden', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit',
-      background: `linear-gradient(160deg, ${fam.fondo[0]}, ${fam.fondo[1]})`,
-      boxShadow: '0 2px 6px rgba(31,31,31,0.10), 0 12px 30px rgba(31,31,31,0.18)',
-    }}>
-      {img && <img src={img} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
-      <span aria-hidden="true" data-familia-velo style={{
-        position: 'absolute', inset: 0, pointerEvents: 'none',
-        // Lote 28 (solo Mauro): el velo del color mucho más suave; el nombre
-        // se sigue leyendo por su sombra de texto.
-        background: lote25()
-          ? `linear-gradient(180deg, rgba(${VELO[f]},0) 50%, rgba(${VELO[f]},0.16) 74%, rgba(${VELO[f]},0.42) 100%)`
-          : `linear-gradient(180deg, rgba(${VELO[f]},0) 40%, rgba(${VELO[f]},0.42) 68%, rgba(${VELO[f]},0.82) 100%)`,
-      }} />
-      {lote25() ? (
-        // Lote 28 (solo Mauro): etiqueta sólida del color del tipo, sin el punto.
-        <span data-familia-etiqueta data-solida style={{
-          position: 'absolute', left: 10, top: 10, display: 'inline-flex', alignItems: 'center',
-          padding: '5px 10px', borderRadius: 99, background: fam.color, boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
-          fontSize: 12, fontWeight: 750, color: '#FFFFFF', letterSpacing: '0.01em', }}>{etiquetaDe(e)}</span>
-      ) : (
-      <span data-familia-etiqueta style={{
-        position: 'absolute', left: 10, top: 10, display: 'inline-flex', alignItems: 'center', gap: 6,
-        padding: '5px 10px 5px 8px', borderRadius: 99,
-        background: 'linear-gradient(160deg, rgba(255,255,255,0.46) 0%, rgba(255,255,255,0.26) 100%)',
-        backdropFilter: 'blur(18px) saturate(1.8)', WebkitBackdropFilter: 'blur(18px) saturate(1.8)',
-        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.7), inset 0 0 0 0.8px rgba(255,255,255,0.35), 0 1px 2px rgba(0,0,0,0.10)',
-        fontSize: 12, fontWeight: 700, color: '#FFFFFF', letterSpacing: '0.01em', textShadow: '0 1px 1px rgba(0,0,0,0.18)',
-      }}>
-        <i style={{ width: 7, height: 7, borderRadius: 12, background: PUNTO[f], boxShadow: '0 0 0 2px rgba(255,255,255,0.35)' }} />{etiquetaDe(e)}
+    <>
+      <img src={src} alt="" loading="lazy" style={capa} />
+      {grande && <img key={grande} data-foto-nitida src={grande} alt="" loading="lazy" onError={() => setPaso(paso + 1)}
+        onLoad={(ev) => (ev.currentTarget.naturalWidth <= 120 ? setPaso(paso + 1) : setLista(true))} style={{ ...capa, opacity: lista ? 1 : 0, transition: 'opacity .25s ease' }} />}
+    </>
+  );
+}
+function TarjetaV2({ item, alTocar }) {
+  const e = item.ejercicio, img = miniatura(e), f = familiaDe(e), fam = FAMILIAS[f], n = nombresEj(e);
+  return (
+    <button data-familia={f} data-nombre-es={e.nombre} data-fuerza={(f === 'fuerza' && tipoFuerza(e)) || undefined} onClick={alTocar} style={{
+      display: 'block', width: '100%', minWidth: 0, padding: 0, border: 0, background: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', WebkitTapHighlightColor: 'transparent' }}>
+      <span data-foto-ejercicio style={{ position: 'relative', display: 'grid', placeItems: 'center', aspectRatio: '16 / 9', borderRadius: 16, overflow: 'hidden', background: `linear-gradient(160deg, ${fam.fondo[0]}, ${fam.fondo[1]})`, boxShadow: '0 1px 2px rgba(40,40,30,0.06), 0 6px 16px rgba(60,60,40,0.10)' }}>
+        {img ? <FotoNitida key={img} src={img} /> : <BarbellVacio size={26} color="rgba(255,255,255,0.85)" />}
       </span>
-      )}
-      <span style={{ position: 'absolute', left: 12, right: 12, bottom: 12, color: '#FFFFFF', display: 'block', textShadow: lote25() ? '0 1px 3px rgba(0,0,0,0.35)' : undefined }}>
-        {sub && <span style={{ display: 'block', fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', opacity: 0.78, marginBottom: 3 }}>{sub}</span>}
-        <span style={{ display: 'block', fontSize: 15.5, fontWeight: 750, lineHeight: 1.18, letterSpacing: '-0.01em' }}>{n.grande}</span>
-        {n.chico && <span style={{ display: 'block', fontSize: 12, opacity: 0.82, marginTop: 2, lineHeight: 1.25 }}>{n.chico}</span>}
-        {musculos.length > 0 && <span style={{ display: 'block', fontSize: 12, fontWeight: 600, opacity: 0.7, marginTop: 5 }}>{musculos.slice(0, 2).join(' · ')}</span>}
-      </span>
+      <span style={{ display: 'block', marginTop: 8, fontSize: 15.5, fontWeight: 700, lineHeight: 1.22, letterSpacing: '-0.01em', color: TEXT }}>{n.grande}</span>
     </button>
   );
 }
 
-// Un estante por tipo: la fuerza (lo principal) en rejilla de dos; el resto
-// en fila que se desliza, o a lo ancho si es uno solo.
+// Un grupo por tipo, todos en la misma rejilla de dos.
 function EstantesV2({ visibles, alAbrir }) {
   const grupos = ORDEN_FAMILIAS.map(f => ({ f, items: visibles.filter(x => familiaDe(x.item.ejercicio) === f) })).filter(g => g.items.length);
   return grupos.map(({ f, items }) => (
     <section key={f} data-estante={f}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', margin: '22px 0 10px' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', margin: '24px 0 12px' }}>
         <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', color: TEXT }}>{FAMILIAS[f].texto}</span>
         <span style={{ fontSize: 15, fontWeight: 600, color: TEXT_LIGHT }}>{items.length}</span>
       </div>
-      {f === 'fuerza'
-        ? <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            {items.map(({ item }) => <TarjetaV2 key={item.ejercicio.id} item={item} alto={214} alTocar={() => alAbrir(item)} />)}
-          </div>
-        : items.length === 1
-          ? <TarjetaV2 item={items[0].item} alto={150} alTocar={() => alAbrir(items[0].item)} />
-          : <div style={{ display: 'flex', gap: 12, overflowX: 'auto', margin: '0 -20px', padding: '0 20px 6px', scrollbarWidth: 'none', scrollSnapType: 'x mandatory', scrollPaddingInline: 20 }}>
-              {items.map(({ item }) => (
-                <div key={item.ejercicio.id} style={{ flex: 'none', width: 236, scrollSnapAlign: 'start' }}>
-                  <TarjetaV2 item={item} alto={158} alTocar={() => alAbrir(item)} />
-                </div>
-              ))}
-            </div>}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '18px 12px', alignItems: 'start' }}>
+        {items.map(({ item }) => <TarjetaV2 key={item.ejercicio.id} item={item} alTocar={() => alAbrir(item)} />)}
+      </div>
     </section>
   ));
 }

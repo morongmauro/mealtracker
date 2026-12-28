@@ -19,7 +19,7 @@
 // ejercicios de peso corporal solo se piden reps.
 // ─────────────────────────────────────────────────────────────────────────
 import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Play, Check, CaretDown, CaretUp, Fire, Barbell, Wind, Heartbeat, Trophy, Info, ChatCircleText, Timer, ArrowsClockwise, ClockCounterClockwise, ListBullets, PushPin, VideoCamera } from '@phosphor-icons/react';
+import { Play, Check, CaretDown, CaretUp, CaretRight, Fire, Barbell, Wind, Heartbeat, Trophy, Info, ChatCircleText, Timer, ArrowsClockwise, ClockCounterClockwise, ListBullets, PushPin, VideoCamera } from '@phosphor-icons/react';
 import EntrenoFicha from './EntrenoFicha.jsx';
 import HojaVideo from './EntrenoVideo.jsx';
 import { Hoja, FONDO_TARJETA_HOJA } from './entrenoUI.jsx';
@@ -254,7 +254,7 @@ function Nombres({ e, tam = 17, alTocar }) {
   } : {};
   return (
     <div {...tocable}>
-      <div style={{ fontSize: tam, fontWeight: 800, color: TEXT, lineHeight: 1.18, letterSpacing: '-0.02em' }}>{n.grande}</div>
+      <div style={{ fontSize: tam, fontWeight: 800, color: TEXT, lineHeight: 1.18, letterSpacing: '-0.02em' }}>{n.grande}{alTocar && <CaretRight data-flecha-ficha aria-hidden="true" size={Math.round(tam * 0.88)} weight="bold" color="#8A857A" style={{ display: 'inline', verticalAlign: '-2px', marginLeft: 5 }} />}</div>
       {n.chico && <div style={{ fontSize: 13, color: GRIS, marginTop: 2 }}>{n.chico}</div>}
     </div>
   );
