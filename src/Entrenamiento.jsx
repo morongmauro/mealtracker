@@ -33,10 +33,10 @@ import Respira from './Respira.jsx';
 import Reconocimiento, { COLOR_MODULO } from './Reconocimiento.jsx';
 import { diasConComida } from './resumenMes.js';
 import { motivoTexto } from './Ausencias.jsx';
-import { prepararSonido, sonarInicioDescanso, programarFinDescanso, programarAviso, sonarFinDescanso, contadorActivo } from './sonidoDescanso.js';
+import { prepararSonido, sonarInicioDescanso, programarFinDescanso, programarAviso, sonarFinDescanso } from './sonidoDescanso.js';
 import { partesDelCoach, clasePorPartes, fasesDeTramos, agruparEnTramos, partesDeTramos, conCardio } from './momentos.js';
 import { CaminoRutina, PasoCardio, FilaCardio, CardioHecho, cardioLuego, cardioCorriendo } from './CardioRutina.jsx';
-import { EjercicioV2, CircuitoV2, PAUSA_HECHO_MS, PLIEGUE_MS, queDesliza, SeparadorMomento, CuentaEjercicio, porLado, TipIconos, AvisoComentarios, textoSerieAnterior, siempreCoach, SIN_CARGA, DescansoManual } from './EntrenoEjercicioV2.jsx';
+import { EjercicioV2, CircuitoV2, PAUSA_HECHO_MS, PLIEGUE_MS, queDesliza, SeparadorMomento, CuentaEjercicio, porLado, TipIconos, AvisoComentarios, textoSerieAnterior, siempreCoach, SIN_CARGA } from './EntrenoEjercicioV2.jsx';
 import { rutinaLigera, enPrueba, COLORES_MODULO, aclarar, fondoBlanco } from './vistaApp.js';
 import { Trophy as TrophyV2 } from '@phosphor-icons/react';
 import { Dumbbell, Calendar, ChevronLeft, Check, Play, Loader2, Info, Timer, CloudOff } from 'lucide-react';
@@ -1180,18 +1180,6 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   const datosRef = useRef(null);
   datosRef.current = datos;
 
-  // { reId, seg, re, serie, unidad }: el descanso que no arrancó solo.
-  const [ofrece, setOfrece] = useState(null);
-  const arrancarDescanso = useCallback((seg, re, serie, unidad, silencio = false) => {
-    // El toque deja el audio listo: así el pitido del final puede sonar solo (el
-    // iPhone no deja sonar nada que no arrancó con un toque). Y una nota corta
-    // avisa que empezó el descanso.
-    prepararSonido();
-    if (!silencio) sonarInicioDescanso();
-    setOfrece(null);
-    setDescanso({ segundos: seg, fin: Date.now() + seg * 1000, sigue: loQueSigue(datosRef.current, marcadasRef.current, re, serie, unidad), coach: indicacionDe(datosRef.current, marcadasRef.current, re, serie) });
-  }, []);
-
   // `silencio`: sin la nota de «empieza el descanso» (al acabar un ejercicio
   // por tiempo ya sonó el pitido del final).
   const marcar = useCallback((re, serie, reps, peso, descansoSeg, unidad = 'kg', { silencio = false, corregir = false } = {}) => {
@@ -1225,19 +1213,18 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
     ultimaMarca.current = ahora;
     const hechasLuego = Object.keys({ ...marcadasRef.current, [clave]: true }).length;
     const ultimaDeLaRutina = totalSeriesRef.current > 0 && hechasLuego >= totalSeriesRef.current;
-    // En los dos primeros casos el descanso no se pierde: queda el botón
-    // «Descansar 2:00», igual que si apagó el contador en Ajustes.
-    const aMano = anotando || !contadorActivo();
-    if (aMano || ultimaDeLaRutina) setDescanso(null);
-    if (ultimaDeLaRutina) descansoSeg = 0;
-    setOfrece(null);
+    if (anotando || ultimaDeLaRutina) { setDescanso(null); descansoSeg = 0; }
     // El descanso lo decide quien pinta la fila: entre series de un ejercicio
     // el del ejercicio; en un circuito, el corto entre estaciones o el largo
     // al terminar la vuelta.
     const seg = Number(descansoSeg);
     if (Number.isFinite(seg) && seg > 0) {
-      if (aMano) setOfrece({ clave: re.bloque_id || re.id, seg, re, serie, unidad });
-      else arrancarDescanso(seg, re, serie, unidad, silencio);
+      // El toque de marcar deja el audio listo: así el pitido del final puede
+      // sonar solo (el iPhone no deja sonar nada que no arrancó con un toque).
+      // Y una nota corta avisa que empezó el descanso.
+      prepararSonido();
+      if (!silencio) sonarInicioDescanso();
+      setDescanso({ segundos: seg, fin: Date.now() + seg * 1000, sigue: loQueSigue(datosRef.current, marcadasRef.current, re, serie, unidad), coach: indicacionDe(datosRef.current, marcadasRef.current, re, serie) });
     }
     // La hora del toque viaja con la serie: si espera en la cola sin señal,
     // el coach igual ve cuánto tardó de verdad entre una serie y otra.
@@ -1245,12 +1232,11 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
       rutina_ejercicio_id: re.id, ejercicio_id: re.ejercicio.id,
       serie_num: serie, reps, peso, unidad, completada: true, marcada_en: new Date().toISOString(),
     });
-  }, [escribirSerie, arrancarReloj, arrancarDescanso]);
+  }, [escribirSerie, arrancarReloj]);
 
   const desmarcar = useCallback((re, serie) => {
     const clave = `${re.id}:${serie}`;
     setMarcadas(m => { const n = { ...m }; delete n[clave]; return n; });
-    setOfrece(null);
     tocadas.current[clave] = null;
     escribirSerie({
       rutina_ejercicio_id: re.id, ejercicio_id: re.ejercicio.id,
@@ -1631,9 +1617,6 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
     cortarGuia();
     abrirCompacta(clave);
   };
-  // El botón «Descansar» va bajo el ejercicio abierto (si el de la serie ya se
-  // cerró, bajo el que sigue).
-  const manual = ofrece && !descanso && !cuenta ? { clave: abiertaUno || ofrece.clave, seg: ofrece.seg, alTocar: () => arrancarDescanso(ofrece.seg, ofrece.re, ofrece.serie, ofrece.unidad) } : null;
   // Qué hacer mientras tanto: el siguiente de fuerza sin empezar o, si no hay,
   // cualquiera suelto que falte. Nunca un ejercicio de fuera de la rutina.
   const mientras = (re) => {
@@ -1917,7 +1900,6 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
           antes el bloque salía con UNA fila por ejercicio y no había dónde
           marcar la segunda vuelta ni la tercera. */}
       <CuentaEjercicio.Provider value={ctxCuenta}>
-      <DescansoManual.Provider value={manual}>
       {(ligera || compactaRutina) && tramos.length > 0 && <TipIconos />}
       <AvisoComentarios ejercicios={datos.ejercicios || []}
         alVer={(re) => setNota({ titulo: re.ejercicio.nombre, ejercicio: re.ejercicio, rutina_id: rutinaId, rutina_ejercicio_id: re.id, sesion_id: sesion?.id, coach: re.coach || null, notas_rutina: re.notas || null, ejercicio_id: re.ejercicio && re.ejercicio.id })} />
@@ -1970,7 +1952,6 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
         </React.Fragment>
       ))}
 
-      </DescansoManual.Provider>
       </CuentaEjercicio.Provider>
       {uno && (() => {
         const otro = ocupada ? mientras(ocupada) : null;

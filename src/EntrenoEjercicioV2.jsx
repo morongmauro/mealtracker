@@ -197,22 +197,6 @@ export const textoTiempo = (seg) => (seg < 60 ? `${seg} s` : seg % 60 ? `${Math.
 // { empezar(re, n, seg, descansoSeg, unidad), activa: 'reId:serie' | null }
 export const CuentaEjercicio = createContext(null);
 
-// Cuando el descanso no arrancó solo (marcó dos seguidas, o apagó el contador en
-// Ajustes): queda a un toque, bajo las series del ejercicio abierto.
-// { clave, seg, alTocar }
-export const DescansoManual = createContext(null);
-function BotonDescansar({ clave }) {
-  const d = useContext(DescansoManual);
-  if (!d || d.clave !== clave) return null;
-  return (
-    <div style={{ display: 'flex', justifyContent: 'center', padding: '12px 0 4px' }}>
-      <button data-descansar className="rv2-entra" onClick={d.alTocar} style={{ border: 0, fontFamily: 'inherit', height: 46, padding: '0 20px', borderRadius: 99, background: '#EFEDE7', color: '#1F1F1F', fontSize: 16, fontWeight: 750, display: 'flex', alignItems: 'center', gap: 9, cursor: 'pointer' }}>
-        <Timer size={19} weight="bold" />Descansar {Math.floor(d.seg / 60)}:{String(d.seg % 60).padStart(2, '0')}
-      </button>
-    </div>
-  );
-}
-
 // «La última vez», serie por serie y dicho entero: «Serie 1: 12 reps por lado · 15 kg».
 // Con `unidad` el peso se pasa a la unidad de hoy (la que eligió en
 // «Unidades»); con `soloReps` (peso corporal) no se habla de peso.
@@ -932,7 +916,6 @@ export function EjercicioV2({ re, marcadas, onMarcar, onDesmarcar, unidad = 'kg'
             onMarcar={onMarcar} onDesmarcar={onDesmarcar} />
         ))}
       </div>
-      <BotonDescansar clave={re.id} />
       {/* La máquina ocupada no cambia el ejercicio: cambia el orden. */}
       {uno && alOcupada && hechasN === 0 && (
         <button data-ocupada onClick={alOcupada} style={{ display: 'block', margin: '4px auto -2px', minHeight: 44, padding: '0 16px', border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14.5, fontWeight: 700, color: '#2F6CC4' }}>¿Está ocupada?</button>
@@ -1175,7 +1158,6 @@ function CircuitoUno({ tramo, b, tipo, vueltas, marcadas, onMarcar, onDesmarcar,
                 </div>
               );
             })}
-            <BotonDescansar clave={tramo.clave} />
           </div>
         );
       })}
