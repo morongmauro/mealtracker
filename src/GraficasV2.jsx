@@ -257,12 +257,15 @@ export function ArcoApple({ m, r, grosor, frac, objetivo = frac, color, transici
 
 // La punta: la tapa redonda con su sombrita y, encima, el punto blanco.
 // Va dentro de un grupo ya girado -90° (la punta en (m + r, m) al inicio).
-export function PuntaApple({ m, r, grosor, frac, color, transicion, radioPunto, sombra = true, sinPunto = false }) {
+export function PuntaApple({ m, r, grosor, frac, color, transicion, radioPunto, sombra = true, sinPunto = false, marca = false }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const t = tonos(color);
   return (
-    <g style={{ transform: `rotate(${frac * 360}deg)`, transformOrigin: `${m}px ${m}px`, transition: `transform ${transicion}, opacity .2s`, opacity: frac > 0.02 ? 1 : 0 }}>
-      {t && (
+    <g style={{ transform: `rotate(${frac * 360}deg)`, transformOrigin: `${m}px ${m}px`, transition: `transform ${transicion}, opacity .2s`, opacity: frac > 0.02 || marca ? 1 : 0 }}>
+      {/* El punto amarillo de la pesa rusa de la marca, con su misma proporción
+          (casi el doble del trazo): va en la punta y, en cero, donde empieza. */}
+      {marca && <circle data-punto-marca cx={m + r} cy={m} r={grosor * 0.87} fill="#F2C94C" />}
+      {t && !marca && (
         <>
           {sombra && (
             <defs>
@@ -283,7 +286,7 @@ export function PuntaApple({ m, r, grosor, frac, color, transicion, radioPunto, 
 // `plano` (las cabeceras, junto al objeto 3D): el mismo trazo con su luz
 // hacia la punta, sobre un riel casi blanco y sin sombras, y sin el punto
 // blanco de la punta (dic 2026: no daba ningún dato).
-export function AnilloMarca({ frac, color, tam = 118, grosor = 11, riel = null, etiqueta, plano = false, children }) {
+export function AnilloMarca({ frac, color, tam = 118, grosor = 11, riel = null, etiqueta, plano = false, marca = false, children }) {
   const objetivo = Math.max(0, Math.min(1, Number(frac) || 0));
   const f = useDesdeCero(objetivo);
   const r = (tam - grosor) / 2, m = tam / 2;
@@ -295,7 +298,7 @@ export function AnilloMarca({ frac, color, tam = 118, grosor = 11, riel = null, 
         <ArcoApple m={m} r={r} grosor={grosor} frac={f} objetivo={objetivo} color={color} transicion={`stroke-dashoffset ${curva}`} />
         <g transform={`rotate(-90 ${m} ${m})`}>
           <PuntaApple m={m} r={r} grosor={grosor} frac={f} color={color} transicion={curva}
-            sinPunto={plano && enPrueba()} radioPunto={plano ? grosor * 0.22 : undefined} sombra={!plano} />
+            sinPunto={plano && enPrueba()} marca={marca} radioPunto={plano ? grosor * 0.22 : undefined} sombra={!plano} />
         </g>
       </svg>
       <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>

@@ -228,7 +228,7 @@ export default function CabeceraHoy({ tema = 'entreno', voz, titulo, firma = fal
             {prueba && <div data-aro-disco aria-hidden="true" style={{ position: 'absolute', left: (ARO_G.blob - DISCO) / 2, top: (ARO_G.blob - DISCO) / 2, width: DISCO, height: DISCO, borderRadius: '50%', background: '#FFFFFF' }} />}
             <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
               <CapaActiva.Provider value={activo}>
-              <AnilloMarca plano frac={aro.frac} color={color} tam={ARO_G.tam} grosor={ARO_G.grosor} riel={vidrio ? rielVidrio(color) : 'rgba(255,255,255,0.85)'} etiqueta={aro.pie || aro.titulo}>
+              <AnilloMarca plano marca={prueba} frac={aro.frac} color={color} tam={ARO_G.tam} grosor={ARO_G.grosor} riel={vidrio ? rielVidrio(color) : 'rgba(255,255,255,0.85)'} etiqueta={aro.pie || aro.titulo}>
                 {prueba ? (() => { const Ic = ICONO_BLOB[tema] || ChartBar; return (
                   <div data-icono-blob={tema} style={{ display: 'grid', placeItems: 'center', gap: 3 }}>
                     <Ic size={18} weight="fill" color={color} />
