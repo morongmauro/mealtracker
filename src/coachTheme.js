@@ -21,7 +21,8 @@ export const INFO = '#3b82f6';
 // Macros — serie de colores de gráficas/tags del CRM
 export const C_PROTEIN = '#3b82f6';      // azul
 export const C_CARBS = '#f59e0b';        // ámbar
-export const C_FAT = '#8b5cf6';          // violeta
+export const C_FAT = '#6E9438';          // como en la app: aguacate
+export const C_KCAL = '#3C7BD6';
 export const C_WATER = '#06b6d4';        // cian
 
 // Neutros (slate)

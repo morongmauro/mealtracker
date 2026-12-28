@@ -11,6 +11,7 @@
 // GET  /api/coach-data?action=puntos&user_id=...  → lo de los aros de su Dash (semana, comida 14 días, metas)
 // PATCH /api/coach-data?action=mark_duplicate&user_id=...&duplicate_of=... → marca duplicado
 
+import { TIPOS_AVISO, avisosDe, permiteAviso } from './_avisos.js';
 import { verifyCoachToken } from './coach-auth.js';
 import { firmarPase, DOMINIO_NUEVO } from './_verComo.js';
 import { checkOrigin } from './_guard.js';
@@ -217,6 +218,8 @@ function summarize(row) {
     // el CRM las usa para el listado global "App en pantalla de inicio".
     pwa_installed_at: data.pwa_installed_at || null,
     push_enabled_at: data.push_enabled_at || null,
+    // Lo que apagó en Configuración → Notificaciones: ['dia','coach','ciclo','descanso'].
+    avisos_apagados: TIPOS_AVISO.filter(t => !permiteAviso(avisosDe(data.prefs_dispositivo), t)),
     // Vio el recorrido de la app (fecha, o '1' si fue antes de guardar fecha).
     recorrido_at: data.recorrido_at || null,
     // Ya abrió la app en la dirección nueva (mudanza).

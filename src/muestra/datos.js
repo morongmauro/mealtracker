@@ -140,7 +140,7 @@ export function tablasMuestra(ahora = new Date(), nuevo = false) {
       { id: 'mu-ev3', cliente_id: C, fase_id: null, tipo: 'actividad', titulo: 'Tenis', detalle: 'Cuenta como tu cardio de la semana', duracion_min: 60, fecha: mas(hoy, 2), visible_cliente: true },
       { id: 'mu-ev2', cliente_id: C, fase_id: null, tipo: 'medidas', titulo: 'Medición corporal', fecha: mas(hoy, 6), visible_cliente: true },
     ],
-    evento_registros: [], notas_entreno: [], ausencias: [], comentarios_coach: [], pedidos_cliente: [], videos_tecnica: [], fotos_progreso: [], encuesta_app: [], trainerize_resumen: [],
+    evento_registros: [], notas_entreno: [], ausencias: [], comentarios_coach: [], respuestas_coach: nuevo ? [] : [{ id: 'mu-rc1', cliente_id: C, nota_clave: 'semana:muestra', contexto: 'Nota de la semana', nota: null, texto: 'Tu cadera ya está más estable. Esta semana sube 2,5 kg en hip thrust.', created_at: `${mas(hoy, -1)}T12:00:00Z`, visto_en: null }], pedidos_cliente: [], videos_tecnica: [], fotos_progreso: [], encuesta_app: [], trainerize_resumen: [],
     capsulas_pedidas: nuevo ? [] : [{ id: 'mu-cp1', cliente_id: C, capsula_id: 'ent-04-subir-peso', capsula_titulo: 'Cuándo subir el peso', enviada_en: `${mas(hoy, -1)}T15:00:00Z`, recordada_en: null, respondio_en: null, retirado_en: null, por_su_cuenta: false, fuera_app: false,
       mensaje: 'Vas a llegar al tope de repeticiones en hip thrust. Aquí está cómo decidir cuánto subir.', motivo: null }],
     comunidad_bienvenida: [], comunidad_vistas: [{ id: 'mu-cv', cliente_id: C, vista_en: new Date().toISOString() }],

@@ -20,7 +20,7 @@ import {
 } from './theme.js';
 
 // Colores de avatar rotando por puesto (paleta de la marca)
-const AVATAR_COLORS = [ACCENT, C_PROTEIN, C_FAT, C_CARBS, C_WATER];
+const AVATAR_COLORS = [ACCENT, C_PROTEIN, '#3C7BD6', C_CARBS, C_WATER];
 
 // ── Fechas (strings YYYY-MM-DD, sin sorpresas de zona horaria) ────────────
 function addDays(dateStr, n) {

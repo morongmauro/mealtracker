@@ -10,7 +10,7 @@
 // datos, lo dicen tal cual y sin regaño.
 // ─────────────────────────────────────────────────────────────────────────
 import { IDEAS } from './capsulasIdeas.js';
-import React, { useMemo, useRef, useState, useId, useEffect } from 'react';
+import React, { useMemo, useRef, useState, useId, useEffect, createContext, useContext } from 'react';
 import { CarProfile, Motorcycle, CaretDown, BookOpenText } from '@phosphor-icons/react';
 import { aFecha, sumarDias } from './entrenoDatos.js';
 import { nombresEj } from './v2.js';
@@ -20,7 +20,7 @@ import { MUSCULO_POR_SLUG } from './musculos.js';
 
 const TXT = '#1F1F1F', MUT = '#5F5F64', LINEA = '#EFECE4', CREMA = '#F3F1EB';
 const AMA = '#F2C94C', VERDE = '#46965A', VERDE_T = '#2F7443', AMBAR = '#E9A23B', AMBAR_T = '#8A5A00', AZUL = '#3C7BD6', AZUL_T = '#1E58A6', NAR = '#D9601A', OSC = '#34343A';
-const MACRO = { kcal: VERDE, p: NAR, c: '#E0AE2E', g: AZUL };
+const MACRO = { kcal: AZUL, p: NAR, c: '#E0AE2E', g: '#6E9438' };
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const n1 = (v, d = 1) => Number(v).toLocaleString('es-CO', { maximumFractionDigits: d });
@@ -32,7 +32,41 @@ const lunesDe = (f) => sumarDias(f, -((aFecha(f).getDay() + 6) % 7));
 const red = (v, d = 1) => Math.round(v * 10 ** d) / 10 ** d;
 
 // ── Piezas ────────────────────────────────────────────────────────────────
+// Las gráficas que no son las dos primeras van en una lista: cada fila dice su
+// dato y, al tocarla, abre su gráfica ahí mismo, sin otra caja.
+const EnLista = createContext(false);
+export function ListaGraficas({ filas }) {
+  const [abiertas, setAbiertas] = useState([]), l = filas.filter(Boolean);
+  if (!l.length) return null;
+  return (
+    <section data-lista-graficas style={{ background: '#FFFFFF', borderRadius: 28, padding: '4px 18px', marginTop: 12, boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
+      {l.map((x, j) => { const on = abiertas.includes(x.id); return (
+        <div key={x.id} style={{ borderTop: j ? `1px solid ${LINEA}` : 0 }}>
+          <button type="button" data-fila-grafica={x.id} aria-expanded={on} onClick={() => setAbiertas(a => (on ? a.filter(k => k !== x.id) : [...a, x.id]))} style={{ width: '100%', minHeight: 58, display: 'flex', alignItems: 'center', gap: 10, border: 0, background: 'none', padding: '8px 0', fontFamily: 'inherit', textAlign: 'left', color: TXT, cursor: 'pointer' }}>
+            <b style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, lineHeight: 1.25 }}>{x.titulo}</b>
+            {x.valor && <span style={{ fontSize: 15, color: MUT, textAlign: 'right', maxWidth: '48%', lineHeight: 1.25 }}>{x.valor}</span>}
+            <svg width="15" height="9" viewBox="0 0 15 9" fill="none" stroke="#8A8781" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none', transform: on ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}><path d="M1.5 1.5l6 6 6-6" /></svg>
+          </button>
+          {on && <EnLista.Provider value={true}><div style={{ paddingBottom: 18 }}>{x.ver}</div></EnLista.Provider>}
+        </div>); })}
+    </section>
+  );
+}
+export function lineaFuerza(pesos) {
+  const l = (pesos || []).filter(e => e.puntos.length >= 2 && e.inicio > 0 && e.actual > e.inicio).sort((a, b) => b.actual / b.inicio - a.actual / a.inicio), e = l[0];
+  return e ? { ejercicio: nom(e), sube: red(e.actual - e.inicio), kg: e.puntos.slice(-8).map(p => p.kg) } : null;
+}
+export const valorVolumen = (semanas) => { const l = (semanas || []).slice(0, -1).filter(x => x.volumen_kg > 0).slice(-4); return l.length ? `${n1(l.reduce((a, x) => a + x.volumen_kg, 0) / l.length / 1000)} toneladas` : null; };
+export const valorIntensidad = (dias) => { const l = (dias || []).slice(-8); return l.length ? `${n1(l.reduce((a, x) => a + x.prom, 0) / l.length)} de 10` : null; };
+export const valorMusculos = (m) => { const t = Object.entries(m || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => (MUSCULO_POR_SLUG[k]?.corto || k).toLowerCase()); return t.length ? t.join(' y ') : null; };
 export function Tarjeta({ etiqueta, id = etiqueta, titulo, accion, children, ...resto }) {
+  const enLista = useContext(EnLista);
+  if (enLista) return (
+    <section data-tarjeta={id} {...resto}>
+      {titulo && <h3 data-respuesta style={{ margin: '2px 0 0', fontSize: 19, lineHeight: 1.25, fontWeight: 800, color: TXT, letterSpacing: '-0.02em', textWrap: 'balance' }}>{titulo}</h3>}
+      {children}
+    </section>
+  );
   return (
     <section data-tarjeta={id} {...resto} style={{ background: '#FFFFFF', borderRadius: 28, padding: '18px 18px 16px', marginTop: 12, boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 24 }}>
@@ -180,34 +214,43 @@ const veredicto = (dias, meta) => {
 };
 const Dicho = ({ d, meta }) => { const x = Math.round(d.kcal - meta), e = estado(d.kcal, meta); return <><B>{n1(d.kcal, 0)} kcal</B>{e === 'ok' ? ', en tu meta' : x > 0 ? `, te pasaste ${n1(x, 0)}` : `, te faltaron ${n1(-x, 0)}`}.</>; };
 const Macros = ({ d }) => <><br />Proteína {n1(d.p, 0)} g, carbos {n1(d.c, 0)} g, grasas {n1(d.g, 0)} g.</>;
-export function ArosComida({ dias, meta, proteina, metaP, accion }) {
+export function BarrasComida({ dias, meta, promedio = {}, metas = {}, accion }) {
   const [ref, w] = useAncho();
   const [i, setI] = useState(null);
-  const s = w / 7, r = Math.max(10, Math.min(16.5, s / 2 - 5.5)), c = 2 * Math.PI * r, sel = i != null ? dias[i] : null;
+  const alto = 78, max = Math.max(meta * 1.12, ...dias.map(d => d.kcal || 0)), h = (v) => (v / max) * alto, s = w / 7, bw = Math.min(40, s - 8), sel = i != null ? dias[i] : null;
+  const M = ['p', 'c', 'g'].filter(k => Number(metas[k]) > 0 && promedio[k]?.valor != null), nom = { p: 'Proteína', c: 'Carbos', g: 'Grasas' };
   return (
     <Tarjeta etiqueta="Alimentación" titulo={veredicto(dias, meta)} accion={accion}>
-      <div ref={ref} data-aros-comida style={{ marginTop: 14, minHeight: 90 }}>
-        {w > 0 && <svg width={w} height="90" style={{ display: 'block' }}>
+      <div ref={ref} data-barras-comida style={{ marginTop: 14, minHeight: alto + 46 }}>
+        {w > 0 && <svg width={w} height={alto + 46} style={{ display: 'block' }}>
           {dias.map((d, j) => {
-            const x = j * s + s / 2, e = estado(d.kcal, meta), dif = Math.round((d.kcal || 0) - meta), sube = e === 'alto' ? 1 : -1;
+            const x = j * s + s / 2, e = estado(d.kcal, meta), dif = Math.round((d.kcal || 0) - meta), a = d.kcal != null ? Math.max(6, h(d.kcal)) : 4;
             return (
               <g key={d.fecha} data-dia-meta={e} role="button" aria-label={`${larga(d.fecha)}: ${d.kcal ? `${n1(d.kcal, 0)} kcal` : 'sin registro'}`} onClick={() => setI(i === j ? null : j)} style={{ cursor: 'pointer', opacity: sel && i !== j ? 0.4 : 1, transition: 'opacity .2s' }}>
-                <rect x={j * s} y="0" width={s} height="90" fill="transparent" />
-                <circle cx={x} cy="21" r={r} fill="none" stroke={LINEA} strokeWidth={r < 16 ? 5.5 : 7} />
-                {d.kcal != null && <circle cx={x} cy="21" r={r} fill="none" stroke={e === 'ok' ? VERDE : AMBAR} strokeWidth={r < 16 ? 5.5 : 7} strokeLinecap="round" strokeDasharray={`${c * Math.min(1, d.kcal / meta)} ${c}`} transform={`rotate(-90 ${x} 21)`} />}
-                {e === 'ok' ? <Tick x={x} y={21} c={VERDE_T} /> : e !== 'sin' && <path d={`M${x},${21 + 5.5 * sube}v${-11 * sube}m-4.5,${4.5 * sube}l4.5,${-4.5 * sube}l4.5,${4.5 * sube}`} fill="none" stroke={AMBAR_T} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />}
-                <Texto x={x} y={62} p={i === j ? 800 : 600} c={i === j ? TXT : MUT}>{letra(d.fecha)}</Texto>
-                {(e === 'alto' || e === 'bajo') && <Texto x={x} y={82} p={800} c={AMBAR_T}>{dif > 0 ? '+' : '−'}{n1(Math.abs(dif), 0)}</Texto>}
+                <rect x={j * s} y="0" width={s} height={alto + 46} fill="transparent" />
+                <rect className="gd-sube" style={{ animationDelay: `${j * 45}ms`, transformOrigin: `${x}px ${alto}px` }} x={x - bw / 2} y={alto - a} width={bw} height={a} rx={Math.min(10, a / 2)} fill={e === 'sin' ? LINEA : e === 'ok' ? VERDE : AMBAR} />
+                {e === 'ok' && a > 34 && <path d={`M${x - 5.5},${alto - 15}l4,4l7,-8`} fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />}
+                <Texto x={x} y={alto + 21} p={i === j ? 800 : 600} c={i === j ? TXT : MUT}>{letra(d.fecha)}</Texto>
+                {(e === 'alto' || e === 'bajo') && <Texto x={x} y={alto + 41} p={800} c={AMBAR_T}>{dif > 0 ? '+' : '−'}{n1(Math.abs(dif), 0)}</Texto>}
               </g>
             );
           })}
+          <line x1="0" x2={w} y1={alto - h(meta)} y2={alto - h(meta)} stroke={TXT} strokeWidth="1.6" strokeDasharray="1.6 5" strokeLinecap="round" pointerEvents="none" />
         </svg>}
+        <style>{'.gd-sube{animation:gdSube .5s cubic-bezier(.2,.8,.2,1) both}@keyframes gdSube{from{transform:scaleY(.05)}to{transform:none}}@media (prefers-reduced-motion:reduce){.gd-sube{animation:none}}'}</style>
       </div>
-      <Nota data-meta-dia={sel ? '1' : undefined} style={{ marginTop: 4 }}>{sel ? <>{larga(sel.fecha)}: {sel.kcal ? <><Dicho d={sel} meta={meta} /><Macros d={sel} /></> : <B>sin registro.</B>}</> : <>El aro lleno es tu meta: <B>{n1(meta, 0)} kcal</B>.</>}</Nota>
-      {metaP && proteina != null && (
-        <div style={{ borderTop: `1px solid ${LINEA}`, marginTop: 14, paddingTop: 12 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 15, color: MUT }}><b style={{ fontSize: 16, color: TXT }}>Proteína</b><span><B>{n1(proteina, 0)}</B> de {n1(metaP, 0)} g al día</span></div>
-          <div style={{ height: 12, borderRadius: 9, background: LINEA, marginTop: 9, overflow: 'hidden' }}><div style={{ height: 12, borderRadius: 9, width: `${Math.min(100, (proteina / metaP) * 100)}%`, background: NAR }} /></div>
+      <Nota data-meta-dia={sel ? '1' : undefined} style={{ marginTop: 2 }}>{sel ? <>{larga(sel.fecha)}: {sel.kcal ? <><Dicho d={sel} meta={meta} /><Macros d={sel} /></> : <B>sin registro.</B>}</> : <>La línea es tu meta: <B>{n1(meta, 0)} kcal</B>.</>}</Nota>
+      {M.length > 0 && (
+        <div data-macros-dash style={{ borderTop: `1px solid ${LINEA}`, marginTop: 14, paddingTop: 13 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${M.length}, minmax(0,1fr))`, gap: 8, textAlign: 'center', color: TXT }}>
+            {M.map(k => { const v = promedio[k].valor, m = Number(metas[k]); return (
+              <div key={k} data-macro-dash={k}>
+                <FiguraMacro k={k} parte={Math.abs(v - m) <= m * 0.1 ? 1 : v / m} lado={58} />
+                <b style={{ display: 'block', fontSize: 15, fontWeight: 750, marginTop: 6 }}>{nom[k]}</b>
+                <span style={{ display: 'block', fontSize: 14.5, color: MUT, lineHeight: 1.2 }}><b style={{ color: TXT, fontWeight: 800 }}>{n1(v, 0)}</b> <span style={{ whiteSpace: 'nowrap' }}>de {n1(m, 0)} g</span></span>
+              </div>); })}
+          </div>
+          <Nota style={{ marginTop: 9 }}>Lo que comes al día, en promedio.</Nota>
         </div>
       )}
     </Tarjeta>
@@ -652,7 +695,7 @@ export function Calorias({ history, meta, hoy }) {
 const GRUPOS = [
   ['proteina', 'Proteína', 'p', ['#A8460B', '#C2540F', '#E98343', '#F2A673', '#F7C6A3'], (n) => `${n}: tu mayor fuente de proteína`],
   ['carbos', 'Carbos', 'c', ['#7A5A0C', '#93700F', '#E0AE2E', '#EBC768', '#F5E1A8'], (n) => `${n}: de donde más carbos sacas`],
-  ['grasa', 'Grasas', 'g', ['#1E58A6', '#2F6CC4', '#7FA9E6', '#A8C5EF', '#CFDFF7'], (n) => `${n}: tu mayor fuente de grasa`],
+  ['grasa', 'Grasas', 'g', ['#46611F', '#57782A', '#93B363', '#B5CC8F', '#D6E3BE'], (n) => `${n}: tu mayor fuente de grasa`],
   ['repetido', 'Más repetidos', 'veces', ['#2E2E33', '#4A4A50', '#B9B5A9', '#CFCBC0', '#E3DFD5'], (n) => `${n}: lo que más repites`],
 ];
 const reparte = (l, min) => { const t = l.reduce((a, x) => a + x, 0) || 1, q = l.map(x => Math.max(min, x / t)), s = q.reduce((a, x) => a + x, 0); return q.map(x => x / s); };
@@ -866,12 +909,12 @@ const FIGURA = {
     <circle cx="60" cy="78" r="19" fill={C ? '#8A5A33' : '#D9D3C5'} /><path d="M50 74C52 68 56 65 61 65" fill="none" stroke="#fff" strokeOpacity="0.45" strokeWidth="4.5" strokeLinecap="round" />
   </>,
 };
-function FiguraMacro({ k, parte }) {
+function FiguraMacro({ k, parte, lado = 76 }) {
   const id = `fig${useId().replace(/[^a-z0-9]/gi, '')}`, [ya, setYa] = useState(false);
   useEffect(() => { const t = setTimeout(() => setYa(true), 120); return () => clearTimeout(t); }, []);
   const f = !ya ? 0 : Math.max(0, Math.min(1, parte));
   return (
-    <svg data-figura={k} data-parte={parte.toFixed(2)} width="76" height="76" viewBox="0 0 120 120" aria-hidden="true" style={{ display: 'block', margin: '0 auto', maxWidth: '100%' }}>
+    <svg data-figura={k} data-parte={parte.toFixed(2)} width={lado} height={lado} viewBox="0 0 120 120" aria-hidden="true" style={{ display: 'block', margin: '0 auto', maxWidth: '100%' }}>
       <defs><clipPath id={id}><rect x="0" y="120" width="120" height="124" style={{ transform: `translateY(${-(f >= 1 ? 122 : f ? 6 + f * 106 : 0)}px)`, transition: 'transform .9s cubic-bezier(.2,.8,.2,1)' }} /></clipPath></defs>
       {FIGURA[k](false)}<g clipPath={`url(#${id})`}>{FIGURA[k](true)}</g>
     </svg>

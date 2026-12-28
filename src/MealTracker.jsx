@@ -62,7 +62,7 @@ import { aplicarV2 } from './v2-fuentes.js';
 import { BotonVentana } from './VentanaMarca.jsx';
 import { C_FAT_TEXTO, C_PROTEIN_TEXTO, RADIO,
   ACCENT, ACCENT_DARK, ACCENT_PASTEL, ACCENT_LIGHT,
-  C_PROTEIN, C_PROTEIN_PASTEL, C_CARBS, C_CARBS_TEXTO, C_CARBS_PASTEL, C_FAT, C_FAT_PASTEL, C_WATER,
+  C_PROTEIN, C_PROTEIN_PASTEL, C_CARBS, C_CARBS_TEXTO, C_CARBS_PASTEL, C_FAT, C_FAT_PASTEL, C_KCAL, C_KCAL_TEXTO, C_WATER,
   BG, BG_STAINS, BG_STAINS_DASH, BG_STAINS_ENTRENO, BG_STAINS_WARM, BG_STAINS_COOL, SURFACE, SURFACE_2, BORDER, BORDER_SOFT, TEXT, TEXT_MUTED, TEXT_LIGHT,
   SUCCESS, WARN, DANGER, DANGER_SOFT, FONT_UI, FONT_DISPLAY, SHADOW_RAISED,
   SECCION,
@@ -83,6 +83,7 @@ import { pedirInstalarPrimero } from './instalarPrimeroEstado.js';
 import { leerAprendizajeConCache } from './aprendizaje.js';
 import { fijarHistoriaComida } from './resumenMes.js';
 import { usoSeccion, usoAvisoCiclo } from './usoApp.js';
+import { LineaComida } from './LineaGraficas.jsx';
 
 // Lo que abre en la app, para el coach (Enganche en el CRM): una vez por día y
 // sección, y solo si se queda en ella 2 s (al abrir, la app pasa un instante
@@ -865,6 +866,11 @@ export default function MealTracker() {
   // Lo que se pide al Dash desde «Más» (Configuración, Comunidad).
   const [dashPedido, setDashPedido] = useState(null);
   const irSubV2Ref = useRef(null);
+  const verGraficasRef = useRef(null);
+  useEffect(() => {
+    const f = (e) => { if (verGraficasRef.current) verGraficasRef.current(e.detail); };
+    window.addEventListener('mt:graficas', f); return () => window.removeEventListener('mt:graficas', f);
+  }, []);
   // Al entrar (o al pasar a la compacta), si estaba en el Dash, abre en lo
   // que toca hoy: el Dash vive en «Más».
   useEffect(() => {
@@ -6086,6 +6092,8 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
     if (dest === 'config' || dest === 'comunidad') setDashPedido({ v: dest, n: Date.now() });
   };
   irSubV2Ref.current = irSubV2;
+  // La línea de Entreno y de Comida: abre sus gráficas del Dash.
+  verGraficasRef.current = (que) => { irSubV2('dash'); setDashPedido({ v: que, desde: que, n: Date.now() }); };
   const irSeccionV2 = (sec) => {
     if (sec === 'dash') return irSubV2('dash');
     if (sec === 'entreno') return irSubV2('entreno', 'hoy');
@@ -6103,7 +6111,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
         zIndex: 0,
         background: [
           `radial-gradient(55% 42% at 8% 0%, rgba(247,243,232,0.9), transparent 70%)`,
-          ...((v2 && MANCHAS_V2[seccionV2]) || [`${ACCENT_PASTEL}4D`, `${C_PROTEIN_PASTEL}33`, `${C_FAT_PASTEL}30`]).map((c, i) => [
+          ...((v2 && MANCHAS_V2[seccionV2]) || [`${ACCENT_PASTEL}4D`, `${C_PROTEIN_PASTEL}33`, '#CFE0F630']).map((c, i) => [
             `radial-gradient(48% 40% at 96% 12%, ${c}, transparent 70%)`,
             `radial-gradient(45% 38% at 22% 58%, ${c}, transparent 72%)`,
             `radial-gradient(50% 42% at 96% 94%, ${c}, transparent 72%)`,
@@ -6478,7 +6486,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
             <>
               <div className="flex items-start justify-between gap-1">
                 {[
-                  { k: 'kcal', el: <CompactMacro val={totals.kcal} goal={goals.kcal} color={ACCENT} label="kcal" /> },
+                  { k: 'kcal', el: <CompactMacro val={totals.kcal} goal={goals.kcal} color={C_KCAL} label="kcal" /> },
                   { k: 'p', el: <CompactMacro val={totals.p} goal={goals.p} color={C_PROTEIN} label="P" unit="g" /> },
                   { k: 'c', el: <CompactMacro val={totals.c} goal={goals.c} color={C_CARBS} label="C" unit="g" /> },
                   { k: 'g', el: <CompactMacro val={totals.g} goal={goals.g} color={C_FAT} label="G" unit="g" /> },
@@ -6488,7 +6496,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
               </div>
               {macroTip && MACRO_INFO[macroTip] && (
                 <div className="text-[12px] text-center mt-1.5 px-1 fade-up" style={{ color: TEXT_MUTED, lineHeight: 1.35 }}>
-                  <strong style={{ color: macroTip === 'kcal' ? ACCENT_DARK : macroTip === 'p' ? C_PROTEIN_TEXTO : macroTip === 'c' ? C_CARBS_TEXTO : C_FAT_TEXTO }}>{MACRO_INFO[macroTip].t}</strong> {MACRO_INFO[macroTip].d}
+                  <strong style={{ color: macroTip === 'kcal' ? C_KCAL_TEXTO : macroTip === 'p' ? C_PROTEIN_TEXTO : macroTip === 'c' ? C_CARBS_TEXTO : C_FAT_TEXTO }}>{MACRO_INFO[macroTip].t}</strong> {MACRO_INFO[macroTip].d}
                 </div>
               )}
             </>
@@ -6498,7 +6506,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
                   el botón "Mi semana" de abajo es lo único que abre el panel. */}
               <div className="grid grid-cols-4 gap-1">
                 {[
-                  { k: 'kcal', ring: <GlassRing val={totals.kcal} goal={goals.kcal} color={ACCENT} label="Calorías" unit="" /> },
+                  { k: 'kcal', ring: <GlassRing val={totals.kcal} goal={goals.kcal} color={C_KCAL} label="Calorías" unit="" /> },
                   { k: 'p', ring: <GlassRing val={totals.p} goal={goals.p} color={C_PROTEIN} label="Proteína" unit="g" /> },
                   { k: 'c', ring: <GlassRing val={totals.c} goal={goals.c} color={C_CARBS} label="Carbos" unit="g" /> },
                   { k: 'g', ring: <GlassRing val={totals.g} goal={goals.g} color={C_FAT} label="Grasas" unit="g" /> },
@@ -6510,7 +6518,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
               </div>
               {macroTip && MACRO_INFO[macroTip] && (
                 <div className="text-[12px] text-center mt-2 px-2 fade-up" style={{ color: TEXT_MUTED, lineHeight: 1.4 }}>
-                  <strong style={{ color: macroTip === 'kcal' ? ACCENT_DARK : macroTip === 'p' ? C_PROTEIN_TEXTO : macroTip === 'c' ? C_CARBS_TEXTO : C_FAT_TEXTO }}>{MACRO_INFO[macroTip].t}</strong> {MACRO_INFO[macroTip].d}
+                  <strong style={{ color: macroTip === 'kcal' ? C_KCAL_TEXTO : macroTip === 'p' ? C_PROTEIN_TEXTO : macroTip === 'c' ? C_CARBS_TEXTO : C_FAT_TEXTO }}>{MACRO_INFO[macroTip].t}</strong> {MACRO_INFO[macroTip].d}
                 </div>
               )}
               {/* El acceso a "Mi Semana" vive SOLO en el header — tenerlo
@@ -6868,7 +6876,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
                       (tres aros vacíos no dicen nada). */}
                   <div className="relative flex items-start" style={{ marginTop: v2 ? 8 : 14 }} data-aros-hoy={v2 && !entries.length ? 'solo-kcal' : 'todos'}>
                     {[
-                      { k: 'kcal', v: totals.kcal, g: goals.kcal, c: v2 ? '#46965A' : ACCENT, size: v2 ? 60 : 62, u: '', grad: true },
+                      { k: 'kcal', v: totals.kcal, g: goals.kcal, c: C_KCAL, size: v2 ? 60 : 62, u: '', grad: true },
                       { k: 'Proteína', v: totals.p, g: goals.p, c: C_PROTEIN, size: v2 ? 60 : 54, u: 'g' },
                       { k: 'Carbos', v: totals.c, g: goals.c, c: C_CARBS, size: v2 ? 60 : 54, u: 'g' },
                       { k: 'Grasas', v: totals.g, g: goals.g, c: C_FAT, size: v2 ? 60 : 54, u: 'g' },
@@ -6898,6 +6906,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
                   {v2 && !entries.length && (
                     <div data-macros-luego className="text-[12px] text-center" style={{ color: TEXT_LIGHT, marginTop: '8px' }}>Proteína, carbos y grasas aparecen con tu primera comida.</div>
                   )}
+                  {v2 && <LineaComida history={history} meta={goals?.kcal} />}
                 </>
               )}
             </div>
@@ -8833,7 +8842,7 @@ const PALETA_CHAT = { ACCENT, ACCENT_DARK, ACCENT_PASTEL, ACCENT_LIGHT, BORDER }
 const FONDO_V2 = '#F3F1EB';
 const VERDE_V2 = '#2F7F45';
 const SOMBRA_TARJETA_V2 = '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.06)';
-const COLOR_MACRO_V2 = { kcal: '#46965A', p: C_PROTEIN, c: C_CARBS, g: C_FAT };
+const COLOR_MACRO_V2 = { kcal: C_KCAL, p: C_PROTEIN, c: C_CARBS, g: C_FAT };
 const PALETA_CHAT_V2 = { ACCENT: '#46965A', ACCENT_DARK: '#2A6A3A', ACCENT_PASTEL: '#E9E5DB', ACCENT_LIGHT: '#F4F1EB', BORDER: 'rgba(31,31,31,0.12)' };
 // Las burbujas, al estilo de las tarjetas del Dash: blancas, sin degradados
 // ni bordes, sombra suave. Las del cliente en un verde muy tenue.
@@ -9164,7 +9173,7 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, on
       : /aprend|recurso/.test(tagLow) ? { tint: '#C4DEE9', ink: '#2E6A8A', icon: C_WATER }
       : /coach|meta|recordatorio/.test(tagLow) ? { tint: ACCENT_PASTEL, ink: ACCENT_DARK, icon: ACCENT }
       : /atenci|alerta|ojo/.test(tagLow) ? { tint: '#EBD3B0', ink: '#8F5716', icon: WARN }
-      : { tint: C_FAT_PASTEL, ink: C_FAT, icon: C_FAT };
+      : { tint: '#CFE0F6', ink: C_KCAL, icon: C_KCAL };
     return (
       <div className="flex justify-start fade-up">
         <div className="max-w-[92%] px-4 py-3.5 rounded-[22px] rounded-bl-lg text-[14px]" style={{
@@ -9196,7 +9205,7 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, on
           {message.showLearnButton && typeof onOpenLearning === 'function' && (
             <button onClick={() => onOpenLearning(message.learnTarget)}
               className="mt-2.5 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold active:scale-95 transition"
-              style={{ background: C_FAT, color: '#fff' }}>
+              style={{ background: C_KCAL, color: '#fff' }}>
               <GraduationCap size={13} /> {message.learnLabel || 'Abrir Aprendizaje'}
             </button>
           )}
@@ -9226,7 +9235,7 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, on
             {(d.items || []).map(it => `${it.name}${it.amount ? ' · ' + it.amount : ''}`).join(' · ')}
           </div>
           <div className="flex gap-3 text-xs num mb-2">
-            <span style={{ color: ACCENT, fontWeight: 600 }}>{Math.round(d.kcal || 0)} kcal</span>
+            <span style={{ color: C_KCAL_TEXTO, fontWeight: 600 }}>{Math.round(d.kcal || 0)} kcal</span>
             <span style={{ color: C_PROTEIN_TEXTO }}>P {Math.round(d.p || 0)}g</span>
             <span style={{ color: C_CARBS_TEXTO }}>C {Math.round(d.c || 0)}g</span>
             <span style={{ color: C_FAT_TEXTO }}>G {Math.round(d.g || 0)}g</span>
@@ -9287,7 +9296,7 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, on
           <div className="text-base font-semibold mb-1" style={{ color: TEXT }}>{d.food}</div>
           <div className="text-xs num mb-2" style={{ color: TEXT_LIGHT }}>{d.amount}</div>
           <div className="flex gap-3 text-xs num">
-            <span style={{ color: ACCENT, fontWeight: 600 }}>{fmt0(d.kcal)} kcal</span>
+            <span style={{ color: C_KCAL_TEXTO, fontWeight: 600 }}>{fmt0(d.kcal)} kcal</span>
             <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(d.p)} g</span>
             <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(d.c)} g</span>
             <span style={{ color: C_FAT_TEXTO }}>G {fmt1(d.g)} g</span>
@@ -9347,7 +9356,7 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, on
                     ))}
                   </ul>
                   <div className="flex gap-3 text-[12px] num mb-2">
-                    <span style={{ color: ACCENT, fontWeight: 600 }}>{fmt0(totalK)} kcal</span>
+                    <span style={{ color: C_KCAL_TEXTO, fontWeight: 600 }}>{fmt0(totalK)} kcal</span>
                     <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(totalP)}</span>
                     <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(totalC)}</span>
                     <span style={{ color: C_FAT_TEXTO }}>G {fmt1(totalG)}</span>
@@ -9370,7 +9379,7 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, on
             <div className="mt-3 pt-3 border-t" style={{ borderColor: BORDER_SOFT }}>
               <div className="text-[12px] font-semibold mb-1" style={{ color: TEXT_MUTED }}>Quedarías hoy en</div>
               <div className="flex gap-3 text-[12px] num">
-                <span style={{ color: ACCENT, fontWeight: 600 }}>{fmt0(after.kcal)} kcal</span>
+                <span style={{ color: C_KCAL_TEXTO, fontWeight: 600 }}>{fmt0(after.kcal)} kcal</span>
                 <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(after.p)}</span>
                 <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(after.c)}</span>
                 <span style={{ color: C_FAT_TEXTO }}>G {fmt1(after.g)}</span>
@@ -9462,7 +9471,7 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, on
                     ))}
                   </ul>
                   <div className="flex gap-3 text-[12px] num mb-2">
-                    <span style={{ color: ACCENT, fontWeight: 600 }}>{fmt0(totalK)} kcal</span>
+                    <span style={{ color: C_KCAL_TEXTO, fontWeight: 600 }}>{fmt0(totalK)} kcal</span>
                     <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(totalP)}</span>
                     <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(totalC)}</span>
                     <span style={{ color: C_FAT_TEXTO }}>G {fmt1(totalG)}</span>
@@ -9485,7 +9494,7 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, on
             <div className="mt-3 pt-3 border-t" style={{ borderColor: BORDER_SOFT }}>
               <div className="text-[12px] font-semibold mb-1" style={{ color: TEXT_MUTED }}>Suma ajustada</div>
               <div className="flex gap-3 text-[12px] num">
-                <span style={{ color: ACCENT, fontWeight: 600 }}>{fmt0(after.kcal)} kcal</span>
+                <span style={{ color: C_KCAL_TEXTO, fontWeight: 600 }}>{fmt0(after.kcal)} kcal</span>
                 <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(after.p)}</span>
                 <span style={{ color: C_CARBS_TEXTO }}>C {fmt1(after.c)}</span>
                 <span style={{ color: C_FAT_TEXTO }}>G {fmt1(after.g)}</span>
@@ -9975,7 +9984,7 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, on
               <div className="pt-2">
                 <div className="text-[12px] font-semibold mb-2" style={{ color: TEXT_LIGHT }}>Total acumulado</div>
                 <div className="space-y-1.5 text-xs">
-                  <Row label="Calorías" val={`${fmt0(message.totals.kcal)} / ${fmt0(goals.kcal)}`} diff={goals.kcal - message.totals.kcal} unit="kcal" color={ACCENT} />
+                  <Row label="Calorías" val={`${fmt0(message.totals.kcal)} / ${fmt0(goals.kcal)}`} diff={goals.kcal - message.totals.kcal} unit="kcal" color={C_KCAL} />
                   <Row label="Proteína" val={`${fmt1(message.totals.p)} / ${fmt1(goals.p)}`} diff={goals.p - message.totals.p} unit="g" color={C_PROTEIN} />
                   <Row label="Carbos" val={`${fmt1(message.totals.c)} / ${fmt1(goals.c)}`} diff={goals.c - message.totals.c} unit="g" color={C_CARBS} />
                   <Row label="Grasas" val={`${fmt1(message.totals.g)} / ${fmt1(goals.g)}`} diff={goals.g - message.totals.g} unit="g" color={C_FAT} />
@@ -10009,7 +10018,7 @@ const MessageBubble = memo(function MessageBubble({ message: mensajeOriginal, on
             <span className="text-[12px] font-semibold" style={{ color: ACCENT_DARK }}>Resumen del día</span>
           </div>
           <div className="space-y-2 text-xs">
-            <Row label="Calorías" val={`${fmt0(totals.kcal)} / ${fmt0(goals.kcal)}`} diff={goals.kcal - totals.kcal} unit="kcal" color={ACCENT} />
+            <Row label="Calorías" val={`${fmt0(totals.kcal)} / ${fmt0(goals.kcal)}`} diff={goals.kcal - totals.kcal} unit="kcal" color={C_KCAL} />
             <Row label="Proteína" val={`${fmt1(totals.p)} / ${fmt1(goals.p)}`} diff={goals.p - totals.p} unit="g" color={C_PROTEIN} />
             <Row label="Carbos" val={`${fmt1(totals.c)} / ${fmt1(goals.c)}`} diff={goals.c - totals.c} unit="g" color={C_CARBS} />
             <Row label="Grasas" val={`${fmt1(totals.g)} / ${fmt1(goals.g)}`} diff={goals.g - totals.g} unit="g" color={C_FAT} />
@@ -11554,7 +11563,7 @@ function VistaDia({ fecha, setFecha, hoy, historia, detalle, goals, onBorrarComi
     const flecha = { width: 44, height: 44, borderRadius: 99, border: 0, background: '#FFFFFF', boxShadow: sombra, display: 'grid', placeItems: 'center', cursor: 'pointer' };
     const r1 = (x) => fmt1(x ?? 0);
     const MACRO = [
-      { k: 'kcal', t: 'Calorías', u: '', color: '#46965A' },
+      { k: 'kcal', t: 'Calorías', u: '', color: C_KCAL },
       { k: 'p', t: 'Proteína', u: 'g', color: C_PROTEIN },
       { k: 'c', t: 'Carbos', u: 'g', color: C_CARBS },
       { k: 'g', t: 'Grasa', u: 'g', color: C_FAT },
@@ -11684,7 +11693,7 @@ function VistaDia({ fecha, setFecha, hoy, historia, detalle, goals, onBorrarComi
       ) : (
         <>
           <div className="grid grid-cols-4 gap-2 mb-3">
-            <Stat label="kcal" val={datos.kcal} goal={goals?.kcal} color={ACCENT} />
+            <Stat label="kcal" val={datos.kcal} goal={goals?.kcal} color={C_KCAL} />
             <Stat label="P" val={datos.p} goal={goals?.p} color={C_PROTEIN} unit="g" />
             <Stat label="C" val={datos.c} goal={goals?.c} color={C_CARBS} unit="g" />
             <Stat label="G" val={datos.g} goal={goals?.g} color={C_FAT} unit="g" />
@@ -12132,7 +12141,7 @@ function WellbeingModal({ name, existing, onSave, onClose }) {
 
       <Row label="Energía" hint="1 bajón · 5 con todo" value={energy} setValue={setEnergy} color={ACCENT} />
       <Row label="Hambre" hint="1 saciado · 5 con mucha hambre" value={hunger} setValue={setHunger} color={C_PROTEIN} />
-      <Row label="Ánimo" hint="1 mal · 5 muy bien" value={mood} setValue={setMood} color={C_FAT} />
+      <Row label="Ánimo" hint="1 mal · 5 muy bien" value={mood} setValue={setMood} color={C_KCAL} />
 
       <button onClick={() => onSave(energy, hunger, mood)}
         className="w-full py-3.5 rounded-2xl text-[15px] font-semibold transition active:scale-[0.98] flex items-center justify-center gap-2"
@@ -12178,7 +12187,7 @@ function PerfectDayModal({ name, totals, goals, onClose }) {
             </div>
             <div className="grid grid-cols-4 gap-2 mb-6">
               {[
-                { l: 'kcal', v: totals.kcal, c: ACCENT },
+                { l: 'kcal', v: totals.kcal, c: C_KCAL },
                 { l: 'P', v: `${totals.p}g`, c: C_PROTEIN },
                 { l: 'C', v: `${totals.c}g`, c: C_CARBS },
                 { l: 'G', v: `${totals.g}g`, c: C_FAT },

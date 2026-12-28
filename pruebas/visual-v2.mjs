@@ -2029,7 +2029,7 @@ try {
   // Las gráficas nuevas (o el aro de la semana, si aún no hay progreso de pesos).
   ok('entrenamiento: la línea de peso de su mejor ejercicio, que nunca baja, con el inicio y el de hoy en números', (await dash.locator('[data-linea-peso] [data-curva]').count()) === 1
     && /\d+ (vez|veces)/.test(await dash.locator('[data-linea-nota]').innerText()) && /kg/.test(await dash.locator('[data-linea-peso]').innerText()), await dash.locator('[data-tarjeta="Entrenamiento"]').innerText());
-  ok('comida: un aro por día (7), con su meta dicha en números', (await dash.locator('[data-aros-comida] [data-dia-meta]').count()) === 7
+  ok('comida: una barra por día (7), con su meta dicha en números', (await dash.locator('[data-barras-comida] [data-dia-meta]').count()) === 7
     && /2\.400 kcal/.test(await dash.locator('[data-tarjeta="Alimentación"]').innerText()), await dash.locator('[data-tarjeta="Alimentación"]').innerText());
   // (El diálogo «No hay retos» se fue con el botón: Reto vuelve cuando haya un reto.)
   ok('Reto: sin reto no hay botón ni diálogo', (await p.getByRole('dialog', { name: 'Retos' }).count()) === 0);
@@ -2208,17 +2208,20 @@ try {
   ok('dash: composición abierta, con lo que cambió (grasa y masa magra) o la línea de lo que haya', (await p.locator('[data-view="dash"] [data-tarjeta="Composición corporal"] svg').count()) >= 1
     && (await p.locator('[data-plegable="composicion"], [data-plegable="aprendizaje"]').count()) === 0);
   await p.locator('[data-ver-mas="entreno"]').click();
-  await p.getByText('Fuerza · tu 1RM estimado', { exact: true }).waitFor({ timeout: 10000 });
-  ok('Profundiza entrenamiento: constancia, intensidad, progreso de pesos, fuerza y volumen, en ese orden',
+  await p.locator('[data-lista-graficas]').waitFor({ timeout: 10000 });
+  ok('Profundiza entrenamiento: dos gráficas abiertas y las demás en una lista cerrada', (await p.locator('[data-view="dash"] [data-tarjeta]').count()) === 2 && (await p.locator('[data-fila-grafica]').count()) >= 2);
+  for (const f of await p.locator('[data-fila-grafica]').all()) await f.click();
+  await espera(300);
+  ok('Profundiza entrenamiento: progreso de pesos, constancia, intensidad, fuerza y volumen, en ese orden',
     await p.evaluate(() => {
       const t = [...document.querySelectorAll('[data-view="dash"] [data-tarjeta]')].map(el => el.getAttribute('data-tarjeta'));
       // Sin esfuerzo marcado, Intensidad no sale.
-      const n = ['Constancia', ...(t.includes('Intensidad') ? ['Intensidad'] : []), 'Progreso de pesos', 'Fuerza · tu 1RM estimado', 'Volumen'].map(x => t.indexOf(x));
+      const n = ['Progreso de pesos', 'Constancia', ...(t.includes('Intensidad') ? ['Intensidad'] : []), 'Fuerza · tu 1RM estimado', 'Volumen'].map(x => t.indexOf(x));
       return n.every((x, k) => x >= 0 && (!k || x > n[k - 1]));
     }) && (await p.getByText(/No tienes que intentarlo/).count()) === 1,
     await p.evaluate(() => [...document.querySelectorAll('[data-view="dash"] [data-tarjeta]')].map(el => el.getAttribute('data-tarjeta')).join(' | ')));
   ok('dash: los títulos de las tarjetas en tinta (el azul es para lo que se toca)', await p.locator('[data-tarjeta="Volumen"] h3').evaluate(h => getComputedStyle(h).color === 'rgb(31, 31, 31)'), await p.locator('[data-tarjeta="Volumen"] h3').evaluate(h => getComputedStyle(h).color));
-  ok('Profundiza entrenamiento abre fuerza y volumen', (await p.getByText('Volumen', { exact: true }).count()) === 1);
+  ok('Profundiza entrenamiento abre fuerza y volumen', (await p.locator('[data-tarjeta="Volumen"]').count()) === 1);
   ok('Profundiza entrenamiento: la intensidad con su aguja, o nada si no ha marcado esfuerzo', (await p.locator('[data-intensidad]').count()) === (await p.locator('[data-intensidad] [data-aguja]').count()));
   const pp = p.locator('[data-progreso-pesos-dash]');
   const verPesos = p.locator('[data-pesos-ver-mas]'); if (await verPesos.count()) await verPesos.click();
@@ -2233,6 +2236,7 @@ try {
   await p.getByRole('button', { name: /Dash/ }).first().click();
   await p.locator('[data-ver-mas="comida"]').click();
   await p.getByText('Días registrados', { exact: true }).waitFor({ timeout: 10000 });
+  for (const f of await p.locator('[data-fila-grafica]').all()) await f.click();
   await espera(400);
   await foto(p, '03c-profundiza-comida');
   ok('profundiza comida: cercanía a cada meta y carbos y grasas día a día', (await p.locator('[data-cercania] [data-recipiente]').count()) === 4
@@ -4260,6 +4264,8 @@ try {
     await p.locator('[data-hoja-avisos]').waitFor({ timeout: 4000 }); await espera(300);
     ok('lote 26: Notificaciones abre la hoja con 4 interruptores (día, coach, ciclo, descanso)', (await p.locator('[data-hoja-avisos] [data-aviso]').count()) === 4 && (await p.locator('[data-aviso="coach"]').getAttribute('aria-checked')) === 'true');
     await p.locator('[data-aviso="coach"]').click(); await espera(300);
+    ok('al apagar los comentarios del coach, primero pregunta', (await p.locator('[data-aviso-pregunta="coach"]').count()) === 1 && (await p.locator('[data-aviso="coach"]').getAttribute('aria-checked')) === 'true');
+    await p.locator('[data-aviso-apagar]').click(); await espera(300);
     ok('lote 26: apagar «Comentarios de tu coach» queda guardado', (await p.locator('[data-aviso="coach"]').getAttribute('aria-checked')) === 'false'
       && await p.evaluate(() => { try { return JSON.parse(localStorage.getItem('mt:avisos') || '{}').coach === false; } catch (e) { return false; } }));
     await p.locator('[data-aviso="coach"]').click(); await espera(200);

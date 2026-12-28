@@ -12,7 +12,7 @@ import {
   ACCENT, ACCENT_DARK, ACCENT_PASTEL,
   TEXT, TEXT_MUTED, TEXT_LIGHT,
   BG, SURFACE, SURFACE_2, BORDER, BORDER_SOFT,
-  C_PROTEIN, C_CARBS, C_FAT, C_WATER, INFO,
+  C_PROTEIN, C_CARBS, C_FAT, C_KCAL, C_WATER, INFO,
   SUCCESS, WARN, DANGER, DANGER_DARK, DANGER_BG,
   FONT_UI, SHADOW_CARD, SHADOW_BTN, GRADIENT_BRAND,
 } from './coachTheme.js';
@@ -1041,7 +1041,7 @@ function GoalsCard({ goals, editing, setEditing, onSave }) {
         )}
       </div>
       <div className="grid grid-cols-4 gap-2">
-        <GoalField label="kcal" color={ACCENT} value={k} setValue={setK} editing={editing} />
+        <GoalField label="kcal" color={C_KCAL} value={k} setValue={setK} editing={editing} />
         <GoalField label="P (g)" color={C_PROTEIN} value={p} setValue={setP} editing={editing} />
         <GoalField label="C (g)" color={C_CARBS} value={c} setValue={setC} editing={editing} />
         <GoalField label="G (g)" color={C_FAT} value={g} setValue={setG} editing={editing} />
@@ -1170,7 +1170,7 @@ function DayDetail({ date, goals, summary, entries, wellbeing, labelOverride, on
         <div className="text-[12px] font-semibold mb-3" style={{ color: TEXT_MUTED }}>Metas diarias</div>
         <div className="grid grid-cols-4 gap-3">
           <div>
-            <div className="text-[28px] font-bold num" style={{ color: ACCENT }}>{fmt0(goals.kcal)}</div>
+            <div className="text-[28px] font-bold num" style={{ color: C_KCAL }}>{fmt0(goals.kcal)}</div>
             <div className="text-[13px]" style={{ color: TEXT_LIGHT }}>Calorías</div>
           </div>
           <div>
@@ -1194,7 +1194,7 @@ function DayDetail({ date, goals, summary, entries, wellbeing, labelOverride, on
           {labelOverride || formatLongDate(date)}
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-[15px] num">
-          <span><span className="text-[12px] mr-1" style={{ color: ACCENT }}>kcal</span> <strong style={{ color: TEXT }}>{fmt0(t.kcal)}</strong><span style={{ color: TEXT_LIGHT }}>/{fmt0(goals.kcal)}</span></span>
+          <span><span className="text-[12px] mr-1" style={{ color: C_KCAL }}>kcal</span> <strong style={{ color: TEXT }}>{fmt0(t.kcal)}</strong><span style={{ color: TEXT_LIGHT }}>/{fmt0(goals.kcal)}</span></span>
           <span><span className="text-[12px] mr-1" style={{ color: C_PROTEIN }}>P</span> <strong style={{ color: TEXT }}>{fmt1(t.p)}g</strong><span style={{ color: TEXT_LIGHT }}>/{fmt0(goals.p)}g</span></span>
           <span><span className="text-[12px] mr-1" style={{ color: C_CARBS }}>C</span> <strong style={{ color: TEXT }}>{fmt1(t.c)}g</strong><span style={{ color: TEXT_LIGHT }}>/{fmt0(goals.c)}g</span></span>
           <span><span className="text-[12px] mr-1" style={{ color: C_FAT }}>G</span> <strong style={{ color: TEXT }}>{fmt1(t.g)}g</strong><span style={{ color: TEXT_LIGHT }}>/{fmt0(goals.g)}g</span></span>
@@ -1519,7 +1519,7 @@ function TabSemana({ goals, goalsHistory, history, onSelectDay }) {
           </div>
         </div>
         <div className="grid grid-cols-4 gap-3 mb-3">
-          <Stat label="kcal prom" val={totalsAvg.kcal} goal={goals.kcal} color={ACCENT} />
+          <Stat label="kcal prom" val={totalsAvg.kcal} goal={goals.kcal} color={C_KCAL} />
           <Stat label="P prom" val={totalsAvg.p} goal={goals.p} color={C_PROTEIN} unit="g" />
           <Stat label="C prom" val={totalsAvg.c} goal={goals.c} color={C_CARBS} unit="g" />
           <Stat label="G prom" val={totalsAvg.g} goal={goals.g} color={C_FAT} unit="g" />
@@ -1539,7 +1539,7 @@ function TabSemana({ goals, goalsHistory, history, onSelectDay }) {
           <div className="text-[12px]" style={{ color: ACCENT_DARK }}>Toca una barra para ver el día</div>
         </div>
         {[
-          { key: 'kcal', label: 'Calorías', color: ACCENT, unit: '' },
+          { key: 'kcal', label: 'Calorías', color: C_KCAL, unit: '' },
           { key: 'p', label: 'Proteína', color: C_PROTEIN, unit: 'g' },
           { key: 'c', label: 'Carbohidratos', color: C_CARBS, unit: 'g' },
           { key: 'g', label: 'Grasas', color: C_FAT, unit: 'g' },
@@ -1605,7 +1605,7 @@ function TabMes({ goals, goalsHistory, history, onSelectDay }) {
       <div className="p-5 rounded-2xl" style={{ background: SURFACE, border: `1px solid ${BORDER_SOFT}`, boxShadow: SHADOW_CARD }}>
         <div className="text-[13px] font-semibold mb-3" style={{ color: TEXT_MUTED }}>Últimos 35 días</div>
         <div className="grid grid-cols-4 gap-3 mb-4">
-          <Stat label="kcal prom" val={avg.kcal} goal={goals.kcal} color={ACCENT} />
+          <Stat label="kcal prom" val={avg.kcal} goal={goals.kcal} color={C_KCAL} />
           <Stat label="P prom" val={avg.p} goal={goals.p} color={C_PROTEIN} unit="g" />
           <Stat label="C prom" val={avg.c} goal={goals.c} color={C_CARBS} unit="g" />
           <Stat label="G prom" val={avg.g} goal={goals.g} color={C_FAT} unit="g" />

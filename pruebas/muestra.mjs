@@ -140,6 +140,8 @@ await Promise.all([
   const dash = p.locator('[data-view="dash"]').first();
   for (let i = 0; i < 2; i++) {
     await dash.locator('[data-ver-mas]').nth(i).click(); await p.waitForTimeout(1500);
+    for (const f of await dash.locator('[data-fila-grafica]').all()) await f.click();
+    await p.waitForTimeout(500);
     const t = await visible(p);
     ok(!VACIO.test(t), `por dentro ${i ? 'Alimentación' : 'Entrenamiento'}: con todas sus gráficas`, (t.match(new RegExp(`.{0,60}(${VACIO.source}).{0,60}`, 'i')) || [])[0]);
     const alto = await dash.evaluate(e => e.scrollHeight);

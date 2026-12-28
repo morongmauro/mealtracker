@@ -531,6 +531,8 @@ export async function agendaDeHoy(sb, hoy) {
     .catch(() => sb(`eventos?select=${camposEv},fechas_excluidas&tipo=in.(${TIPOS_REGISTRO.join(',')})`))
     .catch(() => sb(`eventos?select=${camposEv}&tipo=in.(${TIPOS_REGISTRO.join(',')})`)); }
   catch (e) { eventos = []; }
+  // De viaje, enfermo o de vacaciones hoy: no se le recuerda la rutina.
+  const fuera = new Set(((await sb(`ausencias?select=cliente_id&anulada_en=is.null&desde=lte.${hoy}&hasta=gte.${hoy}`).catch(() => [])) || []).map(a => a.cliente_id));
 
   for (const c of (Array.isArray(clientes) ? clientes : [])) {
     if (String(c.estado || 'activo').toLowerCase() !== 'activo') continue;
@@ -543,7 +545,7 @@ export async function agendaDeHoy(sb, hoy) {
       // Si esa rutina ya está hecha esta semana (la adelantó), no se insiste.
       const hecha = r && (Array.isArray(sesiones) ? sesiones : [])
         .some(s => s.cliente_id === c.id && s.rutina_id === r.id && s.estado === 'completada');
-      if (r && !hecha) rutina = r.nombre;
+      if (r && !hecha && !fuera.has(c.id)) rutina = r.nombre;
     }
     // ¿Entrenó HOY (lo que sea, terminado o a medias)? El cierre del día no
     // le recuerda entrenar a quien ya lo hizo.
@@ -565,7 +567,7 @@ export async function agendaDeHoy(sb, hoy) {
       const n = (Array.isArray(rutinas) ? rutinas : []).filter(r => r.fase_id === fase.id && rutinaVisible(r, fase) && !esComplementaria(r) && !esRespaldo(r)).length;
       if (n > 0) cicloNuevo = { nombre: String(fase.nombre || '').trim(), rutinas: n };
     }
-    const dato = { rutina, medicion, registros, manana, entrenoHoy, conPlan: !!fase, ...(cicloNuevo ? { cicloNuevo } : {}) };
+    const dato = { id: c.id, rutina, medicion, registros, manana, entrenoHoy, conPlan: !!fase, ...(cicloNuevo ? { cicloNuevo } : {}) };
     [c.nombre, ...(Array.isArray(c.nombres_alternos) ? c.nombres_alternos : [])]
       .forEach(n => { const k = normalizeName(n); if (k) out.set(k, dato); });
   }

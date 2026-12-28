@@ -196,11 +196,9 @@
           // baja que la vista real, y abajo quedaba una franja sin fondo.
           raiz.style.setProperty('--alto-pantalla', Math.max(screen.height || 0, innerHeight || 0, document.documentElement.clientHeight || 0) + 'px');
         } catch (e) {}
-        // La entrada con foto, a prueba: la ven estos nombres y la muestra para
-        // interesados, siempre completa.
-        // Para todos: quitar la condición del nombre.
-        var foto = raiz.classList.contains('splash-v2') && localStorage.getItem('mt:pruebaTodos') !== '0' 
-          && (['mauro moron', 'mauro moron2'].indexOf(n) !== -1 || sessionStorage.getItem('mt:verComo') === 'muestra');
+        // La entrada con foto: la ven todos en la app nueva, siempre completa
+        // (28 dic 2026; antes solo el coach y la muestra).
+        var foto = raiz.classList.contains('splash-v2') && localStorage.getItem('mt:pruebaTodos') !== '0';
         if (foto) raiz.classList.add('intro-foto');
         if (raiz.classList.contains('splash-v2') && !raiz.classList.contains('warm-start')) {
           // La entrada completa sale en la PRIMERA apertura del día; las

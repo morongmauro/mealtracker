@@ -1,4 +1,4 @@
-// LA ENTRADA CON FOTO (html.intro-foto, a prueba en la cuenta del coach):
+// LA ENTRADA CON FOTO (html.intro-foto, para todos en la app nueva):
 //   · solo la ven los nombres de la lista y la muestra; los clientes, la de siempre y sin
 //     descargar la foto
 //   · la pesa se dibuja, sale el lema, el círculo sube y cae justo en el aro
@@ -68,7 +68,7 @@ const casos = [
     ok(await t.lista(), '…y vuelve a abrir la app'); await p.waitForTimeout(500); const g = await t.fin(); ok(g.splash < 0.02 && g.aro === 1 && g.n > 6, '…con su aro', g);
     await t.ctx.close();
   },
-  async () => { const t = await abrir({ nombre: 'Sofía Prueba', url: '/' }); ok(await t.lista(), 'un cliente: abre como siempre'); ok(!(await t.p.evaluate(() => document.documentElement.classList.contains('intro-foto'))) && !t.pedidas.length && (await t.p.evaluate(() => getComputedStyle(document.querySelector('#splash2 .f-todo')).display)) === 'none', '…con la entrada de siempre y sin descargar la foto', t.pedidas.length); await t.ctx.close(); },
+  async () => { const t = await abrir({ nombre: 'Sofía Prueba', url: '/' }); ok(await t.lista(), 'un cliente: también abre'); ok(await t.p.evaluate(() => document.documentElement.classList.contains('intro-foto')) && t.pedidas.length === 1, '…con la entrada de foto, como todos', t.pedidas); await t.ctx.close(); },
   async () => { const t = await abrir({ sinFoto: true }); ok(await t.lista(), 'si la foto no llega, la app abre igual'); await t.p.waitForTimeout(500); const f = await t.fin(); ok(f.splash < 0.02 && f.aro === 1, '…y limpia', f); await t.ctx.close(); },
   async () => { const t = await abrir({ url: '/' }); ok(await t.lista(), 'sin aro a la vista (aún sin entrar): solo se desvanece'); await t.p.waitForTimeout(500); ok((await t.fin()).splash < 0.02, '…y no tapa nada'); await t.ctx.close(); },
   async () => { const t = await abrir({ reducido: true }); ok(await t.lista(), 'con movimiento reducido no vuela nada'); await t.p.waitForTimeout(500); const f = await t.fin(); ok(f.n === 0 && f.splash < 0.02 && f.aro === 1, '…y abre limpia', f); await t.ctx.close(); },
