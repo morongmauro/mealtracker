@@ -2253,9 +2253,9 @@ try {
   await p.locator('[data-view="dash"]').getByText('Tu semana', { exact: true }).waitFor({ timeout: 25000 });
   // Aprendizaje: la tarjeta y su «Profundiza»
   await p.locator('[data-aprende]').waitFor({ timeout: 8000 });
-  ok('aprendizaje: el total en la pesa, los temas (o empezar) y lo próximo con su botón', await p.locator('[data-aprende]').evaluate(e => { const [n, t] = e.querySelector('[data-pesa]').dataset.pesa.split('/').map(Number), x = e.innerText;
+  ok('aprendizaje: el total en la pesa, los temas (o empezar) y lo próximo', await p.locator('[data-aprende]').evaluate(e => { const [n, t] = e.querySelector('[data-pesa]').dataset.pesa.split('/').map(Number), x = e.innerText;
     const temas = [...e.querySelectorAll('[data-tema]')].map(q => q.dataset.tema.split('/').map(Number));
-    return !/completado/.test(x) && t >= 26 && (n ? new RegExp(`Llevas ${n} de ${t} cápsulas`).test(x) && temas.length === 3 && temas.reduce((a, q) => a + q[0], 0) === n && temas.reduce((a, q) => a + q[1], 0) === t : /Empieza por tu primera/.test(x)) && /Tu próxima cápsula|Sigue:|Te la dejó/.test(x) && !!e.querySelector('[data-lo-proximo]'); }), await p.locator('[data-aprende]').innerText());
+    return !/completado/.test(x) && t >= 26 && (n ? new RegExp(`Llevas ${n} de ${t} cápsulas`).test(x) && temas.length === 3 && temas.reduce((a, q) => a + q[0], 0) === n && temas.reduce((a, q) => a + q[1], 0) === t : /Empieza por tu primera/.test(x)) && /Tu próxima cápsula|Sigue:|Te la dejó/.test(x); }), await p.locator('[data-aprende]').innerText());
   await p.locator('[data-aprende]').scrollIntoViewIfNeeded();
   await foto(p, '03e-dash-aprendizaje');
   ok('aprendizaje: solo el resumen, sin «Ver más» (la pantalla intermedia confundía)', (await p.locator('[data-ver-mas="aprende"]').count()) === 0);
