@@ -20,8 +20,8 @@
 // entrenos que vienen de la importación de Trainerize no cuentan como
 // marcados por el cliente (igual que en el CRM).
 // ─────────────────────────────────────────────────────────────────────────
-import { actividadExtra, bonoExtra, diasExtra, penalSinMarcar, cardioDelCoach } from './_actividad.js';
-import { expandirEventos } from './_entreno.js';
+import { actividadExtra, bonoExtra, diasExtra, penalSinMarcar, cardioDelCoach, esDespuesDeEntrenar } from './_actividad.js';
+import { expandirEventos, cardioConRutina, rutinaPorFecha, repartirPorDia, leerRutinas, movimientosDe, extrasDe, quitadosDe, rutinaVisible } from './_entreno.js';
 
 export const NOTA_AUTO = 'Semana registrada sola con lo que marcó en su app. Corrígela si sabes algo que la app no.';
 
@@ -110,7 +110,7 @@ async function filasDeSemana({ crm, mt, clientes, semana, hoy }) {
   // El cardio, la caminata y los deportes que el coach puso en el calendario.
   let eventos = [];
   const camposEv = 'id,cliente_id,fase_id,tipo,titulo,fecha,dias_semana,semanas,visible_cliente';
-  try { eventos = await todas('eventos', `${camposEv},fechas_excluidas`, '&tipo=eq.actividad'); }
+  try { eventos = await todas('eventos', `${camposEv},detalle,fechas_excluidas,created_at`, '&tipo=eq.actividad'); }
   catch (e) { try { eventos = await todas('eventos', camposEv, '&tipo=eq.actividad'); } catch (e2) { eventos = []; } }
   // Solo cuentan los días ya pasados: hoy todavía puede hacerlo.
   const antesDe = hoy <= fin ? hoy : menosDias(fin, -1);
@@ -120,6 +120,28 @@ async function filasDeSemana({ crm, mt, clientes, semana, hoy }) {
   const faseIds = [...new Set([...faseDe.values()].map(f => f.id))];
   for (const l of enLotes(faseIds)) {
     for (const r of ((await crm(`rutinas?select=fase_id&fase_id=in.(${l.join(',')})&archivada=eq.false`)) || [])) rutinasPorFase.set(r.fase_id, (rutinasPorFase.get(r.fase_id) || 0) + 1);
+  }
+  // El cardio de después de entrenar va con su rutina: si el cliente la pasó a
+  // otro día, ese es el día en que toca (y donde lo marcó). Sin poder leerlo,
+  // queda el plan tal cual.
+  const rutinaDeFase = new Map();
+  let catalogo = [];
+  if (eventos.length && faseIds.length) {
+    try {
+      catalogo = (await crm('actividades_catalogo?select=slug,nombre,categoria,remate&activo=is.true').catch(() => [])) || [];
+      for (const l of enLotes(faseIds)) {
+        const q = `fase_id=in.(${l.join(',')})`;
+        const [movs, quit, dias, ruts] = [await movimientosDe(crm, q), await quitadosDe(crm, q),
+          (await crm(`fases?select=id,dias_semana&id=in.(${l.join(',')})`)) || [], await leerRutinas(crm, 'id,fase_id,nombre,dia_orden,dia_semana,dias_semana,visible_cliente', `${q}&archivada=eq.false`)];
+        const extras = await extrasDe(crm, q, ruts);
+        for (const f of [...faseDe.values()].filter(x => l.includes(x.id))) {
+          const suyo = (x) => x.fase_id === f.id;
+          if (!movs.some(suyo) && !quit.some(suyo)) continue;
+          const conDias = { ...f, dias_semana: (dias.find(x => x.id === f.id) || {}).dias_semana || [] };
+          rutinaDeFase.set(f.id, rutinaPorFecha(conDias, repartirPorDia(conDias, ruts.filter(r => suyo(r) && rutinaVisible(r, f))), movs.filter(suyo), extras.filter(suyo), quit.filter(suyo)));
+        }
+      }
+    } catch (e) { rutinaDeFase.clear(); }
   }
   // Comida: las cuentas del Meal Tracker por nombre (y la vinculada en el CRM).
   let cuentas = [];
@@ -147,8 +169,9 @@ async function filasDeSemana({ crm, mt, clientes, semana, hoy }) {
     const planeadas = fase ? (rutinasPorFase.get(fase.id) || null) : null;
     const susActs = acts.filter(a => a.cliente_id === c.id);
     const extra = actividadExtra(susActs);
-    const coach = fase ? cardioDelCoach(expandirEventos(eventos.filter(e => e.cliente_id === c.id), fase),
-      new Set(susActs.filter(a => a.evento_id).map(a => `${a.evento_id}:${a.fecha}`)), ini, antesDe) : { programadas: 0, hechas: 0 };
+    const marcadas = new Set(susActs.filter(a => a.evento_id).map(a => `${a.evento_id}:${a.fecha}`));
+    const coach = fase ? cardioDelCoach(cardioConRutina(expandirEventos(eventos.filter(e => e.cliente_id === c.id), fase), rutinaDeFase.get(fase.id),
+      ev => esDespuesDeEntrenar(ev, catalogo), (ev, f) => marcadas.has(`${ev.id}:${f}`)), marcadas, ini, antesDe) : { programadas: 0, hechas: 0 };
     const mtIds = idsDe.get(c.id) || [];
     const comida = resumenComida(mtIds.map(i => datos.get(i)).filter(Boolean), hasta);
     const usaApp = mtIds.length > 0 || suyas.some(s => (s.origen || 'cliente') === 'cliente') || !!extra;

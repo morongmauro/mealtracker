@@ -46,7 +46,7 @@ import { guard, cors } from './_guard.js';
 import {
   normalizeName, DIAS, aNumero, hoyBogota, letraDeHoy, semanaISO, semanaDeFase,
   diasDeRutina, repartirPorDia, esComplementaria, esRespaldo, leerRutinas, complementariasDe, FASE_VISIBLE, faseVigente, rutinaVisible, finDeFase,
-  expandirEventos, sumarDiasISO, lunesDe, aKg, rutinaPorFecha, movimientosDe, extrasDe, quitadosDe, buscarClientePorNombre, nombreCorto, TIPOS_REGISTRO, nombreFase, objetivoCliente,
+  expandirEventos, cardioConRutina, sumarDiasISO, lunesDe, aKg, rutinaPorFecha, movimientosDe, extrasDe, quitadosDe, buscarClientePorNombre, nombreCorto, TIPOS_REGISTRO, nombreFase, objetivoCliente,
 } from './_entreno.js';
 import { alertarCoach } from './_alerta.js';
 import { whatsappCoach, textoNotaWhatsapp } from './_whatsapp.js';
@@ -273,7 +273,12 @@ async function verPlan(cliente, hoy) {
   // Lo del coach (cardio, caminata, deporte) de días ya pasados sin marcar:
   // resta poquito (_actividad.js, penalSinMarcar).
   const hechosCoach = new Set((Array.isArray(actsSemana) ? actsSemana : []).filter(a => a.evento_id).map(a => `${a.evento_id}:${a.fecha}`));
-  const evsPorFecha = expandirEventos(await eventosDelCliente(cliente.id), fase);
+  const porDia = repartirPorDia(fase, lista);
+  // Lo que el cliente movió de día pesa sobre el plan semanal.
+  const rutinaDe = rutinaPorFecha(fase, porDia, await movimientosDe(sb, `cliente_id=eq.${cliente.id}&fase_id=eq.${fase.id}`),
+    await extrasDe(sb, `cliente_id=eq.${cliente.id}&fase_id=eq.${fase.id}`, lista),
+    await quitadosDe(sb, `cliente_id=eq.${cliente.id}&fase_id=eq.${fase.id}`));
+  const evsPorFecha = await eventosPorDia(cliente, await eventosDelCliente(cliente.id), fase, rutinaDe);
   // El cardio de HOY para después de entrenar que falta por marcar: con la
   // rutina ya hecha, la cabeza dice que es lo único que queda.
   const actHoy = (evsPorFecha[hoy] || []).filter(ev => ev.tipo === 'actividad' && !hechosCoach.has(`${ev.id}:${hoy}`));
@@ -281,11 +286,6 @@ async function verPlan(cliente, hoy) {
   const cardioFalta = actHoy.some(ev => esDespuesDeEntrenar(ev, catHoy));
   const penalSemana = penalSinMarcar(cardioDelCoach(evsPorFecha, hechosCoach, lunes, hoy));
 
-  const porDia = repartirPorDia(fase, lista);
-  // Lo que el cliente movió de día pesa sobre el plan semanal.
-  const rutinaDe = rutinaPorFecha(fase, porDia, await movimientosDe(sb, `cliente_id=eq.${cliente.id}&fase_id=eq.${fase.id}`),
-    await extrasDe(sb, `cliente_id=eq.${cliente.id}&fase_id=eq.${fase.id}`, lista),
-    await quitadosDe(sb, `cliente_id=eq.${cliente.id}&fase_id=eq.${fase.id}`));
   const letraHoy = letraDeHoy();
   // Los días que va a estar fuera (viaje, enfermedad…): esa rutina no se le
   // pide ni cuenta en su semana, salvo que igual haya entrenado ese día.
@@ -1479,7 +1479,7 @@ async function verMes(cliente, ym, hoy) {
   const ausencias = await leerAusencias(sb, cliente.id, primero < hoy ? primero : hoy, sumarDiasISO(ultimo > hoy ? ultimo : hoy, 400));
   const sesiones = Array.isArray(ses) ? ses : [];
   const actividades = Array.isArray(act) ? act : [];
-  const eventosPorFecha = expandirEventos(evs, fase);
+  const eventosPorFecha = await eventosPorDia(cliente, evs, fase, rutinaDe);
 
   // El nombre de lo que entrenó de verdad, aunque no fuera lo que tocaba ese
   // día (o fuera de una fase anterior): el mes es el registro de lo que pasó.
@@ -1968,7 +1968,8 @@ async function eventosDelCliente(clienteId) {
     const campos = 'id,fase_id,tipo,titulo,detalle,hora,fecha,dias_semana,semanas,visible_cliente';
     // `opciones` (cardio a elegir) llega con migracion-cardio-opciones.sql.
     // `auto` (lo que pone el sistema al fin de ciclo): para no repetir con lo del coach ese día.
-    const e = await sb(`eventos?select=${campos},duracion_min,fechas_excluidas,opciones,auto&cliente_id=eq.${clienteId}`)
+    const e = await sb(`eventos?select=${campos},duracion_min,fechas_excluidas,opciones,auto,created_at&cliente_id=eq.${clienteId}`)
+      .catch(() => sb(`eventos?select=${campos},duracion_min,fechas_excluidas,opciones,auto&cliente_id=eq.${clienteId}`))
       .catch(() => sb(`eventos?select=${campos},duracion_min,fechas_excluidas,opciones&cliente_id=eq.${clienteId}`))
       .catch(() => sb(`eventos?select=${campos},duracion_min,fechas_excluidas&cliente_id=eq.${clienteId}`))
       .catch(() => sb(`eventos?select=${campos},duracion_min&cliente_id=eq.${clienteId}`))
@@ -1998,6 +1999,16 @@ async function actividadesDeEventos(clienteId, desde, hasta) {
   const out = {};
   (Array.isArray(a) ? a : []).forEach(x => { if (x.evento_id) out[`${x.evento_id}:${x.fecha}`] = x; });
   return out;
+}
+
+// Lo del coach en cada fecha, con el cardio de después de entrenar en el día
+// donde de verdad va su rutina (cardioConRutina, _entreno.js).
+async function eventosPorDia(cliente, evs, fase, rutinaDe) {
+  const porFecha = expandirEventos(evs, fase);
+  if (!rutinaDe || !rutinaDe.sigue || !Object.keys(porFecha).some(f => rutinaDe.sigue(f) && porFecha[f].some(ev => ev.tipo === 'actividad'))) return porFecha;
+  const fechas = Object.keys(porFecha).sort();
+  const [catalogo, hechas] = await Promise.all([catalogoActividades(), actividadesDeEventos(cliente.id, fechas[0], fechas[fechas.length - 1])]);
+  return cardioConRutina(porFecha, rutinaDe, ev => esDespuesDeEntrenar(ev, catalogo), (ev, f) => !!hechas[`${ev.id}:${f}`]);
 }
 
 // Un evento del coach, listo para la app: si es actividad, de cuál del
@@ -2128,7 +2139,8 @@ async function cardioDespues(cliente, fecha) {
   const [evs, catalogo, hechoAct] = await Promise.all([
     eventosDelCliente(cliente.id), catalogoActividades(), actividadesDeEventos(cliente.id, fecha, fecha),
   ]);
-  return (expandirEventos(evs, fase)[fecha] || [])
+  const ctx = fase ? await contextoCalendario(cliente).catch(() => null) : null;
+  return ((await eventosPorDia(cliente, evs, fase, ctx && ctx.rutinaDe))[fecha] || [])
     .map(ev => eventoParaApp(ev, fecha, catalogo, {}, hechoAct))
     .filter(ev => ev.tipo === 'actividad' && ev.despues);
 }
@@ -3173,7 +3185,8 @@ async function verDash(cliente, hoy) {
     hoy, fases: listaFases, sesiones: sesiones.map(x => (bloques.has(x.rutina_id) ? { ...x, bloque: true } : x)), series, nombres, alias, programa,
     actividades: Array.isArray(actividades) ? actividades : [],
     medidas: Array.isArray(medidas) ? medidas : [],
-    eventosSemana: expandirEventos(Array.isArray(eventos) ? eventos : [], faseHoy),
+    eventosSemana: await eventosPorDia(cliente, Array.isArray(eventos) ? eventos : [], faseHoy,
+      faseHoy ? ((await contextoCalendario(cliente).catch(() => null)) || {}).rutinaDe : null),
     pendientes: await pendientesRegistro(cliente, hoy, Array.isArray(eventos) ? eventos : [], faseHoy, catalogo).catch(() => []),
     registros: await conCargaDelCoach(registros, cliente, Array.isArray(eventos) ? eventos : [], faseHoy, lunes, hoy),
     categorias: Object.fromEntries((Array.isArray(catalogo) ? catalogo : []).map(c => [c.slug, c.categoria])),

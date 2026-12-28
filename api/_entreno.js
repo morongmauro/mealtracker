@@ -155,6 +155,10 @@ export function rutinaPorFecha(fase, porDia, movimientos = [], extras = [], quit
   };
   const mapa = {}, delCoach = {}, quitoCliente = {};
   const ver = (f) => (f in mapa ? mapa[f] : base(f));
+  // De qué día del plan viene la rutina que hay en cada fecha, y cuál fue el
+  // último cambio que la tocó: lo usa el cardio atado a ella (fn.sigue).
+  const viene = {}, toco = {}, fuera = {};
+  const planDe = (f) => (f in viene ? viene[f] : (base(f) ? f : null));
   [
     ...(movimientos || []).map(mv => ({ t: String(mv.created_at || ''), mv })),
     ...(quitados || []).map(q => ({ t: String(q.created_at || ''), q })),
@@ -165,12 +169,20 @@ export function rutinaPorFecha(fase, porDia, movimientos = [], extras = [], quit
         // Quitada por el coach (su plan) o por el cliente («esta semana no
         // la hago», o la trajo a otro día para hacer dos). Sin la columna
         // `origen`, todas son del coach, como antes.
-        if (f) { mapa[f] = null; delCoach[f] = q.origen !== 'cliente'; quitoCliente[f] = q.origen === 'cliente' ? (q.rutina_id || true) : null; }
+        if (f) {
+          const d = planDe(f), r = ver(f);
+          if (d && r) { fuera[d] = { f, rutina: r.id }; toco[d] = { t: q.created_at, coach: q.origen !== 'cliente' }; }
+          viene[f] = null;
+          mapa[f] = null; delCoach[f] = q.origen !== 'cliente'; quitoCliente[f] = q.origen === 'cliente' ? (q.rutina_id || true) : null;
+        }
         return;
       }
       const r = ver(mv.desde);
       if (!r || r.id !== mv.rutina_id || mv.desde === mv.hasta) return;   // ya no está ahí: no aplica
       const otra = ver(mv.hasta);
+      const dr = planDe(mv.desde), dotra = planDe(mv.hasta);
+      viene[mv.hasta] = dr; viene[mv.desde] = dotra;
+      [dr, dotra].forEach(d => { if (d) toco[d] = { t: mv.created_at, coach: mv.origen === 'coach' }; });
       mapa[mv.hasta] = r;
       mapa[mv.desde] = otra;
       delCoach[mv.hasta] = delCoach[mv.desde] = mv.origen === 'coach';
@@ -189,7 +201,53 @@ export function rutinaPorFecha(fase, porDia, movimientos = [], extras = [], quit
   fn.extra = (fecha) => !ver(fecha) && !!extra[fecha];
   // …y de esas, las que añadió el cliente (las puede quitar él).
   fn.extraDelCliente = (fecha) => fn.extra(fecha) && !extraCoach[fecha];
+  // ¿A dónde se fue la rutina que el plan pone en `fecha`? null = sigue ahí.
+  // Si no: { fecha: su día nuevo, o null si no se hace, t, coach }.
+  const esta = {};
+  Object.entries(viene).forEach(([f, d]) => { if (d) esta[d] = f; });
+  const usadas = new Set(), sinDia = {};
+  Object.keys(fuera).sort().forEach(d => {
+    const x = fuera[d];
+    // La quitó el coach: él decide aparte qué pasa con el cardio.
+    if (toco[d].coach) { sinDia[d] = x.f; return; }
+    // La trajo a otro día (doble): quedó añadida ahí. La más cercana.
+    const lejos = (f) => Math.abs(Date.parse(f) - Date.parse(x.f));
+    const a = Object.keys(extra).filter(f => f !== x.f && !usadas.has(f) && !extraCoach[f] && extra[f].id === x.rutina).sort((p, q) => lejos(p) - lejos(q))[0];
+    if (a) { usadas.add(a); sinDia[d] = a; return; }
+    sinDia[d] = fn(x.f) ? x.f : null;   // hizo otra ese día: el cardio se queda; no entrena: no va
+  });
+  fn.sigue = (fecha) => {
+    if (!base(fecha)) return null;
+    const a = fecha in sinDia ? sinDia[fecha] : (esta[fecha] || fecha);
+    return a === fecha ? null : { fecha: a, ...(toco[fecha] || {}) };
+  };
   return fn;
+}
+
+// ── EL CARDIO DE DESPUÉS DE ENTRENAR VA CON SU RUTINA ─────────────────────
+// Está atado a la rutina de ese día: si la rutina pasa al jueves, su cardio
+// también; si se intercambian dos, cada una se lleva el suyo; si el cliente no
+// la va a hacer, tampoco se le pide. Lo que ya marcó se queda donde lo hizo.
+// Un cardio de una sola fecha que el coach puso DESPUÉS del cambio (o cuando
+// el cambio fue del coach) se queda en la fecha que él eligió.
+//   porFecha: { fecha: [ev] } · despues(ev) · hecho(ev, fecha)
+// Espejo en el CRM: evtCardioConRutina (entreno-dias.js).
+export function cardioConRutina(porFecha, rutinaDe, despues, hecho = () => false) {
+  if (!rutinaDe || !rutinaDe.sigue) return porFecha;
+  const out = {}, movidos = [];
+  Object.keys(porFecha).forEach(f => {
+    const queda = porFecha[f].filter(ev => {
+      if (!despues(ev) || hecho(ev, f)) return true;
+      const s = rutinaDe.sigue(f, ev);
+      if (!s) return true;
+      if (ev.fija && (s.coach || (Date.parse(ev.creado || '') || 0) > (Date.parse(s.t || '') || 0))) return true;
+      if (s.fecha) movidos.push({ f: s.fecha, ev: { ...ev, del_dia: f } });
+      return false;
+    });
+    if (queda.length) out[f] = queda;
+  });
+  movidos.forEach(({ f, ev }) => { if (!(out[f] || []).some(x => x.id === ev.id)) (out[f] ||= []).push(ev); });
+  return out;
 }
 
 // Las rutinas añadidas a días libres (tabla `rutina_extras`,
@@ -330,7 +388,8 @@ export function expandirEventos(eventos, fase) {
     const visible = ev.visible_cliente == null ? !!fase?.visible_cliente : !!ev.visible_cliente;
     if (!visible) return;
     const meta = { id: ev.id, tipo: ev.tipo, titulo: ev.titulo, detalle: ev.detalle, hora: ev.hora, duracion_min: ev.duracion_min ?? null,
-      ...(ev.opciones ? { opciones: ev.opciones } : {}), ...(ev.auto ? { auto: ev.auto } : {}) };
+      ...(ev.opciones ? { opciones: ev.opciones } : {}), ...(ev.auto ? { auto: ev.auto } : {}),
+      ...(ev.fecha ? { fija: true, creado: ev.created_at || null } : {}) };
     if (ev.fecha) { (out[String(ev.fecha).slice(0, 10)] ||= []).push(meta); return; }
     if (!fase?.fecha_inicio || !fase?.semanas || ev.fase_id !== fase.id) return;
     // Los días que el coach le quitó (o movió) a la serie: ahí no cae.
