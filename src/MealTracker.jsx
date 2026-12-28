@@ -38,6 +38,7 @@ import { recibirMudanza, enDireccionVieja, urlDeLlegada, enDireccionNueva } from
 import { Pastilla, BotonCristal, TONO_ATAJOS, FilaCristal } from './PastillaV2.jsx';
 import { Columnas, Leyenda as LeyendaV2, Tarjeta as TarjetaV2, useDesdeCero, ArcoApple, rielDe } from './GraficasV2.jsx';
 import { MesComida, MacrosPeriodo } from './GraficasDash.jsx';
+import { Total, Macros, Alimentos, VaElDia, entero } from './ComidaUI.jsx';
 import CabeceraHoy, { TEMAS as TEMAS_CABECERA } from './CabeceraHoy.jsx';
 import EstiloFondoBlanco, { entrarContenido } from './FondoBlanco.jsx';
 import { AvisoSuma } from './Celebraciones.jsx';
@@ -8862,24 +8863,18 @@ const CSS_CHAT_V2 = `
 // total grande con sus macros; los alimentos en filas compactas; y abajo
 // cómo va el día, con su barrita.
 function TarjetaComidaV2({ e, isHistorical, goals, totals, quantityWarning, esFavorita, onFavorite, onEdit, onDelete }) {
-  const r1 = (x) => fmt1(x ?? 0);
-  const macros = (o, tam = 12.5) => (
-    <span className="num" style={{ display: 'inline-flex', gap: 10, fontSize: tam, fontWeight: 700 }}>
-      <span style={{ color: C_PROTEIN_TEXTO }}>P {r1(o.p)} g</span><span style={{ color: C_CARBS_TEXTO }}>C {r1(o.c)} g</span><span style={{ color: C_FAT_TEXTO }}>G {r1(o.g)} g</span>
-    </span>
-  );
   const meta = goals && goals.kcal ? goals.kcal : 0;
   const left = Math.round(meta - totals.kcal);
   const ratio = meta ? totals.kcal / meta : 0;
-  const nota = left < 0 ? '' : ratio >= 0.95 ? '¡Meta del día cerrada!' : ratio >= 0.6 ? 'Vas muy bien' : ratio >= 0.3 ? 'Buen ritmo' : 'Quedó registrado';
+  const nota = left < 0 ? `Vas ${entero(-left)} por encima` : ratio >= 0.95 ? '¡Meta del día cerrada!' : ratio >= 0.6 ? 'Vas muy bien' : ratio >= 0.3 ? 'Buen ritmo' : 'Quedó registrado';
   const boton = { border: 0, background: 'transparent', width: 44, height: 44, margin: '-8px 0', padding: 0, borderRadius: 99, cursor: 'pointer', display: 'grid', placeItems: 'center', flex: 'none' };
   return (
     <div className="flex justify-start fade-up">
-      <div data-tarjeta-comida style={{ width: '100%', maxWidth: '92%', background: '#FFFFFF', borderRadius: '20px 20px 20px 6px', padding: '12px 14px 12px',
+      <div data-tarjeta-comida style={{ width: '100%', maxWidth: '92%', background: '#FFFFFF', borderRadius: '20px 20px 20px 6px', padding: '14px 16px 14px',
         boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', fontFamily: 'inherit', lineHeight: 1.25 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span data-comida-titulo style={{ fontSize: 17, fontWeight: 800, letterSpacing: '-0.01em', color: TEXT }}>{e.meal ? e.meal[0].toUpperCase() + e.meal.slice(1) : 'Comida'}</span>
-          <span style={{ fontSize: 12.5, fontWeight: 600, color: TEXT_LIGHT }}>{e.time}</span>
+          <span data-comida-titulo style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.01em', color: TEXT }}>{e.meal ? e.meal[0].toUpperCase() + e.meal.slice(1) : 'Comida'}</span>
+          <span style={{ fontSize: 14, fontWeight: 600, color: TEXT_MUTED }}>{e.time}</span>
           <span style={{ flex: 1 }} />
           {onFavorite && <button onClick={() => onFavorite(e)} style={boton} aria-label={esFavorita ? 'Ya está en favoritos' : 'Guardar en favoritos'}><Star size={20} style={{ color: esFavorita ? C_CARBS : TEXT_LIGHT, fill: esFavorita ? C_CARBS : 'none' }} /></button>}
           {!isHistorical && <>
@@ -8887,41 +8882,16 @@ function TarjetaComidaV2({ e, isHistorical, goals, totals, quantityWarning, esFa
             <button onClick={() => onDelete(e.id)} style={boton} aria-label="Borrar"><Trash2 size={20} style={{ color: TEXT_MUTED }} /></button>
           </>}
         </div>
-        <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, rowGap: 2, marginTop: 8 }}>
-          <span className="num" style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', color: TEXT }}>{Math.round(e.kcal ?? 0)}<span style={{ fontSize: 14, fontWeight: 700, color: TEXT_MUTED, marginLeft: 3 }}>kcal</span></span>
-          {macros(e, 13)}
-        </div>
+        <div style={{ marginTop: 6 }}><Total kcal={e.kcal} /></div>
+        <Macros de={e} style={{ margin: '12px 0 14px' }} />
         {quantityWarning && (
           <div style={{ marginTop: 8, padding: '7px 10px', borderRadius: 12, background: '#FBF1E5', color: WARN, fontSize: 12.5, display: 'flex', gap: 6, alignItems: 'flex-start' }}>
             <Info size={13} style={{ flexShrink: 0, marginTop: 1 }} />
             <span>{quantityWarning} <button onClick={() => onEdit(e.id)} style={{ border: 0, background: 'none', padding: 0, color: WARN, textDecoration: 'underline', fontWeight: 700, fontFamily: 'inherit', fontSize: 12.5, cursor: 'pointer' }}>Ajustar cantidad</button></span>
           </div>
         )}
-        <div style={{ marginTop: 8 }}>
-          {e.items.map((it, i) => (
-            <div key={i} data-alimento style={{ padding: '6px 0', borderTop: '1px solid #F0EDE6' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 650, color: TEXT }}>
-                  {it.name}{it.amount ? <span style={{ fontWeight: 500, color: TEXT_MUTED }}> · {it.amount}</span> : null}
-                  {it.needs_quantity && <span style={{ fontSize: 12, fontWeight: 700, color: WARN }}> · estimado</span>}
-                </span>
-                <span className="num" style={{ fontSize: 13.5, fontWeight: 700, color: TEXT_MUTED, flex: 'none' }}>{it.kcal} kcal</span>
-              </div>
-              <div style={{ marginTop: 2 }}>{macros(it, 11.5)}</div>
-            </div>
-          ))}
-        </div>
-        {!isHistorical && meta > 0 && (
-          <div style={{ marginTop: 6, paddingTop: 9, borderTop: '1px solid #F0EDE6' }}>
-            <div style={{ height: 5, borderRadius: 99, background: '#EEEAE1', overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${Math.min(100, Math.round(ratio * 100))}%`, borderRadius: 99, background: left < 0 ? '#D9A21E' : 'linear-gradient(90deg, #7CC492, #46965A)' }} />
-            </div>
-            <div className="num" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 6, fontSize: 12.5 }}>
-              <span style={{ color: TEXT_MUTED }}>Llevas <b style={{ color: TEXT }}>{Math.round(totals.kcal).toLocaleString('es-CO')}</b> de {Math.round(meta).toLocaleString('es-CO')} kcal</span>
-              {nota && <span style={{ color: TEXT_MUTED, fontWeight: 600, textAlign: 'right' }}>{nota}</span>}
-            </div>
-          </div>
-        )}
+        <Alimentos items={e.items} aviso={(it) => (it.needs_quantity ? <span style={{ fontSize: 14, fontWeight: 600, color: WARN }}> (estimado)</span> : null)} />
+        {!isHistorical && <VaElDia llevas={totals.kcal} meta={meta} nota={nota} />}
       </div>
     </div>
   );
@@ -11636,9 +11606,9 @@ function VistaDia({ fecha, setFecha, hoy, historia, detalle, goals, onBorrarComi
                   <div key={e.id ?? i} data-comida-dia style={{ background: '#FFFFFF', borderRadius: 20, boxShadow: sombra, padding: '11px 13px 10px', lineHeight: 1.25 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span data-comida-titulo style={{ fontSize: 17, fontWeight: 800, letterSpacing: '-0.01em', color: TEXT }}>{e.meal ? e.meal[0].toUpperCase() + e.meal.slice(1) : 'Comida'}</span>
-                      {e.time && <span style={{ fontSize: 12.5, fontWeight: 600, color: TEXT_LIGHT }}>{e.time}</span>}
+                      {e.time && <span style={{ fontSize: 14, fontWeight: 600, color: TEXT_MUTED }}>{e.time}</span>}
                       <span style={{ flex: 1 }} />
-                      <span className="num" style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>{Math.round(e.kcal ?? 0)} <span style={{ fontSize: 12, color: TEXT_MUTED }}>kcal</span></span>
+                      <Total kcal={e.kcal} chico />
                       {typeof onEditar === 'function' && e.id != null && (
                         <button onClick={() => onEditar(fecha, e.id)} aria-label={`Editar ${e.meal}`} style={{ border: 0, background: 'none', width: 44, height: 44, margin: '-10px -6px -10px 0', padding: 0, placeItems: 'center', cursor: 'pointer', display: 'grid' }}><Pencil size={20} style={{ color: TEXT_LIGHT }} /></button>
                       )}
@@ -11650,17 +11620,8 @@ function VistaDia({ fecha, setFecha, hoy, historia, detalle, goals, onBorrarComi
                         )
                       )}
                     </div>
-                    <div style={{ marginTop: 6 }}>
-                      {(e.items || []).map((it, j) => (
-                        <div key={j} style={{ display: 'flex', alignItems: 'baseline', gap: 8, padding: '4px 0', borderTop: j ? '1px solid #F2EFE8' : 0 }}>
-                          <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, color: TEXT }}>{it.name}{it.amount ? <span style={{ fontWeight: 500, color: TEXT_MUTED }}> · {it.amount}</span> : null}</span>
-                          <span className="num" style={{ fontSize: 13, fontWeight: 700, color: TEXT_MUTED, flex: 'none' }}>{Math.round(it.kcal || 0)} kcal</span>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="num" style={{ display: 'flex', gap: 10, fontSize: 12, fontWeight: 700, marginTop: 6 }}>
-                      <span style={{ color: C_PROTEIN_TEXTO }}>P {r1(e.p)} g</span><span style={{ color: C_CARBS_TEXTO }}>C {r1(e.c)} g</span><span style={{ color: C_FAT_TEXTO }}>G {r1(e.g)} g</span>
-                    </div>
+                    <Macros de={e} style={{ margin: '10px 0 12px' }} />
+                    <Alimentos items={e.items} />
                   </div>
                 ))}
               </div>

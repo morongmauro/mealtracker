@@ -50,19 +50,19 @@ await Promise.all([
   }),
   caso('hoy y chat', {}, async ({ p, W, di, foto }) => {
     const t = p.locator('[data-prota-dash]');
-    await p.locator('[data-prota-dash] [data-recordatorio="hoy-rutina"]').waitFor({ timeout: 8000 });
-    di('el Dash dice una sola cosa', /^Hoy: Lower Body/.test((await t.innerText()).trim()) && /Después, /.test(await t.innerText()) && (await t.locator('[data-recordatorio]').count()) === 1, await t.innerText());
+    await t.locator('[data-hoy-nombres]').waitFor({ timeout: 8000 });
+    di('el Dash dice «Hoy» y todo lo del día por su nombre', /^Hoy\s+Lower Body, meta nutricional/.test((await t.innerText()).trim()) && (await t.locator('[data-recordatorio]').count()) === 0, await t.innerText());
     di('se toca en 44 px', (await t.locator('[data-hoy-mas]').boundingBox()).height >= 44);
     await foto('dash'); const alto = (await t.boundingBox()).height;
     await t.locator('[data-hoy-mas]').click(); await W(400);
-    di('«Después…» abre todo lo del día y se puede cerrar', (await t.locator('[data-recordatorio]').count()) > 2 && /Ver menos/.test(await t.innerText()));
+    di('la flecha abre todo lo del día, con la meta de comida y su avance', (await t.locator('[data-recordatorio]').count()) > 2 && /Llevas \d de \d/.test(await t.innerText()) && /Meta nutricional\s+[\d.]+ de [\d.]+ kcal/.test(await t.innerText()), await t.innerText());
     await foto('dash-abierta'); await t.locator('[data-hoy-mas]').click(); await W(300);
     di('cerrada vuelve a su tamaño', Math.abs((await t.boundingBox()).height - alto) < 1 && alto < 96, String(alto));
     await p.locator('[data-seccion-boton="comida"]').click(); await W(1000); await p.getByRole('button', { name: 'Chat', exact: true }).last().click(); await W(1500);
     di('la tarjeta de macros del chat es blanca y sólida', await p.locator('[data-tarjeta-macros]').evaluate(e => { const c = getComputedStyle(e); return c.backgroundColor === 'rgb(255, 255, 255)' && c.backgroundImage === 'none' && parseFloat(c.borderTopLeftRadius) <= 28; }));
     await foto('chat');
-    await p.locator('[data-seccion-boton="dash"]').first().click(); await W(900); await p.locator('[data-prota-dash] button[data-recordatorio="hoy-rutina"]').click(); await W(1200);
-    di('tocar «Hoy: Lower Body» lleva a Entreno', await p.locator('[data-hoy-te-toca]').isVisible());
+    await p.locator('[data-seccion-boton="dash"]').first().click(); await W(900); await t.locator('[data-hoy-mas]').click(); await W(300); await t.locator('button[data-recordatorio="hoy-rutina"]').click(); await W(1200);
+    di('tocar «Lower Body» lleva a Entreno', await p.locator('[data-hoy-te-toca]').isVisible());
   }),
 ]);
 ok('sin errores de la app', errores.length === 0, errores.join(' | '));

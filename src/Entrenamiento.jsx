@@ -1656,7 +1656,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
 
   siguienteRef.current = { items: itemsRutina, activo: compactaRutina || ligera, abierta: compactaRutina ? abiertaClave : abiertaUno };
 
-  const marcarCardio = (id) => setCardio(c => c.map(x => (x.id === id ? { ...x, hecho: true } : x)));
+  const marcarCardio = (id, como = null) => setCardio(c => c.map(x => (x.id === id ? { ...x, ...(como || {}), hecho: true } : x)));
   const cardioEnPaso = pasoCardio.length > 0;
   const primeraFuerza = conteo.fuerza && conteo.fuerza.hechos >= conteo.fuerza.total;
   const tarjetasCardio = cardio.length ? cardio.map(ev => {
@@ -1669,7 +1669,7 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
       <div key={ev.id} data-re-id={clave} style={{ scrollMarginTop: 96 }}>
         <PasoCardio ev={ev} fecha={fecha} nombre={name} sesionId={sesion?.id || null}
           antes={primeraFuerza ? `${(partesTexto.fuerza || 'Fuerza')} ${/^(Fuerza|Potencia|Agilidad)$/.test(partesTexto.fuerza || 'Fuerza') ? 'lista' : 'listas'}. Ahora tu cardio` : null}
-          alCambio={() => marcarCardio(ev.id)}
+          alCambio={(como) => marcarCardio(ev.id, como)}
           alLuego={() => { setLuego(x => x + 1); setAbiertoCompacta(null); irALoSiguiente(); }} />
       </div>
     );

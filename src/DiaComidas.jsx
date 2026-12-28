@@ -7,9 +7,10 @@
 // aparece debajo de su momento con sus alimentos, calorías y macros. Al
 // final, el atajo para dictar todo el día de una vez.
 // ─────────────────────────────────────────────────────────────────────────
+import { Total, Corta } from './ComidaUI.jsx';
 import React from 'react';
 import { Sun, SunHorizon, Moon, Cookie, Plus, Microphone, PencilSimple, ArrowCounterClockwise } from '@phosphor-icons/react';
-import { C_FAT_TEXTO, C_PROTEIN_TEXTO, TEXT, TEXT_MUTED, TEXT_LIGHT, C_PROTEIN, C_CARBS_TEXTO, C_FAT } from './theme.js';
+import { TEXT, TEXT_MUTED, TEXT_LIGHT } from './theme.js';
 import { enPrueba } from './vistaApp.js';
 
 export const MOMENTOS = [
@@ -19,7 +20,6 @@ export const MOMENTOS = [
   { k: 'snack', nombre: 'Snacks', Icono: Cookie },
 ];
 const VERDE = '#2F7F45';
-const fmt1 = (n) => { const v = Math.round((Number(n) || 0) * 10) / 10; return Number.isInteger(v) ? String(v) : String(v).replace('.', ','); };
 export const momentoDe = (meal) => {
   const m = String(meal || '').toLowerCase();
   if (/desayun/.test(m)) return 'desayuno';
@@ -75,24 +75,16 @@ function IgualQueAyer({ rep, alRepetir }) {
 
 const TARJETA = { background: '#FFFFFF', borderRadius: 20, boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' };
 
-// Lo registrado en un momento: sus alimentos en filas cortas y los macros.
-function Registro({ e }) {
+// Lo registrado en un momento, con el mismo estilo de la respuesta del chat.
+// La hora y las calorías van en el encabezado del momento; aquí solo se
+// repiten si en ese momento comió más de una vez.
+function Registro({ e, varias = false }) {
   return (
-    <div data-comida-hoy style={{ background: '#F7F6F1', borderRadius: 12, padding: '9px 11px 8px', margin: '2px 0 8px 46px', lineHeight: 1.25 }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-        {e.time && <span style={{ fontSize: 12, fontWeight: 600, color: TEXT_LIGHT }}>{e.time}</span>}
-        <span style={{ flex: 1 }} />
-        <span className="num" style={{ fontSize: 14, fontWeight: 800, color: TEXT }}>{Math.round(e.kcal)} <span style={{ fontSize: 12, color: TEXT_MUTED }}>kcal</span></span>
-      </div>
-      {(e.items || []).map((it, i) => (
-        <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 8, padding: '3px 0', borderTop: i ? '1px solid #ECEAE3' : 0 }}>
-          <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 600, color: TEXT }}>{it.name}{it.amount ? <span style={{ fontWeight: 500, color: TEXT_MUTED }}> · {it.amount}</span> : null}</span>
-          <span className="num" style={{ fontSize: 12.5, fontWeight: 700, color: TEXT_MUTED, flex: 'none' }}>{Math.round(it.kcal || 0)} kcal</span>
-        </div>
-      ))}
-      <div className="num" style={{ display: 'flex', gap: 10, fontSize: 12, fontWeight: 700, marginTop: 4 }}>
-        <span style={{ color: C_PROTEIN_TEXTO }}>P {fmt1(e.p)}g</span><span style={{ color: C_CARBS_TEXTO }}>C {fmt1(e.c)}g</span><span style={{ color: C_FAT_TEXTO }}>G {fmt1(e.g)}g</span>
-      </div>
+    <div data-comida-hoy>
+      {varias && <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, paddingTop: 8 }}>
+        <span style={{ fontSize: 14, fontWeight: 600, color: TEXT_MUTED }}>{e.time || ''}</span><Total kcal={e.kcal} chico />
+      </div>}
+      <Corta e={e} />
     </div>
   );
 }
@@ -111,12 +103,13 @@ function ListaDelDia({ momentosLista, por, otras, primeroVacio, alAgregar }) {
                 <m.Icono size={18} weight={lista.length ? 'fill' : 'regular'} />
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 15.5, fontWeight: 750, color: TEXT, letterSpacing: '-0.01em' }}>{m.nombre}</div>
-                <div style={{ fontSize: 12.5, color: lista.length ? TEXT_MUTED : TEXT_LIGHT, marginTop: 1 }}>
-                  {lista.length ? <span className="num"><b style={{ color: TEXT, fontWeight: 700 }}>{Math.round(kcal)} kcal</b></span>
+                <div style={{ fontSize: 17, fontWeight: 800, color: TEXT, letterSpacing: '-0.01em' }}>{m.nombre}</div>
+                <div style={{ fontSize: 14, fontWeight: lista.length ? 600 : 500, color: TEXT_MUTED, marginTop: 1 }}>
+                  {lista.length ? (lista.length === 1 ? lista[0].time || '' : `${lista.length} registros`)
                     : primeroVacio && primeroVacio.k === m.k ? 'Toca + para registrarlo' : '—'}
                 </div>
               </div>
+              {lista.length > 0 && <Total kcal={kcal} chico />}
               {/* Se ve un círculo de 34 px; se toca en 44 (lo que pide Apple). */}
               <button type="button" data-agregar-momento={m.k} onClick={() => alAgregar && alAgregar(m)} aria-label={`Registrar ${m.nombre.toLowerCase()}`}
                 style={{ width: 44, height: 44, margin: -5, borderRadius: 99, flex: 'none', border: 'none', cursor: 'pointer', display: 'grid', placeItems: 'center', background: 'none', padding: 0, color: TEXT }}>
@@ -125,14 +118,14 @@ function ListaDelDia({ momentosLista, por, otras, primeroVacio, alAgregar }) {
                 </span>
               </button>
             </div>
-            {lista.map(e => <Registro key={e.id} e={e} />)}
+            {lista.map(e => <Registro key={e.id} e={e} varias={lista.length > 1} />)}
           </div>
         );
       })}
       {otras.length > 0 && (
         <div data-momento="otras" style={{ borderTop: '1px solid #F0EEE8', padding: '10px 0 2px' }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: TEXT_MUTED, marginBottom: 6 }}>Otras comidas</div>
-          {otras.map(e => <div key={e.id} style={{ marginLeft: -46 }}><Registro e={e} /></div>)}
+          {otras.map(e => <Registro key={e.id} e={e} varias />)}
         </div>
       )}
     </div>

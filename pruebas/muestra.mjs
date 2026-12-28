@@ -73,7 +73,7 @@ await Promise.all(FECHAS.map(async (fecha) => {
   const m = await abrir(fecha);
   await m.p.waitForTimeout(3500);
   const d = await texto(m.p), t = fecha.slice(0, 10);
-  ok(/Sof[ií]a/.test(d) && /Hoy: Lower Body/.test(d), `${t}: entra directo al Dash, con rutina para hoy`, d.slice(-600));
+  ok(/Sof[ií]a/.test(d) && /Hoy\s+Lower Body/.test(d), `${t}: entra directo al Dash, con rutina para hoy`, d.slice(-600));
   ok(!VACIO.test(d), `${t}: ninguna gráfica vacía en el Dash`, (d.match(new RegExp(`.{0,60}(${VACIO.source}).{0,60}`, 'i')) || [])[0]);
   ok(/rutinas: 2\/4/.test(await m.p.evaluate(() => [...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')).join(' '))), `${t}: la semana va 2 de 4`);
   ok(await m.p.locator('[data-pantalla-resumen]').count() === 0, `${t}: no se abre ninguna ventana sola`);

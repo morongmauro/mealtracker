@@ -1641,10 +1641,10 @@ try {
     if (await balance.count()) { await balance.getByRole('button', { name: /Cerrar|Seguir|Listo|Entendido/ }).first().click({ timeout: 3000 }).catch(() => q.evaluate(() => document.querySelectorAll('[data-pantalla-resumen]').forEach(e => e.remove()))); await espera(500); }
     const rec = q.locator('[data-view="dash"] [data-recordatorios-dash]').first();
     // Si el ejercicio toca hoy va en la tarjeta («Grabar video»); si no, es un aviso de la campanita («Video pedido»).
-    if (!/Grabar video|Video pedido/.test(await rec.innerText())) await rec.locator('[data-ver-recordatorios], [data-hoy-mas]').first().click().catch(() => {});
+    if (!/Grabar video|Video pedido|^Video$/m.test(await rec.innerText())) await rec.locator('[data-ver-recordatorios], [data-hoy-mas]').first().click().catch(() => {});
     await espera(300);
     let txtRec = await rec.innerText();
-    if (!/Grabar video|Video pedido/.test(txtRec) && (await q.locator('[data-campanita]').count())) {
+    if (!/Grabar video|Video pedido|^Video$/m.test(txtRec) && (await q.locator('[data-campanita]').count())) {
       await q.locator('[data-campanita]').click(); await espera(900);
       txtRec = await q.locator('[data-avisos-coach]').innerText().catch(() => txtRec);
       await q.getByRole('dialog', { name: 'Avisos · De tu coach' }).getByRole('button', { name: 'Cerrar', exact: true }).click().catch(() => {}); await espera(500);
@@ -2446,11 +2446,9 @@ try {
   await p.locator('[data-cardio-coach="evc"]').scrollIntoViewIfNeeded();
   await foto(p, '04k-rutina-cardio-coach');
   await p.locator('[data-cardio-coach="evc"] [data-ya-lo-hice]').click();
-  const hojaCardio = p.getByRole('dialog', { name: 'Tu cardio' });
-  await hojaCardio.waitFor({ timeout: 3000 });
-  ok('«Ya lo hice» abre la hoja con Caminadora elegida y sus 15 minutos (lo del coach se lee en la tarjeta)', /Inclinación 8-10/.test(cardioEn.texto)
-    && (await hojaCardio.locator('input[inputmode="numeric"]').first().inputValue()) === '15');
-  await hojaCardio.getByRole('button', { name: 'Guardar' }).click();
+  ok('«Ya lo hice» pregunta qué tan fuerte estuvo, con sus 15 minutos (lo del coach se lee en la tarjeta)', /Inclinación 8-10/.test(cardioEn.texto)
+    && /15 min\s+¿Qué tan fuerte estuvo\?/.test(await p.locator('[data-cardio-coach="evc"]').innerText()));
+  await p.locator('[data-fuerza-cardio="moderada"]').click(); await p.locator('[data-cardio-guardar]').click();
   await espera(600);
   const actCardio = db.db.actividades.find(a => a.evento_id === 'evc');
   ok('…queda guardado ligado a lo que puso el coach y la tarjeta dice «Hecho»', !!actCardio && actCardio.tipo === 'cinta' && Number(actCardio.duracion_min) === 15
@@ -3859,16 +3857,16 @@ try {
       return cs.position !== 'absolute' && r.left < 40 && r.top >= pie.getBoundingClientRect().bottom - 1
         && palabras && f.querySelectorAll('[data-boton-cristal]').length >= 3;
     }));
-    ok('tarjeta de hoy: una sola cosa (la que sigue), sin botón negro', (await p.locator('[data-prota-dash] [data-prota-ir]').count()) === 0
-      && (await p.locator('[data-prota-dash] [data-recordatorio]').count()) === 1
+    ok('tarjeta de hoy: una sola tarjeta con todo lo del día por su nombre, sin botón negro', (await p.locator('[data-prota-dash] [data-prota-ir]').count()) === 0
+      && (await p.locator('[data-prota-dash] [data-recordatorio]').count()) === 0
       && (await p.locator('[data-prota-dash] [data-ver-recordatorios], [data-prota-dash] [data-chips-hoy]').count()) === 0
-      && /^Hoy: \S+/.test((await p.locator('[data-prota-dash]').innerText()).trim()), await p.locator('[data-prota-dash]').innerText());
+      && /^Hoy(\s+\S+|, todo listo)/.test((await p.locator('[data-prota-dash]').innerText()).trim()), await p.locator('[data-prota-dash]').innerText());
     await foto(p, '40a-prueba-dash');
     // «y N más» despliega el resto de hoy (y vuelve a plegar); lo que no es de hoy vive en la campanita.
     if (await p.locator('[data-prota-dash] [data-hoy-mas]').count()) {
       const antesMas = await p.locator('[data-prota-dash] [data-recordatorio]').count();
       await p.locator('[data-prota-dash] [data-hoy-mas]').click(); await espera(300);
-      ok('tarjeta de hoy: «Después…» abre la lista completa y «Ver menos» la pliega', (await p.locator('[data-prota-dash] [data-recordatorio]').count()) > antesMas && /Ver menos/.test(await p.locator('[data-hoy-mas]').innerText()));
+      ok('tarjeta de hoy: la flecha abre la lista completa', (await p.locator('[data-prota-dash] [data-recordatorio]').count()) > antesMas && /Llevas|Hiciste/.test(await p.locator('[data-hoy-mas]').innerText()));
       await p.locator('[data-prota-dash] [data-hoy-mas]').click(); await espera(300);
     }
     ok('tarjeta de hoy: nada de «Sobre el programa», cápsulas ni notas del coach (eso es de la campanita)', !/Sobre el programa|cápsula|Aprendizaje:/i.test(await p.locator('[data-prota-dash]').innerText()));
@@ -4285,7 +4283,7 @@ try {
     // La tarjeta nombra lo principal; la fecha de lo atrasado va en la lista completa.
     await p.locator('[data-hoy-mas]').first().click({ timeout: 4000 }).catch(() => {}); await espera(500);
     const dashHoy = await p.locator('[data-recordatorios-dash]').innerText().catch(() => '');
-    ok('Dash: el peso atrasado sale en Hoy con «desde el …»', /Registrar tu peso · desde el/.test(dashHoy), dashHoy.slice(0, 160));
+    ok('Dash: el peso atrasado sale en Hoy con «desde el …»', /(Registrar tu peso · d|Tu peso\s+D)esde el/.test(dashHoy), dashHoy.slice(0, 160));
     await p.getByRole('button', { name: /Entreno|Entrenamiento/ }).first().click(); await espera(1500);
     ok('Entreno · Hoy te toca: el peso atrasado, con su fecha', (await p.locator('[data-fila-medida][data-eventos*="evp3"]').count()) === 1
       && /Pendiente desde el/.test(await p.locator('[data-fila-medida]').innerText()));

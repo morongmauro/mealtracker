@@ -19,7 +19,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowsLeftRight, PauseCircle, SignOut, Briefcase, Presentation, Bell, CaretDown, Barbell, Stack, ForkKnife, Mountains, WhatsappLogo, ChatCircle, CaretRight, CaretLeft, CalendarBlank, Heartbeat, CalendarCheck, Sparkle, CheckCircle, BookOpenText, UsersThree, GearSix, Gauge, VideoCamera, CaretUp } from '@phosphor-icons/react';
+import { ArrowsLeftRight, PauseCircle, SignOut, Briefcase, Presentation, Bell, CaretDown, Barbell, Stack, ForkKnife, Mountains, WhatsappLogo, ChatCircle, CaretRight, CaretLeft, CalendarBlank, Heartbeat, CalendarCheck, Sparkle, CheckCircle, BookOpenText, UsersThree, GearSix, Gauge, VideoCamera, CaretUp, Check, Sun } from '@phosphor-icons/react';
 import Comunidad, { leerComunidad, firmaComunidad } from './Comunidad.jsx';
 import RespuestaCoach from './RespuestaCoach.jsx';
 import { publicarAvisos, useAvisosCoach } from './avisosCoach.js';
@@ -419,7 +419,16 @@ const Cambio = ({ desde, hasta, unidad, bueno = 'sube', dec = 1 }) => {
 // espacios entre bloques y filas se acortan cerca de un tercio. Solo espacio
 // vertical: tamaños, colores y contenido no cambian. Las páginas de adentro
 // (gráficas, composición, configuración) quedan como estaban.
+// Los atajos (Coach, Comunidad, Avisos, Ajustes) son ayuda, no lo principal:
+// en el mismo sitio, sin caja y en gris. El rojo sale solo si hay algo nuevo.
 const CSS_DASH_COMPACTO = `
+html[data-fondo-blanco] [data-dash-inicio] [data-fila-cristal][data-atajos]{background:transparent!important;box-shadow:none!important;padding:0!important;margin:8px 0 4px!important}
+html[data-fondo-blanco] [data-dash-inicio] [data-atajos] [data-boton-cristal]{min-height:50px}
+html[data-fondo-blanco] [data-dash-inicio] [data-atajos]:has(>:nth-child(5)) [data-boton-cristal]{width:auto!important;flex:1 1 auto!important}
+html[data-fondo-blanco] [data-dash-inicio] [data-atajos] [data-circulo]{width:28px!important;height:28px!important}
+html[data-fondo-blanco] [data-dash-inicio] [data-atajos] [data-circulo] svg{width:22px;height:22px;fill:#5F5F64!important}
+html[data-fondo-blanco] [data-dash-inicio] [data-atajos] [data-boton-cristal]>span:last-child{color:#5F5F64!important}
+html[data-fondo-blanco] [data-dash-inicio] [data-atajos] [data-badge]{top:-4px!important;left:17px!important}
 [data-dash-inicio]{line-height:1.3}
 [data-dash-inicio] h2{line-height:1.15!important}
 [data-dash-inicio] h3{line-height:1.2!important}
@@ -647,7 +656,7 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
       <RecordatoriosLinea name={name} hoy={hoy} aprende={aprende} medidas={ent?.medidas} cierre={ent?.cierre} cargandoMedidas={entrenoOn && !ent && !falloEnt}
         coach={acciones.recordatoriosCoach || []} alMarcarCoach={acciones.marcarRecordatorio}
         alPrograma={acciones.programa} alMedir={() => setMidiendo(true)} alAbrir={acciones.abrirAprendizaje}
-        plan={entrenoOn ? plan : null} coachHoy={entrenoOn ? (ent?.semana?.hoy || []) : []} pedidosCoach={entrenoOn ? (ent?.pedidos_coach || []) : []} lecturasCoach={entrenoOn ? (ent?.lecturas_coach || []) : []} pausas={ent?.pausas || []} kcalHoy={kcalHoy} alIr={alIr} />
+        plan={entrenoOn ? plan : null} coachHoy={entrenoOn ? (ent?.semana?.hoy || []) : []} pedidosCoach={entrenoOn ? (ent?.pedidos_coach || []) : []} lecturasCoach={entrenoOn ? (ent?.lecturas_coach || []) : []} pausas={ent?.pausas || []} kcalHoy={kcalHoy} metaKcal={comida.metaK || null} alIr={alIr} />
 
       {entrenoOn && ent && ent.primeros && enPrueba() && (
         <PrimerosPasos name={name} primeros={ent.primeros} hoy={hoy} history={history} detalle={detalle} medidas={ent.medidas} plan={plan} aprende={aprende}
@@ -1164,39 +1173,38 @@ function DetalleComposicion({ ent, cargando, alMedir }) {
 // comida), con «N de M» como performance del día; lo demás (recordatorios
 // del coach, cierre de ciclo, medida del mes, cápsulas y videos) se despliega
 // con «Ver todo». Un recordatorio de leer no tapa el entreno de hoy.
-// «Hoy: Lower Body» / «Después, cardio y una lectura»: el mismo pendiente, en
-// corto. [cómo se dice de primero, cómo se dice en «Después»].
-const enMinuscula = (t) => (/^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
-function hoyCorto(it) {
-  const t = String(it.texto || '');
+// Cada pendiente en dos partes: cómo se llama («Lower Body», «Lectura») y el
+// detalle en gris («Cuándo subir el peso»). Cerrada, la tarjeta dice los nombres
+// seguidos; abierta, un renglón por cada uno.
+function hoyPartes(it) {
+  const t = String(it.texto || '').replace(/ · te l[oa]s? pidió tu coach$/, '');
   if (it.id === 'hoy-rutina') {
-    // «Lower Body · Glúteo y femoral» → «Lower Body»; el nombre entero se ve en Entreno.
-    const r = String(it.nombre || '').split(/\s+·\s+/)[0].trim();
-    const n = /\b(upper|lower|push|pull|legs?|full)\b/i.test(r) ? r : t.replace(/^Entrenar: /, '');
-    return [n, n];
+    // «Lower Body · Glúteo y femoral» → «Lower Body» y, en gris, lo demás.
+    const [a, ...b] = String(it.nombre || '').split(/\s+·\s+/);
+    return /\b(upper|lower|push|pull|legs?|full)\b/i.test(a) ? [a.trim(), b.join(', ') || 'Tu rutina de hoy'] : [t.replace(/^(Entrenar: |Entrenaste )/, ''), 'Tu rutina de hoy'];
   }
-  if (it.id === 'hoy-comida') return ['registra tu comida', 'tu comida'];
-  if (it.id === 'hoy-cierre') return ['cierra tu ciclo', 'cerrar tu ciclo'];
-  if (it.id === 'hoy-medida') return ['registra tu peso del mes', 'tu peso'];
-  if (/^hoy-l-/.test(it.id)) return [enMinuscula(t.replace(/ · te lo pidió tu coach$/, '')), 'una lectura'];
-  if (/^hoy-v-/.test(it.id)) return [enMinuscula(t.replace(/^Grabar video: /, 'Graba un video de ')), 'un video'];
-  if (/fotos/i.test(t)) return ['registra tus fotos', 'tus fotos'];
-  if (/^Registrar/.test(t)) return [/grasa/.test(t) ? 'registra tu peso y % de grasa' : 'registra tu peso', 'tu peso'];
-  // Caminata, tenis, cardio: su nombre, sin los minutos ni desde cuándo.
-  if (/despu[eé]s de (entrenar|la rutina)/i.test(t)) return ['tu cardio', 'cardio'];
-  const n = t.split(' · ')[0].trim() || t;
-  return [n, enMinuscula(n)];
+  if (it.id === 'hoy-comida') return ['Meta nutricional', it.meta ? `${mil(it.kcal)} de ${mil(it.meta)} kcal` : it.kcal ? `${mil(it.kcal)} kcal` : 'Anota lo que comes'];
+  if (it.id === 'hoy-cierre') return ['Cierre de ciclo', t.replace(/^Fin de ciclo · t/, 'T')];
+  if (it.id === 'hoy-medida') return ['Tu peso del mes', 'Peso y composición'];
+  if (/^hoy-l-/.test(it.id)) return ['Lectura', t.replace(/^(Leer|Leíste) «|»$/g, '')];
+  if (/^hoy-v-/.test(it.id)) return ['Video', t.replace(/^Grabar video: /, '')];
+  if (/fotos/i.test(t)) return ['Tus fotos', /ciclo/.test(t) ? 'Fin de ciclo' : 'Fotos de progreso'];
+  if (/peso/i.test(t) && /^(Registrar|Peso)/.test(t)) { const d = t.split(' · ')[1]; return ['Tu peso', d ? d[0].toUpperCase() + d.slice(1) : /grasa/.test(t) ? 'Y tu % de grasa' : 'Un toque y listo']; }
+  const f = t.replace(/^Hiciste /, '').split(' · '), n = f[0].trim() || t;
+  if (/despu[eé]s de (entrenar|la rutina)/i.test(n)) return ['Cardio', f.slice(1).join(', ') || 'Después de entrenar'];
+  return [n, f.slice(1).join(', ')];
 }
-// Hasta dos cosas con su nombre; de ahí en adelante, «y N más».
-function despuesDe(lista) {
-  const cuenta = new Map();
-  lista.forEach(it => { const k = hoyCorto(it)[1]; cuenta.set(k, (cuenta.get(k) || 0) + 1); });
-  const f = [...cuenta].map(([k, n]) => (n > 1 && /^un[a]? /.test(k) ? `${n} ${k.replace(/^un[a]? /, '')}s` : k));
-  if (f.length <= 2) return f.join(' y ');
-  return `${f[0]} y ${lista.length - (cuenta.get([...cuenta.keys()][0]) || 1)} más`;
+const mil = (n) => Math.round(Number(n) || 0).toLocaleString('es-CO');
+// «Lower Body, meta nutricional, cardio y lectura»: hasta cuatro; de ahí en
+// adelante, «y N más».
+const TOPE_HOY = 4;
+function nombresHoy(lista) {
+  const f = [...new Set(lista.map(it => hoyPartes(it)[0]))].map((n, i) => (i && /^(Meta|Cardio|Lectura|Video|Tus? |Cierre|Caminata)/.test(n) ? n[0].toLowerCase() + n.slice(1) : n));
+  if (f.length > TOPE_HOY) return `${f.slice(0, TOPE_HOY - 1).join(', ')} y ${f.length - TOPE_HOY + 1} más`;
+  return f.length > 1 ? `${f.slice(0, -1).join(', ')} y ${f[f.length - 1]}` : f[0] || '';
 }
 function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargandoMedidas, coach, alMarcarCoach, alPrograma, alMedir, alAbrir,
-  plan = null, coachHoy = [], pedidosCoach = [], lecturasCoach = [], pausas = [], kcalHoy = 0, alIr = null }) {
+  plan = null, coachHoy = [], pedidosCoach = [], lecturasCoach = [], pausas = [], kcalHoy = 0, metaKcal = null, alIr = null }) {
   const [todos, setTodos] = useState(false);
   // Al terminar una lectura en el centro, su pendiente se marca hecho al momento.
   const [, setVistas] = useState(0);
@@ -1251,8 +1259,10 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
     const ir = pc.tipo === 'fotos' ? () => { try { window.dispatchEvent(new CustomEvent('mt:irFotos')); } catch (e) { /* nada */ } } : alMedir;
     hoyItems.push({ id: `hoy-p-${pc.id}`, texto, hecho: false, ir, Icono: (p) => <IconoEvento tipo={pc.tipo === 'medidas' ? 'medicion' : pc.tipo} {...p} />, color: '#8E5BD8' });
   });
-  const comida = Number(kcalHoy) > 0;
-  hoyItems.push({ id: 'hoy-comida', texto: comida ? `Comida registrada · ${Math.round(kcalHoy).toLocaleString('es-CO')} kcal` : 'Registrar lo que comiste', hecho: comida, ir: alIr ? () => alIr('comida', 'chat') : null, Icono: ForkKnife, color: '#46965A' });
+  // La meta de comida va siempre, entrene o no, y queda hecha cuando llega a
+  // su meta (con un 10 % de aire), no con la primera cosa que anota.
+  const comida = Number(kcalHoy) > 0 && (!enPrueba() || !metaKcal || Number(kcalHoy) >= metaKcal * 0.9);
+  hoyItems.push({ id: 'hoy-comida', kcal: Number(kcalHoy) || 0, meta: metaKcal, texto: Number(kcalHoy) > 0 ? `Comida registrada · ${Math.round(kcalHoy).toLocaleString('es-CO')} kcal` : 'Registrar lo que comiste', hecho: comida, ir: alIr ? () => alIr('comida', 'chat') : null, Icono: ForkKnife, color: '#46965A' });
   const ym = hoy.slice(0, 7);
   const bloque = (k) => (aprende && aprende.bloques ? aprende.bloques.find(b => b.k === k) : null);
   // Lo que el coach le pidió leer (Toques › Cápsulas): en Hoy hasta que lo
@@ -1295,6 +1305,8 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
   }
   const medidaMes = (medidas || []).some(m => String(m.fecha || '').slice(0, 7) === ym);
   if (!cierrePendiente && !medidaPedida && !cargandoMedidas && medidas && !medidaMes) hoyItems.push({ id: 'hoy-medida', texto: 'Registra tu peso y composición de este mes', hecho: false, ir: alMedir, Icono: Heartbeat, color: AMBAR });
+  // La comida, justo después de la rutina.
+  if (enPrueba()) { const c = hoyItems.findIndex(i => i.id === 'hoy-comida'), [x] = hoyItems.splice(c, 1); hoyItems.splice(hoyItems[0] && hoyItems[0].id === 'hoy-rutina' ? 1 : 0, 0, x); }
   const hoyHechos = hoyItems.filter(i => i.hecho).length;
   // La encuesta de la app, si dijo «Ahora no»: aquí, sin insistir, hasta que la responda.
   if (encuestaEnVerTodo()) items.push({ id: 'encuesta', texto: 'Cuéntame cómo te va con la app · 1 minuto', ir: abrirEncuesta, Icono: ChatCircle, color: '#2F6CC4' });
@@ -1368,7 +1380,7 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
   const pendHoy = hoyItems.filter(i => !i.hecho);
   // Qué le sale y qué de eso está en pantalla (lo demás queda en «Ver todo»):
   // se le cuenta al coach cuando cambia, con un respiro mientras carga.
-  const TOPE = pendHoy.length > 3 ? 2 : 3;   // lo que sigue y lo que «Después…» dice con su nombre
+  const TOPE = pendHoy.length > TOPE_HOY ? TOPE_HOY - 1 : TOPE_HOY;   // los que la tarjeta cerrada dice con su nombre
   const enPantalla = new Set((enPrueba() ? (abierta ? deHoy : pendHoy.slice(0, TOPE)) : visibles).map(i => i.id));
   const reporte = [
     ...hoyItems.map(i => ({ id: i.rid, texto: i.texto, hecho: !!i.hecho, visible: enPantalla.has(i.id), tipo: 'hoy' })),
@@ -1383,46 +1395,41 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
     const sombra = '0 2px 4px rgba(20,20,30,.04), 0 14px 32px rgba(20,30,60,.08)';
     // Aún no llega qué toca entrenar: no se dice «todo listo» antes de tiempo.
     if (!pendHoy.length && cargandoMedidas) return <section data-recordatorios-dash aria-busy="true" style={{ marginTop: 12, height: 88, background: '#FFFFFF', borderRadius: 28, boxShadow: sombra }} />;
-    // Todo hecho: la tarjeta se encoge a una línea (al tocarla, lo que hizo).
-    if (!pendHoy.length) {
-      return (
-        <section data-recordatorios-dash data-prota-dash data-hoy-listo data-hoy-hechos={`${hoyHechos}/${hoyItems.length}`} style={{ marginTop: 12, background: '#FFFFFF', borderRadius: 28, padding: abierta ? '6px 16px 0' : '6px 16px', boxShadow: sombra }}>
-          <button data-hoy-mas onClick={() => setAbierta(a => !a)} style={{ width: '100%', minHeight: 44, display: 'flex', alignItems: 'center', gap: 10, border: 0, background: 'none', padding: 0, fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
-            <CheckCircle size={22} weight="fill" color="#46965A" style={{ flex: 'none' }} />
-            <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 750, color: TEXT }}>Hoy: todo listo <span style={{ fontWeight: 500, color: TEXT_MUTED }}>· {hoyHechos} de {hoyItems.length}</span></span>
-            {abierta ? <CaretUp size={15} color={TEXT_LIGHT} /> : <CaretDown size={15} color={TEXT_LIGHT} />}
-          </button>
-          {abierta && <div style={{ borderTop: '1px solid #F0EDE6' }}>{deHoy.map((it, n) => fila(it, n, true))}</div>}
-        </section>
-      );
-    }
-    const hechosHoy = hoyItems.filter(i => i.hecho);
-    // Lo que sigue, y nada más: al hacerlo, pasa a lo siguiente. Lo demás del día
-    // queda en «Después…», que al tocarlo abre la lista completa.
-    const sigue = pendHoy[0], resto = pendHoy.slice(1);
-    const masHay = resto.length + hechosHoy.length > 0;
-    const FlechaMas = abierta ? CaretUp : CaretDown;
+    // Una sola tarjeta: el sol y «Hoy», lo del día con su nombre, y la flecha
+    // hacia abajo que la abre. Todo hecho: el sol cambia por el chulo.
+    const listo = !pendHoy.length;
+    const Flecha = abierta ? CaretUp : CaretDown;
     return (
-      <section data-recordatorios-dash data-prota-dash data-hoy-hechos={`${hoyHechos}/${hoyItems.length}`} style={{ marginTop: 12, background: '#FFFFFF', borderRadius: 28, padding: '10px 16px', boxShadow: sombra }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
-          <span aria-hidden="true" data-icono-hoy onClick={sigue.ir || sigue.marcar || undefined} style={{ width: 48, height: 48, marginTop: 6, flex: 'none', borderRadius: 99, background: 'rgba(60,123,214,0.12)', color: '#2F6CC4', display: 'grid', placeItems: 'center', cursor: 'pointer' }}><sigue.Icono size={23} weight="regular" /></span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <button data-recordatorio={sigue.id} onClick={sigue.ir || sigue.marcar || undefined} style={{ width: '100%', minHeight: masHay ? 34 : 60, display: 'flex', alignItems: 'center', gap: 8, border: 0, background: 'none', padding: masHay ? '8px 0 2px' : 0, fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
-              <span style={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 800, letterSpacing: '-0.015em', lineHeight: 1.2, color: TEXT, textWrap: 'balance' }}>Hoy: {hoyCorto(sigue)[0]}</span>
-              <CaretRight size={18} color={TEXT_LIGHT} style={{ flex: 'none' }} />
-            </button>
-            {masHay && (
-              <button data-hoy-mas aria-expanded={abierta} onClick={() => setAbierta(a => !a)} style={{ width: '100%', minHeight: 44, marginTop: -6, marginBottom: -6, display: 'flex', alignItems: 'center', gap: 6, border: 0, background: 'none', padding: 0, fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
-                <span style={{ minWidth: 0, fontSize: 14.5, fontWeight: 600, lineHeight: 1.3, color: TEXT_MUTED, textWrap: 'balance' }}>{abierta ? 'Ver menos' : resto.length ? `Después, ${despuesDe(resto)}` : 'Ver lo que ya hiciste'}</span>
-                <FlechaMas size={13} weight="bold" color={TEXT_LIGHT} style={{ flex: 'none' }} />
-              </button>
-            )}
-          </div>
-        </div>
+      <section data-recordatorios-dash data-prota-dash data-hoy-listo={listo ? '1' : undefined} data-hoy-hechos={`${hoyHechos}/${hoyItems.length}`} style={{ marginTop: 12, background: '#FFFFFF', borderRadius: 28, padding: abierta ? '10px 16px 4px' : '10px 16px', boxShadow: sombra }}>
+        <button data-hoy-mas aria-expanded={abierta} onClick={() => setAbierta(a => !a)} style={{ width: '100%', minHeight: 54, display: 'flex', alignItems: 'center', gap: 13, border: 0, background: 'none', padding: '4px 0', fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
+          <span aria-hidden="true" data-icono-hoy style={{ width: 46, height: 46, flex: 'none', borderRadius: 99, background: listo ? '#E3F0E5' : '#FBEFC9', color: listo ? '#3B8350' : '#D79A10', display: 'grid', placeItems: 'center' }}>{listo ? <CheckCircle size={28} weight="fill" /> : <Sun size={27} weight="fill" />}</span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <b style={{ display: 'block', fontSize: 18, fontWeight: 800, letterSpacing: '-0.015em', lineHeight: 1.2, color: TEXT }}>{listo ? 'Hoy, todo listo' : 'Hoy'}</b>
+            {listo || abierta
+              ? <span style={{ display: 'block', fontSize: 15, fontWeight: 500, lineHeight: 1.32, color: TEXT_MUTED, marginTop: 1 }}>{listo ? (hoyItems.length > 1 ? `Hiciste las ${hoyItems.length} de hoy` : 'Hiciste lo de hoy') : `Llevas ${hoyHechos} de ${hoyItems.length}`}</span>
+              : <span data-hoy-nombres style={{ display: 'block', fontSize: 15.5, fontWeight: 700, lineHeight: 1.32, color: TEXT, marginTop: 1 }}>{nombresHoy(pendHoy)}</span>}
+          </span>
+          <span aria-hidden="true" style={{ width: 34, height: 34, flex: 'none', borderRadius: 99, background: '#F1F2F4', color: TEXT, display: 'grid', placeItems: 'center' }}><Flecha size={15} weight="bold" /></span>
+        </button>
         {abierta && (
-          <div data-hoy-renglones style={{ marginTop: 8, borderTop: '1px solid #F0EDE6' }}>
-            {resto.map((it, n) => fila(it, n, false))}
-            {hechosHoy.map((it, n) => fila(it, resto.length + n, true))}
+          <div data-hoy-renglones style={{ marginTop: 6 }}>
+            {hoyItems.map(it => {
+              const [n, d] = hoyPartes(it), va = it.id === 'hoy-comida' && it.meta ? Math.min(1, it.kcal / it.meta) : 0;
+              return (
+                <button key={it.id} data-recordatorio={it.id} data-hecho={it.hecho ? '1' : undefined} onClick={it.ir || (it.hecho ? undefined : it.marcar) || undefined} style={{ width: '100%', minHeight: 58, display: 'flex', alignItems: 'center', gap: 13, border: 0, borderTop: '1px solid #F0EDE6', background: 'none', padding: '6px 0', fontFamily: 'inherit', textAlign: 'left', cursor: it.ir || it.marcar ? 'pointer' : 'default' }}>
+                  <span aria-hidden="true" style={{ width: 46, flex: 'none', display: 'grid', placeItems: 'center' }}>
+                    {it.hecho ? <span style={{ width: 28, height: 28, borderRadius: 99, background: it.id === 'hoy-comida' ? '#46965A' : '#F2C94C', color: it.id === 'hoy-comida' ? '#FFFFFF' : TEXT, display: 'grid', placeItems: 'center' }}><Check size={14} weight="bold" /></span>
+                      : va > 0 ? <svg width="28" height="28" viewBox="0 0 28 28" style={{ transform: 'rotate(-90deg)' }}><circle cx="14" cy="14" r="11.5" fill="none" stroke="#E6E3DA" strokeWidth="4" /><circle cx="14" cy="14" r="11.5" fill="none" stroke="#46965A" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${72.26 * va} 80`} /></svg>
+                        : <span style={{ width: 28, height: 28, borderRadius: 99, boxShadow: 'inset 0 0 0 2px #CFCBC0' }} />}
+                  </span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <b style={{ display: 'block', fontSize: 16, fontWeight: 750, lineHeight: 1.25, color: TEXT }}>{n}</b>
+                    {(it.hecho && it.id !== 'hoy-comida' ? 'Hecho' : d) && <span style={{ display: 'block', fontSize: 14, fontWeight: 500, lineHeight: 1.3, color: TEXT_MUTED, marginTop: 1 }}>{it.hecho && it.id !== 'hoy-comida' ? 'Hecho' : d}</span>}
+                  </span>
+                  {it.ir && <CaretRight size={16} color={TEXT_LIGHT} style={{ width: 34, flex: 'none' }} />}
+                </button>
+              );
+            })}
           </div>
         )}
       </section>

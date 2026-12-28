@@ -1992,7 +1992,7 @@ async function catalogoActividades() {
 // Lo que marcó de cada evento de actividad: { 'evento:fecha': actividad }.
 // La columna evento_id llegó con una migración; sin ella, no hay marcas.
 async function actividadesDeEventos(clienteId, desde, hasta) {
-  const a = await sb(`actividades?select=id,fecha,tipo,evento_id,duracion_min&cliente_id=eq.${clienteId}`
+  const a = await sb(`actividades?select=id,fecha,tipo,titulo,evento_id,duracion_min&cliente_id=eq.${clienteId}`
     + `&fecha=gte.${desde}&fecha=lte.${hasta}&evento_id=not.is.null`).catch(() => []);
   const out = {};
   (Array.isArray(a) ? a : []).forEach(x => { if (x.evento_id) out[`${x.evento_id}:${x.fecha}`] = x; });
@@ -2013,6 +2013,8 @@ function eventoParaApp(ev, fecha, catalogo, hechoReg, hechoAct) {
     // Cardio a elegir: «caminadora trotando o con inclinación o bicicleta».
     opciones: opcionesDeEvento(ev, catalogo),
     hecho: !!act, actividad_id: act ? act.id : null,
+    // Lo que hizo de verdad (elige él): puede no ser lo que decía el evento.
+    ...(act ? { hecho_tipo: act.tipo || null, hecho_titulo: act.titulo || null, hecho_min: act.duracion_min || null } : {}),
   };
 }
 

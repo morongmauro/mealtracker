@@ -135,7 +135,7 @@ export function tablasMuestra(ahora = new Date(), nuevo = false) {
     eventos: [
       // Lo que acompaña la fuerza: el cardio de hoy para después de entrenar,
       // la caminata del día libre y un deporte el fin de semana.
-      { id: 'mu-ev0', cliente_id: C, fase_id: null, tipo: 'actividad', titulo: 'Caminadora después de entrenar', detalle: 'Inclinación 6 a 8, sin agarrarte de las barandas', duracion_min: 15, fecha: hoy, visible_cliente: true },
+      { id: 'mu-ev0', cliente_id: C, fase_id: null, tipo: 'actividad', titulo: 'Cardio después de entrenar', detalle: '', duracion_min: 15, fecha: hoy, visible_cliente: true },
       { id: 'mu-ev1', cliente_id: C, fase_id: null, tipo: 'actividad', titulo: 'Caminata suave', detalle: 'A un ritmo en el que puedas conversar', duracion_min: 30, fecha: mas(hoy, 6), visible_cliente: true },
       { id: 'mu-ev3', cliente_id: C, fase_id: null, tipo: 'actividad', titulo: 'Tenis', detalle: 'Cuenta como tu cardio de la semana', duracion_min: 60, fecha: mas(hoy, 2), visible_cliente: true },
       { id: 'mu-ev2', cliente_id: C, fase_id: null, tipo: 'medidas', titulo: 'Medición corporal', fecha: mas(hoy, 6), visible_cliente: true },
