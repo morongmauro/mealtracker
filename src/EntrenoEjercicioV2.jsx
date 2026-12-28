@@ -248,14 +248,17 @@ function Miniatura({ e, alTocar, ancho = 68, alto = 52, enVivo = false }) {
 function Nombres({ e, tam = 17, alTocar }) {
   const n = nombresEj(e);
   const tocable = alTocar ? {
-    role: 'button', tabIndex: 0, 'data-nombre-video': '1', 'aria-label': `Ver video de ${n.grande}`, onClick: alTocar,
+    role: 'button', tabIndex: 0, 'data-nombre-video': '1', 'aria-label': `Ver ficha de ${n.grande}`, onClick: alTocar,
     onKeyDown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alTocar(); } },
     style: { cursor: 'pointer', WebkitTapHighlightColor: 'transparent', minHeight: 44 },
   } : {};
   return (
     <div {...tocable}>
-      <div style={{ fontSize: tam, fontWeight: 800, color: TEXT, lineHeight: 1.18, letterSpacing: '-0.02em' }}>{n.grande}{alTocar && <CaretRight data-flecha-ficha aria-hidden="true" size={Math.round(tam * 0.88)} weight="bold" color="#8A857A" style={{ display: 'inline', verticalAlign: '-2px', marginLeft: 5 }} />}</div>
-      {n.chico && <div style={{ fontSize: 13, color: GRIS, marginTop: 2 }}>{n.chico}</div>}
+      <div style={{ fontSize: tam, fontWeight: 800, color: TEXT, lineHeight: 1.18, letterSpacing: '-0.02em' }}>{n.grande}</div>
+      {/* «Ver ficha» en azul (así se ve que se toca), en el renglón que ocupaba el
+          nombre en español: ese está en la ficha, debajo del nombre. */}
+      {alTocar ? <div data-ver-ficha style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 14, fontWeight: 650, color: '#2F6CC4', marginTop: 3 }}>Ver ficha<CaretRight data-flecha-ficha aria-hidden="true" size={12} weight="bold" /></div>
+        : n.chico && <div style={{ fontSize: 13, color: GRIS, marginTop: 2 }}>{n.chico}</div>}
     </div>
   );
 }
@@ -481,7 +484,8 @@ function FilaHecha({ texto, detalle = null, alAbrir, attr = {} }) {
 
 // «Hoy busca…»: qué intentar frente a la última vez. Si la última vez ya
 // llegó arriba del rango en todas las series, lo que toca es subir el peso
-// (la misma regla de la cápsula «Cuándo subir el peso»); si no, una rep más.
+// (la misma regla de la cápsula «Cuándo subir el peso»). Si no, nada: «una rep
+// más que la última vez» salía en todos y no aportaba (dic 2026).
 export function metaDeHoy(re) {
   if (!re || SIN_CARGA.has(re.ejercicio?.tipo) || segundosDeTiempo(re.reps)) return null;
   const series = (re.ultima_vez?.series || []).filter(x => x.reps != null);
@@ -490,7 +494,7 @@ export function metaDeHoy(re) {
   const tope = nums ? Number(nums[Math.min(1, nums.length - 1)]) : null;
   const llego = !!tope && series.length >= Math.max(1, Number(re.series) || 1) && series.every(x => Number(x.reps) >= tope);
   if (llego && !sinPeso(re.ejercicio) && series.some(x => Number(x.peso) > 0)) return { tipo: 'peso', texto: `subir un poco el peso: ya llegas a ${tope} reps` };
-  return { tipo: 'reps', texto: 'una rep más que la última vez' };
+  return null;
 }
 const cajaHoja = { marginTop: 14, padding: '14px 15px', borderRadius: 20, background: '#F7F5F0' };
 
