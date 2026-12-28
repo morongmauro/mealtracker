@@ -2028,8 +2028,8 @@ try {
   ok('secciones: performance semanal, composición corporal y aprendizaje', (await dash.getByText('Composición corporal', { exact: true }).count()) === 1
     && (await dash.getByText('Aprendizaje', { exact: true }).count()) === 1 && (await dash.getByText('Tu cuerpo', { exact: true }).count()) === 0);
   // Las gráficas nuevas (o el aro de la semana, si aún no hay progreso de pesos).
-  ok('entrenamiento: la escalera de su mejor ejercicio, y los escalones que siguen punteados (sin bandera de «meta»)', (await dash.locator('[data-escalera] [data-escalones-siguen]').count()) === 1
-    && /van? \d+/.test(await dash.locator('[data-escalera-nota]').innerText()), await dash.locator('[data-tarjeta="Entrenamiento"]').innerText());
+  ok('entrenamiento: la línea de peso de su mejor ejercicio, que nunca baja, con el inicio y el de hoy en números', (await dash.locator('[data-linea-peso] [data-curva]').count()) === 1
+    && /\d+ (vez|veces)/.test(await dash.locator('[data-linea-nota]').innerText()) && /kg/.test(await dash.locator('[data-linea-peso]').innerText()), await dash.locator('[data-tarjeta="Entrenamiento"]').innerText());
   ok('comida: un aro por día (7), con su meta dicha en números', (await dash.locator('[data-aros-comida] [data-dia-meta]').count()) === 7
     && /2\.400 kcal/.test(await dash.locator('[data-tarjeta="Alimentación"]').innerText()), await dash.locator('[data-tarjeta="Alimentación"]').innerText());
   // (El diálogo «No hay retos» se fue con el botón: Reto vuelve cuando haya un reto.)

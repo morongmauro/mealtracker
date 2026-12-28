@@ -46,7 +46,7 @@ import Firma from './Firma.jsx';
 import PrimerosPasos from './PrimerosPasos.jsx';
 import CabeceraHoy from './CabeceraHoy.jsx';
 import TarjetaBienestar from './Bienestar.jsx';
-import { Escalera, paraEscalera, ArosComida, Cambio as CambioCuerpo, conCuerpo, Lecturas, Constancia, Velocimetro, Discos, Fuerza, Volumen, CuerpoSemana,
+import { LineaPeso, paraEscalera, ArosComida, Cambio as CambioCuerpo, conCuerpo, Lecturas, Constancia, Velocimetro, Discos, Fuerza, Volumen, CuerpoSemana,
   Recipientes, Plato, Calorias, MapaAlimentos, DiasRegistrados, Regla, Kilos, PesoGrasa, Tarjeta as TarjetaGraf } from './GraficasDash.jsx';
 import TarjetaSemana from './TarjetaSemana.jsx';
 import { TarjetaCiclo } from './MiCiclo.jsx';
@@ -682,7 +682,7 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
 
       {/* Protagonista 1: entrenamiento */}
       {entrenoOn && avance && !falloEnt && (
-        <Escalera pesos={ent.pesos} accion={<VerMas que="entreno" onClick={() => setVista('entreno')} />} />
+        <LineaPeso pesos={ent.pesos} accion={<VerMas que="entreno" onClick={() => setVista('entreno')} />} />
       )}
       {entrenoOn && !(avance && !falloEnt) && (
         <Tarjeta titulo="Entrenamiento" accion={<VerMas que="entreno" onClick={() => setVista('entreno')} />}

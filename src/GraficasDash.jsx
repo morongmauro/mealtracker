@@ -2,7 +2,7 @@
 // LAS GRÁFICAS DEL DASH Y DE SUS «VER MÁS» (dic 2026)
 //
 // Cada una contesta una pregunta con su propia forma, y el título es la
-// respuesta: escalera, aros por día, velocímetro, discos, carros, figura,
+// respuesta: línea de peso, aros por día, velocímetro, discos, carros, figura,
 // recipientes de bloques, plato, mapa de alimentos, calendario, regla y
 // cuadros de un kilo. Fondo blanco siempre; el color va solo en el dato.
 //
@@ -94,9 +94,10 @@ const pol = (cx, cy, r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
 const arco = (cx, cy, r, a, b) => `M${pol(cx, cy, r, a)}A${r},${r} 0 ${b - a > Math.PI ? 1 : 0} 1 ${pol(cx, cy, r, b)}`;
 const nom = (e) => nombresEj(e).grande;
 
-// ── DASH · Entrenamiento: la escalera ─────────────────────────────────────
-// Cada escalón es un día que subió de peso. Queda abierta: los que siguen van
-// punteados, para que no parezca que llegó a su tope.
+// ── DASH · Entrenamiento: la línea del peso ───────────────────────────────
+// Una curva que pasa por cada récord, con tres momentos marcados: con cuánto
+// empezó, la mitad del camino y dónde va. (Antes era una escalera y confundía:
+// había que descifrar qué era cada escalón.)
 export const paraEscalera = (pesos) => (pesos || []).filter(e => e.puntos.length >= 4 && Number(e.inicio) > 0 && Number(e.actual) > Number(e.inicio))
   .sort((a, b) => b.actual / b.inicio - a.actual / a.inicio).slice(0, 5);
 export function fraseEscalera(e) {
@@ -104,42 +105,65 @@ export function fraseEscalera(e) {
   if (v >= 1.95 && v < 2.1) return `Ya levantas el doble en ${n}`;
   return `Subiste ${n1(e.actual - e.inicio)} kg en ${n}`;
 }
-export function Escalera({ pesos, accion }) {
+// Curva suave que nunca se devuelve ni se pasa de los puntos (cúbica monótona).
+export function curvaMonotona(P) {
+  const n = P.length;
+  if (n < 2) return n ? `M${P[0][0]},${P[0][1]}` : '';
+  const h = [], v = [], m = [];
+  for (let i = 0; i < n - 1; i++) { h[i] = P[i + 1][0] - P[i][0] || 1; v[i] = (P[i + 1][1] - P[i][1]) / h[i]; }
+  m[0] = v[0]; m[n - 1] = v[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = v[i - 1] * v[i] <= 0 ? 0 : (3 * (h[i - 1] + h[i])) / ((2 * h[i] + h[i - 1]) / v[i - 1] + (h[i] + 2 * h[i - 1]) / v[i]);
+  const r = (x) => Math.round(x * 100) / 100;
+  let d = `M${r(P[0][0])},${r(P[0][1])}`;
+  for (let i = 0; i < n - 1; i++) d += `C${r(P[i][0] + h[i] / 3)},${r(P[i][1] + m[i] * h[i] / 3)} ${r(P[i + 1][0] - h[i] / 3)},${r(P[i + 1][1] - m[i + 1] * h[i] / 3)} ${r(P[i + 1][0])},${r(P[i + 1][1])}`;
+  return d;
+}
+export function LineaPeso({ pesos, accion }) {
   const lista = paraEscalera(pesos);
   const [k, setK] = useState(0);
   const [ref, w] = useAncho();
   const e = lista[Math.min(k, lista.length - 1)], s = e.puntos;
-  const alto = 200, base = alto - 30, sigue = 54, t = (f) => aFecha(f).getTime(), t0 = t(s[0].fecha), t1 = t(s[s.length - 1].fecha);
-  const X = (f) => 4 + ((t(f) - t0) / (t1 - t0 || 1)) * (w - sigue - 14);
+  const alto = 200, base = alto - 30, t = (f) => aFecha(f).getTime(), t0 = t(s[0].fecha), t1 = t(s[s.length - 1].fecha);
+  const X = (f) => 9 + ((t(f) - t0) / (t1 - t0 || 1)) * (w - 24);
   let m = 0; const R = s.filter(x => x.kg > m && ((m = x.kg), true)), ini = s[0].kg, max = m;
-  const Y = (v) => base - 22 - ((v - ini) / (max - ini || 1)) * (base - 92);
+  const Y = (v) => base - 24 - ((v - ini) / (max - ini || 1)) * (base - 76);
   const [i, dedo, soltar] = useDedo(s.map(x => X(x.fecha)));
-  let d = `M4,${Y(ini)}`; R.slice(1).forEach(x => { d += `H${X(x.fecha)}V${Y(x.kg)}`; }); const xf = w - sigue, yf = Y(max); d += `H${xf}`;
   const tope = (j) => Math.max(...s.slice(0, j + 1).map(x => x.kg)), p = i != null ? s[i] : null, ult = s[s.length - 1];
+  // Si el último récord no fue el último día, la línea sigue pareja hasta hoy.
+  const pts = R.map(x => [X(x.fecha), Y(x.kg)]), xf = X(ult.fecha), yf = Y(max);
+  if (pts[pts.length - 1][0] < xf - 1) pts.push([xf, yf]);
+  const d = curvaMonotona(pts);
+  // El del medio: el récord más cercano a la mitad del tiempo, si no se monta con los otros dos.
+  const medio = R.slice(1, -1).filter(x => X(x.fecha) > w * 0.28 && X(x.fecha) < w * 0.66)
+    .sort((a, b) => Math.abs(X(a.fecha) - w / 2) - Math.abs(X(b.fecha) - w / 2))[0];
+  const veces = R.length - 1;
   return (
     <Tarjeta etiqueta="Entrenamiento" titulo={fraseEscalera(e)} accion={accion}>
-      <div ref={ref} data-escalera={e.alias || e.nombre} style={{ marginTop: 8, minHeight: alto }}>
-        {w > 0 && <svg key={e.id} width={w} height={alto} role="img" aria-label={`${nom(e)}: de ${n1(ini)} kg a ${n1(max)} kg, ${R.length - 1} subidas de peso`} {...dedo}>
-          <defs><linearGradient id="gd-esc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={AMA} /><stop offset="1" stopColor={AMA} stopOpacity=".55" /></linearGradient></defs>
+      <div ref={ref} data-linea-peso={e.alias || e.nombre} style={{ marginTop: 8, minHeight: alto }}>
+        {w > 0 && <svg key={e.id} width={w} height={alto} role="img" aria-label={`${nom(e)}: de ${n1(ini)} kg a ${n1(max)} kg, ${veces} subidas de peso`} {...dedo}>
+          <defs><linearGradient id="gd-lin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={AMA} stopOpacity=".5" /><stop offset="1" stopColor={AMA} stopOpacity="0" /></linearGradient></defs>
           <rect width={w} height={alto} fill="transparent" />
-          <path d={`${d}V${base}H4Z`} fill="url(#gd-esc)" />
-          <path data-escalones-siguen d={`M${xf},${yf}v-12h18v-12h18v-12h16`} fill="none" stroke="#A9A598" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1 7" />
-          <path className="gd-traza" pathLength="1" d={d} fill="none" stroke={TXT} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+          <path d={`${d}V${base}H${pts[0][0]}Z`} fill="url(#gd-lin)" />
+          <path data-curva className="gd-traza" pathLength="1" d={d} fill="none" stroke={TXT} strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
           {!p ? <>
-            <Texto x={10} y={Y(ini) + 19} a="start" s={15} p={800} c={TXT}>{n1(ini)} kg</Texto>
-            <circle cx={xf} cy={yf} r="7" fill={AMA} stroke={TXT} strokeWidth="3" />
-            <Texto x={xf - 14} y={yf - 14} a="end" s={20} p={800} c={TXT}>{ult.kg >= max ? 'Vas en' : 'Tu mejor:'} {n1(max)} kg</Texto>
-            <Texto x={w} y={yf - 46} a="end">y sigues</Texto>
+            <circle cx={pts[0][0]} cy={Y(ini)} r="6.5" fill={AMA} stroke={TXT} strokeWidth="3" />
+            <Texto x={2} y={Y(ini) - 16} a="start" s={18} p={800} c={TXT}>{n1(ini)}</Texto>
+            {medio && <><circle cx={X(medio.fecha)} cy={Y(medio.kg)} r="6.5" fill={AMA} stroke={TXT} strokeWidth="3" />
+              <Texto x={X(medio.fecha) - 6} y={Y(medio.kg) - 16} s={18} p={800} c={TXT}>{n1(medio.kg)}</Texto></>}
+            <circle cx={xf} cy={yf} r="9" fill={AMA} stroke={TXT} strokeWidth="3.5" />
+            <Texto x={w - 1} y={yf - 20} a="end" s={ult.kg >= max ? 26 : 20} p={800} c={TXT} letterSpacing="-.02em">{ult.kg >= max ? '' : 'Tu mejor: '}{n1(max)} kg</Texto>
           </> : <>
             <line x1={X(p.fecha)} x2={X(p.fecha)} y1="34" y2={base} stroke={TXT} strokeOpacity=".3" strokeWidth="1.5" />
             <circle cx={X(p.fecha)} cy={Y(tope(i))} r="8" fill="#fff" stroke={TXT} strokeWidth="3" />
             <GloboSvg x={X(p.fecha)} w={w} texto={`${n1(p.kg)} kg · ${corta(p.fecha)}`} />
           </>}
-          <Texto x={0} y={alto - 8} a="start" p={500}>{corta(s[0].fecha)}</Texto><Texto x={xf} y={alto - 8} p={500}>{corta(ult.fecha)}</Texto>
+          <Texto x={0} y={alto - 6} a="start" p={500}>{corta(s[0].fecha)}</Texto>
+          {medio && <Texto x={X(medio.fecha)} y={alto - 6} p={500}>{corta(medio.fecha)}</Texto>}
+          <Texto x={w} y={alto - 6} a="end" p={500}>{corta(ult.fecha)}</Texto>
         </svg>}
       </div>
       <Trazo />
-      <Nota data-escalera-nota>{p ? <>{larga(p.fecha)}: <B>{n1(p.kg)} kg{p.reps ? ` × ${p.reps}` : ''}</B>.</> : <>Cada escalón es un día que subiste de peso: <B>{R.length - 1 === 1 ? 'va 1' : `van ${R.length - 1}`}</B>.</>}</Nota>
+      <Nota data-linea-nota>{p ? <>{larga(p.fecha)}: <B>{n1(p.kg)} kg{p.reps ? ` × ${p.reps}` : ''}</B>.</> : <>Has subido de peso <B>{veces} {veces === 1 ? 'vez' : 'veces'}</B> desde el {corta(s[0].fecha)}.</>}</Nota>
       <Chips etiqueta="Ejercicio" items={lista.map(nom)} sel={Math.min(k, lista.length - 1)} alTocar={(j) => { setK(j); soltar(null); }} />
     </Tarjeta>
   );
