@@ -1164,6 +1164,37 @@ function DetalleComposicion({ ent, cargando, alMedir }) {
 // comida), con «N de M» como performance del día; lo demás (recordatorios
 // del coach, cierre de ciclo, medida del mes, cápsulas y videos) se despliega
 // con «Ver todo». Un recordatorio de leer no tapa el entreno de hoy.
+// «Hoy: Lower Body» / «Después, cardio y una lectura»: el mismo pendiente, en
+// corto. [cómo se dice de primero, cómo se dice en «Después»].
+const enMinuscula = (t) => (/^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+function hoyCorto(it) {
+  const t = String(it.texto || '');
+  if (it.id === 'hoy-rutina') {
+    // «Lower Body · Glúteo y femoral» → «Lower Body»; el nombre entero se ve en Entreno.
+    const r = String(it.nombre || '').split(/\s+·\s+/)[0].trim();
+    const n = /\b(upper|lower|push|pull|legs?|full)\b/i.test(r) ? r : t.replace(/^Entrenar: /, '');
+    return [n, n];
+  }
+  if (it.id === 'hoy-comida') return ['registra tu comida', 'tu comida'];
+  if (it.id === 'hoy-cierre') return ['cierra tu ciclo', 'cerrar tu ciclo'];
+  if (it.id === 'hoy-medida') return ['registra tu peso del mes', 'tu peso'];
+  if (/^hoy-l-/.test(it.id)) return [enMinuscula(t.replace(/ · te lo pidió tu coach$/, '')), 'una lectura'];
+  if (/^hoy-v-/.test(it.id)) return [enMinuscula(t.replace(/^Grabar video: /, 'Graba un video de ')), 'un video'];
+  if (/fotos/i.test(t)) return ['registra tus fotos', 'tus fotos'];
+  if (/^Registrar/.test(t)) return [/grasa/.test(t) ? 'registra tu peso y % de grasa' : 'registra tu peso', 'tu peso'];
+  // Caminata, tenis, cardio: su nombre, sin los minutos ni desde cuándo.
+  if (/despu[eé]s de (entrenar|la rutina)/i.test(t)) return ['tu cardio', 'cardio'];
+  const n = t.split(' · ')[0].trim() || t;
+  return [n, enMinuscula(n)];
+}
+// Hasta dos cosas con su nombre; de ahí en adelante, «y N más».
+function despuesDe(lista) {
+  const cuenta = new Map();
+  lista.forEach(it => { const k = hoyCorto(it)[1]; cuenta.set(k, (cuenta.get(k) || 0) + 1); });
+  const f = [...cuenta].map(([k, n]) => (n > 1 && /^un[a]? /.test(k) ? `${n} ${k.replace(/^un[a]? /, '')}s` : k));
+  if (f.length <= 2) return f.join(' y ');
+  return `${f[0]} y ${lista.length - (cuenta.get([...cuenta.keys()][0]) || 1)} más`;
+}
 function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargandoMedidas, coach, alMarcarCoach, alPrograma, alMedir, alAbrir,
   plan = null, coachHoy = [], pedidosCoach = [], lecturasCoach = [], pausas = [], kcalHoy = 0, alIr = null }) {
   const [todos, setTodos] = useState(false);
@@ -1174,7 +1205,7 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
   const hoyItems = [];
   const d = plan && Array.isArray(plan.dias) ? plan.dias.find(x => x.es_hoy || x.fecha === hoy) : null;
   // Sin la duración: ocupaba espacio. Se ve en Entreno › Hoy y al abrir la rutina.
-  if (d && d.rutina) hoyItems.push({ id: 'hoy-rutina', texto: d.hecha ? `Entrenaste ${nombreCorto(d.rutina.nombre)}` : `Entrenar: ${nombreCorto(d.rutina.nombre)}`, hecho: !!d.hecha, ir: alIr ? () => alIr('entreno', 'hoy') : null, Icono: Barbell, color: AZUL });
+  if (d && d.rutina) hoyItems.push({ id: 'hoy-rutina', nombre: d.rutina.nombre, texto: d.hecha ? `Entrenaste ${nombreCorto(d.rutina.nombre)}` : `Entrenar: ${nombreCorto(d.rutina.nombre)}`, hecho: !!d.hecha, ir: alIr ? () => alIr('entreno', 'hoy') : null, Icono: Barbell, color: AZUL });
   // Los opcionales no son un pendiente del día (se ven en Entreno › Hoy).
   (d?.complementarias || []).filter(c => !c.opcional || c.hecha).forEach(c => hoyItems.push({ id: `hoy-b-${c.id}`, texto: c.hecha ? `Hiciste ${c.nombre}` : c.nombre, hecho: !!c.hecha, ir: alIr ? () => alIr('entreno', 'hoy') : null, Icono: Stack, color: AZUL }));
   // El video que pidió el coach: en Hoy si ese ejercicio toca hoy; si no, en
@@ -1337,7 +1368,7 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
   const pendHoy = hoyItems.filter(i => !i.hecho);
   // Qué le sale y qué de eso está en pantalla (lo demás queda en «Ver todo»):
   // se le cuenta al coach cuando cambia, con un respiro mientras carga.
-  const TOPE = 3;   // lo siguiente + dos renglones: nunca más de tres cosas a la vista
+  const TOPE = pendHoy.length > 3 ? 2 : 3;   // lo que sigue y lo que «Después…» dice con su nombre
   const enPantalla = new Set((enPrueba() ? (abierta ? deHoy : pendHoy.slice(0, TOPE)) : visibles).map(i => i.id));
   const reporte = [
     ...hoyItems.map(i => ({ id: i.rid, texto: i.texto, hecho: !!i.hecho, visible: enPantalla.has(i.id), tipo: 'hoy' })),
@@ -1349,15 +1380,9 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
     return () => clearTimeout(t);
   }, [firmaReporte, hoy]);
   if (enPrueba() && hoyItems.length) {
-    const cab = (
-      <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#2F6CC4' }}>Hoy <span style={{ color: TEXT_MUTED, fontWeight: 600, letterSpacing: 0 }}>· {hoyHechos} de {hoyItems.length} {hoyHechos === 1 ? 'hecho' : 'hechos'}</span></span>
-    );
-    const plegar = (texto, arriba) => (
-      <button data-hoy-mas onClick={() => setAbierta(a => !a)} style={{ width: '100%', minHeight: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, border: 0, borderTop: '1px solid #F0EDE6', background: 'none', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700, color: TEXT_MUTED, cursor: 'pointer' }}>
-        {texto}{arriba ? <CaretUp size={13} weight="bold" /> : <CaretDown size={13} weight="bold" />}
-      </button>
-    );
     const sombra = '0 2px 4px rgba(20,20,30,.04), 0 14px 32px rgba(20,30,60,.08)';
+    // Aún no llega qué toca entrenar: no se dice «todo listo» antes de tiempo.
+    if (!pendHoy.length && cargandoMedidas) return <section data-recordatorios-dash aria-busy="true" style={{ marginTop: 12, height: 88, background: '#FFFFFF', borderRadius: 28, boxShadow: sombra }} />;
     // Todo hecho: la tarjeta se encoge a una línea (al tocarla, lo que hizo).
     if (!pendHoy.length) {
       return (
@@ -1372,19 +1397,34 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
       );
     }
     const hechosHoy = hoyItems.filter(i => i.hecho);
-    const aLaVista = abierta ? pendHoy : pendHoy.slice(0, TOPE);
-    const ocultos = pendHoy.length - TOPE;
+    // Lo que sigue, y nada más: al hacerlo, pasa a lo siguiente. Lo demás del día
+    // queda en «Después…», que al tocarlo abre la lista completa.
+    const sigue = pendHoy[0], resto = pendHoy.slice(1);
+    const masHay = resto.length + hechosHoy.length > 0;
+    const FlechaMas = abierta ? CaretUp : CaretDown;
     return (
-      // Lo de hoy en renglones iguales y tranquilos, sin botón negro: el Dash
-      // dice qué toca y al tocarlo lleva a su sección. La rutina se empieza
-      // solo en Entreno (dic 2026). Lo que pase de tres, en «y N más».
-      <section data-recordatorios-dash data-prota-dash data-hoy-hechos={`${hoyHechos}/${hoyItems.length}`} style={{ marginTop: 12, background: '#FFFFFF', borderRadius: 28, padding: `12px 16px ${ocultos > 0 ? 0 : 6}px`, boxShadow: sombra }}>
-        {cab}
-        <div data-hoy-renglones style={{ marginTop: 2 }}>
-          {aLaVista.map((it, n) => fila(it, n, false))}
-          {abierta && hechosHoy.map((it, n) => fila(it, aLaVista.length + n, true))}
-          {ocultos > 0 && plegar(abierta ? 'Ver menos' : `y ${ocultos} más`, abierta)}
+      <section data-recordatorios-dash data-prota-dash data-hoy-hechos={`${hoyHechos}/${hoyItems.length}`} style={{ marginTop: 12, background: '#FFFFFF', borderRadius: 28, padding: '10px 16px', boxShadow: sombra }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
+          <span aria-hidden="true" data-icono-hoy onClick={sigue.ir || sigue.marcar || undefined} style={{ width: 48, height: 48, marginTop: 6, flex: 'none', borderRadius: 99, background: 'rgba(60,123,214,0.12)', color: '#2F6CC4', display: 'grid', placeItems: 'center', cursor: 'pointer' }}><sigue.Icono size={23} weight="regular" /></span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <button data-recordatorio={sigue.id} onClick={sigue.ir || sigue.marcar || undefined} style={{ width: '100%', minHeight: masHay ? 34 : 60, display: 'flex', alignItems: 'center', gap: 8, border: 0, background: 'none', padding: masHay ? '8px 0 2px' : 0, fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
+              <span style={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 800, letterSpacing: '-0.015em', lineHeight: 1.2, color: TEXT, textWrap: 'balance' }}>Hoy: {hoyCorto(sigue)[0]}</span>
+              <CaretRight size={18} color={TEXT_LIGHT} style={{ flex: 'none' }} />
+            </button>
+            {masHay && (
+              <button data-hoy-mas aria-expanded={abierta} onClick={() => setAbierta(a => !a)} style={{ width: '100%', minHeight: 44, marginTop: -6, marginBottom: -6, display: 'flex', alignItems: 'center', gap: 6, border: 0, background: 'none', padding: 0, fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
+                <span style={{ minWidth: 0, fontSize: 14.5, fontWeight: 600, lineHeight: 1.3, color: TEXT_MUTED, textWrap: 'balance' }}>{abierta ? 'Ver menos' : resto.length ? `Después, ${despuesDe(resto)}` : 'Ver lo que ya hiciste'}</span>
+                <FlechaMas size={13} weight="bold" color={TEXT_LIGHT} style={{ flex: 'none' }} />
+              </button>
+            )}
+          </div>
         </div>
+        {abierta && (
+          <div data-hoy-renglones style={{ marginTop: 8, borderTop: '1px solid #F0EDE6' }}>
+            {resto.map((it, n) => fila(it, n, false))}
+            {hechosHoy.map((it, n) => fila(it, resto.length + n, true))}
+          </div>
+        )}
       </section>
     );
   }

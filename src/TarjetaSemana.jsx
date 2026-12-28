@@ -66,12 +66,12 @@ const ANILLO = 'inset 0 0 0 2px #D3CEC2';
 const claseDia = (e) => (e === 'corto' ? 'nada' : e);
 const VERDE_LLENO = '#46965A';
 const Filas = ({ filas, hoyIdx }) => {
-  const rejilla = { display: 'grid', gridTemplateColumns: '64px repeat(7, 1fr)', alignItems: 'center' };
+  const rejilla = { display: 'grid', gridTemplateColumns: '64px repeat(7, minmax(0, 1fr))', alignItems: 'center' };
   const fila = (nombre, lista, color, visto) => lista && (
     <div data-semana-fila={nombre.toLowerCase()} style={{ ...rejilla, marginTop: 7 }}>
       <span style={{ fontSize: 14, fontWeight: 700, color: TXT }}>{nombre}</span>
       {lista.map((e, i) => (
-        <span key={i} data-dia={e} role="img" aria-label={`${nombre}, ${LETRAS[i]}: ${LEIDO[e]}`} style={{ justifySelf: 'center', width: 32, height: 32, borderRadius: 99, boxSizing: 'border-box', display: 'grid', placeItems: 'center',
+        <span key={i} data-dia={e} role="img" aria-label={`${nombre}, ${LETRAS[i]}: ${LEIDO[e]}`} style={{ justifySelf: 'center', width: 'min(32px, calc(100% - 2px))', aspectRatio: '1', borderRadius: 99, boxSizing: 'border-box', display: 'grid', placeItems: 'center',
           ...(e === 'ok' ? { background: color } : e === 'hoy' ? { boxShadow: `inset 0 0 0 2.5px ${TXT}` } : e === 'futuro' ? { boxShadow: ANILLO } : {}) }}>
           {e === 'ok' ? <Visto color={visto} /> : e === 'libre' ? <Luna /> : claseDia(e) === 'nada' ? <Raya /> : null}
         </span>

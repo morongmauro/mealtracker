@@ -33,6 +33,15 @@ export function guardarSonido(si) {
   try { window.dispatchEvent(new CustomEvent('mt:sonido')); } catch (e) {}
 }
 
+// ¿El descanso arranca solo al marcar cada serie? Sí, salvo que lo apague en
+// Entrenamiento → Ajustes («uso mi propio tiempo»): entonces queda un botón.
+export const CLAVE_CONTADOR = 'mt:contadorDescanso';
+export const contadorActivo = () => { try { return localStorage.getItem(CLAVE_CONTADOR) !== '0'; } catch (e) { return true; } };
+export function guardarContador(si) {
+  try { localStorage.setItem(CLAVE_CONTADOR, si ? '1' : '0'); } catch (e) { /* sin almacenamiento: vale esta vez */ }
+  try { window.dispatchEvent(new CustomEvent('mt:sonido')); } catch (e) {}
+}
+
 // La alarma del final: dos tandas de cuatro bips cortos y agudos (~1,2 s).
 // Agudo (2 kHz) y con onda cuadrada: es lo que mejor se oye por el altavoz
 // del teléfono, aunque haya música o ruido alrededor.

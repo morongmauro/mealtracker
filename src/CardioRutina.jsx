@@ -51,6 +51,27 @@ export function CaminoRutina({ partes, claro = false, compacto = false, alTocar 
   );
 }
 
+// El mismo dibujo en la tarjeta de Hoy, solo para mirar: íconos de línea unidos,
+// sin círculos (con círculo parecían botones). Hereda el color de la tarjeta.
+export function EsquemaRutina({ partes }) {
+  if (!partes || partes.length < 2) return null;
+  return (
+    <div data-esquema-rutina role="img" aria-label={`Tu rutina: ${partes.map(p => p.texto + (p.hecha ? ' (ya hecho)' : '')).join(', ')}`}
+      style={{ display: 'grid', gridTemplateColumns: `repeat(${partes.length}, minmax(0, 1fr))`, margin: '16px -6px 2px' }}>
+      {partes.map((p, i) => {
+        const I = p.hecha ? Check : ICONO[p.k] || Barbell;
+        return (
+          <div key={p.k} data-esquema={p.k} style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, minWidth: 0, padding: '0 2px' }}>
+            {i < partes.length - 1 && <span aria-hidden="true" style={{ position: 'absolute', top: 12, left: 'calc(50% + 21px)', width: 'calc(100% - 42px)', height: 2, borderRadius: 99, background: 'currentColor', opacity: 0.38 }} />}
+            <span style={{ height: 26, display: 'grid', placeItems: 'center' }}><I size={24} weight={p.hecha ? 'bold' : 'regular'} /></span>
+            <span style={{ fontSize: 13.5, fontWeight: 650, lineHeight: 1.2, letterSpacing: '-0.01em', textAlign: 'center' }}>{p.texto.replace(/ y /g, ' y\u00a0')}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // ── Lo que hay que saber de un cardio del coach ──
 const opcionesDe = (ev) => (ev && ev.opciones && ev.opciones.lista && ev.opciones.lista.length ? ev.opciones : null);
 // «Caminadora después de entrenar» ya está en su sitio: sobra decir cuándo.
@@ -87,15 +108,17 @@ export function CardioHecho({ ev }) {
 // Mientras no le toca: la misma fila de los ejercicios que faltan.
 export function FilaCardio({ ev, clave, luego = false, alAbrir }) {
   const o = opcionesDe(ev), m = minutosDe(ev);
+  // Con varias opciones, la primera del coach (la misma que sale marcada al abrirlo).
+  const varias = !!o && o.lista.length > 1, cual = o ? o.lista[0] : { slug: ev.slug, nombre: queEs(ev) };
   return (
     <button data-cerrado="1" data-cardio-cerrado={ev.id} data-luego={luego ? '1' : undefined} data-re-id={clave} onClick={alAbrir} style={{
       background: '#FFFFFF', borderRadius: 20, boxShadow: SOMBRA, width: '100%', border: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
       display: 'flex', alignItems: 'center', gap: 12, padding: '9px 14px 9px 10px', marginBottom: 9, minHeight: 64,
     }}>
-      <img src={fotoCardio(o ? (o.lista.length === 1 ? o.lista[0] : {}) : { slug: ev.slug, nombre: ev.titulo })} alt="" style={{ width: 62, height: 46, borderRadius: 14, objectFit: 'cover', flex: 'none', display: 'block', background: '#F4F1EB' }} />
+      <img src={fotoCardio(o ? cual : { slug: ev.slug, nombre: ev.titulo })} alt="" style={{ width: 62, height: 46, borderRadius: 14, objectFit: 'cover', flex: 'none', display: 'block', background: '#F4F1EB' }} />
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 16, fontWeight: 750, color: TEXT, lineHeight: 1.2, letterSpacing: '-0.01em' }}>{queEs(ev)}</span>
-        <span style={{ display: 'block', fontSize: 14, color: GRIS, marginTop: 2 }}>{luego ? 'Lo dejaste para más tarde' : m ? `${m} min` : o ? 'Eliges cuál' : 'Cardio'}</span>
+        <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 16, fontWeight: 750, color: TEXT, lineHeight: 1.2, letterSpacing: '-0.01em' }}>{cual.nombre}</span>
+        <span style={{ display: 'block', fontSize: 14, color: GRIS, marginTop: 2 }}>{luego ? 'Lo dejaste para más tarde' : [m ? `${m} min` : null, varias ? 'puedes elegir otro' : m ? null : 'Cardio'].filter(Boolean).join(' · ')}</span>
       </span>
       <CaretDown size={16} color="#6E6E73" />
     </button>
@@ -113,12 +136,14 @@ export function PasoCardio({ ev, fecha, nombre, sesionId = null, antes = null, a
   const varias = !!o && o.lista.length > 1;
   const clave = kReloj(ev.id, fecha);
   const [r, setR] = useState(() => leer(clave));          // { fin, total, pausa } en ms
-  const [sel, setSel] = useState(() => { const g = leer(clave); return g && g.sel != null ? g.sel : o && !varias ? 0 : null; });
+  // Arranca en la primera que puso el coach: siempre hay foto y se puede empezar
+  // de una; si quiere otra, la cambia.
+  const [sel, setSel] = useState(() => { const g = leer(clave); return g && g.sel != null ? g.sel : o ? 0 : null; });
   const [min, setMin] = useState(() => minutosDe(ev));
   const [hoja, setHoja] = useState(null);                  // { min } al registrar
   const [, setTic] = useState(0);
   const prog = useRef(null), sono = useRef(false);
-  const cual = o ? (sel != null ? o.lista[sel] : null) : { slug: ev.slug, nombre: nombreCardio(ev.titulo) };
+  const cual = o ? o.lista[sel] || o.lista[0] : { slug: ev.slug, nombre: nombreCardio(ev.titulo) };
   const futuro = fecha > hoyLocal();
   const queda = r ? Math.max(0, Math.ceil((r.pausa != null ? r.pausa : r.fin - Date.now()) / 1000)) : 0;
   const cumplido = !!r && r.pausa == null && queda <= 0;
@@ -142,7 +167,7 @@ export function PasoCardio({ ev, fecha, nombre, sesionId = null, antes = null, a
   }, [r, cumplido]);
 
   const empezar = () => {
-    if (!min || (varias && sel == null)) return;
+    if (!min) return;
     prepararSonido(); sonarInicioDescanso(); sono.current = false;
     dejarParaLuego(ev.id, fecha, false);
     cambiar({ fin: Date.now() + min * 60000, total: min * 60000, pausa: null, sel });
@@ -152,9 +177,9 @@ export function PasoCardio({ ev, fecha, nombre, sesionId = null, antes = null, a
   const yaArranco = useRef(false);
   useEffect(() => { if (arrancar && !yaArranco.current && !r) { yaArranco.current = true; empezar(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const foto = fotoCardio(cual || {});
+  const foto = fotoCardio(cual);
   const nota = [o && o.intensidad ? INTENSIDAD[o.intensidad] : null, ev.detalle && !/despu[eé]s de entrenar/i.test(ev.detalle) ? ev.detalle : null].filter(Boolean).join(' ');
-  const titulo = r ? (cual ? cual.nombre : 'Tu cardio') : varias && sel == null ? 'Elige tu cardio' : cual.nombre;
+  const titulo = cual.nombre;
   return (
     <>
       <div data-paso-cardio={ev.id} data-cardio-coach={ev.id} data-hecho="no" data-foto={foto} data-corre={r ? (r.pausa != null ? 'pausa' : cumplido ? 'cumplido' : 'si') : 'no'} className="rv2-entra" style={{
@@ -197,7 +222,7 @@ export function PasoCardio({ ev, fecha, nombre, sesionId = null, antes = null, a
           ))}
           {!min && <div style={{ height: 16 }} />}
           {futuro ? <div style={{ fontSize: 15, opacity: 0.95 }}>Todavía no es ese día.</div> : (<>
-            {min && <button data-cardio-empezar disabled={varias && sel == null} onClick={empezar} style={{ ...botonFoto, height: 54, width: '100%', fontSize: 17, background: varias && sel == null ? 'rgba(255,255,255,0.30)' : AMARILLO, color: varias && sel == null ? '#FFFFFF' : GRAFITO, cursor: varias && sel == null ? 'default' : 'pointer' }}>{varias && sel == null ? 'Elige uno para empezar' : `Empezar ${min} min`}</button>}
+            {min && <button data-cardio-empezar onClick={empezar} style={{ ...botonFoto, height: 54, width: '100%', fontSize: 17, background: AMARILLO, color: GRAFITO }}>{`Empezar ${min} min`}</button>}
             <div style={{ display: 'grid', gridTemplateColumns: alLuego ? '1fr 1fr' : '1fr', gap: 9, marginTop: 9 }}>
               <button data-ya-lo-hice onClick={() => setHoja({ min })} style={{ ...botonFoto, ...(min ? {} : { background: AMARILLO, color: GRAFITO }) }}>Ya lo hice</button>
               {alLuego && <button data-cardio-luego onClick={() => { dejarParaLuego(ev.id, fecha); alLuego(); }} style={botonFoto}>Más tarde</button>}

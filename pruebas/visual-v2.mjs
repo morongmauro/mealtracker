@@ -3872,16 +3872,16 @@ try {
       return cs.position !== 'absolute' && r.left < 40 && r.top >= pie.getBoundingClientRect().bottom - 1
         && palabras && f.querySelectorAll('[data-boton-cristal]').length >= 3;
     }));
-    ok('tarjeta de hoy: renglones iguales de texto completo, sin botón negro (nunca más de 3 cosas a la vista)', (await p.locator('[data-prota-dash] [data-prota-ir]').count()) === 0
-      && (await p.locator('[data-prota-dash] [data-recordatorio]').count()) >= 1 && (await p.locator('[data-prota-dash] [data-recordatorio]').count()) <= 3
+    ok('tarjeta de hoy: una sola cosa (la que sigue), sin botón negro', (await p.locator('[data-prota-dash] [data-prota-ir]').count()) === 0
+      && (await p.locator('[data-prota-dash] [data-recordatorio]').count()) === 1
       && (await p.locator('[data-prota-dash] [data-ver-recordatorios], [data-prota-dash] [data-chips-hoy]').count()) === 0
-      && /^Hoy · \d+ de \d+ hechos?/.test((await p.locator('[data-prota-dash]').innerText()).trim()), await p.locator('[data-prota-dash]').innerText());
+      && /^Hoy: \S+/.test((await p.locator('[data-prota-dash]').innerText()).trim()), await p.locator('[data-prota-dash]').innerText());
     await foto(p, '40a-prueba-dash');
     // «y N más» despliega el resto de hoy (y vuelve a plegar); lo que no es de hoy vive en la campanita.
     if (await p.locator('[data-prota-dash] [data-hoy-mas]').count()) {
       const antesMas = await p.locator('[data-prota-dash] [data-recordatorio]').count();
       await p.locator('[data-prota-dash] [data-hoy-mas]').click(); await espera(300);
-      ok('tarjeta de hoy: «y N más» abre la lista completa y «Ver menos» la pliega', (await p.locator('[data-prota-dash] [data-recordatorio]').count()) > antesMas && /Ver menos/.test(await p.locator('[data-hoy-mas]').innerText()));
+      ok('tarjeta de hoy: «Después…» abre la lista completa y «Ver menos» la pliega', (await p.locator('[data-prota-dash] [data-recordatorio]').count()) > antesMas && /Ver menos/.test(await p.locator('[data-hoy-mas]').innerText()));
       await p.locator('[data-prota-dash] [data-hoy-mas]').click(); await espera(300);
     }
     ok('tarjeta de hoy: nada de «Sobre el programa», cápsulas ni notas del coach (eso es de la campanita)', !/Sobre el programa|cápsula|Aprendizaje:/i.test(await p.locator('[data-prota-dash]').innerText()));

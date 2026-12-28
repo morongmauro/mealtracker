@@ -27,7 +27,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 import { fotoRutina } from './fotoRutina.js';
 import { conCardio } from './momentos.js';
-import { FaltaCardio, minutosCardio, resumenCardio } from './CardioRutina.jsx';
+import { EsquemaRutina, FaltaCardio, minutosCardio, resumenCardio } from './CardioRutina.jsx';
 import { lote25, enPrueba } from './vistaApp.js';
 import { vibrar as vibrarL25 } from './vibrar.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -1692,10 +1692,7 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, partesDe = {}, videosHoy = []
   const [marcado, setMarcado] = useState({});
   const partesR = r && !(dia.hecho && dia.hecho.reemplazo) && dia.estado !== 'saltada' ? partesDe[r.id] || null : null;
   const cardioR = partesR ? otros.filter(ev => ev.tipo === 'actividad' && ev.despues).map(ev => (marcado[ev.id] ? { ...ev, hecho: true } : ev)) : [];
-  const partesTexto = (() => {
-    const t = (conCardio(partesR, cardioR.length > 0) || []).map((p, i) => (i ? p.texto.toLowerCase() : p.texto) + (p.k === 'cardio' && cardioR.every(ev => ev.hecho) ? ' (ya hecho)' : ''));
-    return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t[t.length - 1]}` : null;
-  })();
+  const partesHoy = (conCardio(partesR, cardioR.length > 0) || []).map(p => (p.k === 'cardio' && cardioR.every(ev => ev.hecho) ? { ...p, hecha: true } : p));
   return (
     <div data-hoy-te-toca>
       <h2 style={{ fontSize: 22, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em', margin: '4px 2px 12px' }}>Hoy te toca</h2>
@@ -1733,9 +1730,8 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, partesDe = {}, videosHoy = []
                 {cardioR.length && n ? `${n} ejercicio${n === 1 ? '' : 's'}${r.minutos && minutosCardio(cardioR) ? ` · ~${r.minutos + minutosCardio(cardioR)} min con cardio` : ` y ${resumenCardio(cardioR)}`}` : [n ? `${n} ejercicio${n === 1 ? '' : 's'}` : null, r.minutos ? `~${r.minutos} min` : null].filter(Boolean).join(' · ')}
               </div>
             )}
-            {/* Qué trae, en una línea. El camino con íconos va solo ADENTRO,
-                donde dice en cuál va: aquí y allá se veía repetido (dic 2026). */}
-            {partesTexto && !hecha && <div data-partes-hoy style={{ fontSize: 13.5, lineHeight: 1.35, marginTop: 3, opacity: 0.9, textWrap: 'balance' }}>{partesTexto}</div>}
+            {/* Qué trae: el mismo dibujo que verá adentro, aquí solo para mirar. */}
+            {!hecha && <EsquemaRutina partes={partesHoy} />}
             {hecha && cardioR.length > 0 && cardioR.every(ev => ev.hecho) && <div data-cardio-tambien style={{ fontSize: 13.5, lineHeight: 1.35, marginTop: 3, opacity: 0.9 }}>Y tu cardio también.</div>}
             {/* Que se vea que esto es lo que se toca para entrar a la rutina. */}
             <span data-hoy-empezar style={{

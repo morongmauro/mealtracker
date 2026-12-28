@@ -6429,18 +6429,13 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
           // Visual nueva: la misma sombra suave de las tarjetas del Dash.
           boxShadow: v2 ? '0 1px 2px rgba(40,40,30,0.04), 0 10px 28px rgba(60,60,40,0.07)'
             : '0 1px 0 rgba(255,255,255,0.9) inset, 0 10px 30px rgba(45,48,32,0.13), 0 2px 6px rgba(45,48,32,0.07)',
-          // Vista en prueba: el mismo vidrio de la barra de navegación (y,
-          // compacta, su misma forma de píldora).
+          // Blanca y sólida, como las demás tarjetas de la app: de vidrio dejaba
+          // pasar el texto del chat por detrás y se veía gris (dic 2026).
           ...(v2 && enPrueba() ? {
-            borderRadius: cardCompact ? 999 : 28,
-            padding: cardCompact ? '9px 16px' : '16px',
-            background: 'linear-gradient(160deg, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0.16) 50%, rgba(255,255,255,0.26) 100%)',
-            WebkitBackdropFilter: 'blur(36px) saturate(2) contrast(1.05)', backdropFilter: 'blur(36px) saturate(2) contrast(1.05)',
-            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.7), inset 0 -1px 0 rgba(255,255,255,0.35), inset 0 0 0 0.8px rgba(255,255,255,0.28), inset 0 0 30px rgba(255,255,255,0.35), inset 0 -16px 24px rgba(30,30,40,0.10), 0 0 0 0.5px rgba(30,30,40,0.045), 0 1px 2px rgba(30,30,40,0.06), 0 18px 44px rgba(40,44,30,0.18)',
+            borderRadius: cardCompact ? 24 : 28,
+            padding: cardCompact ? '13px 12px' : '16px',
+            boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 10px 28px rgba(60,60,40,0.10)',
           } : {}),
-          // Lote 28 (sin portada en el chat): la tarjeta lleva más blanco para
-          // que lo que pasa por detrás se desvanezca de verdad al entrar.
-          ...(v2 && lote25() ? { background: 'linear-gradient(160deg, rgba(255,255,255,0.74) 0%, rgba(255,255,255,0.60) 50%, rgba(255,255,255,0.68) 100%)' } : {}),
           overflow: 'hidden',
           transition: 'padding 0.25s cubic-bezier(0.2, 0, 0, 1)'
         }}>

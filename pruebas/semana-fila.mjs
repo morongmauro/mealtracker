@@ -14,8 +14,8 @@ const ctx = await b.newContext({ viewport: { width: 360, height: 800 }, hasTouch
 const p = await ctx.newPage(); p.setDefaultTimeout(8000);
 await ctx.route('**/*', r => (new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort()));
 await p.goto('http://localhost:5231/?muestra=1'); await p.waitForTimeout(3300);
-const hoyRut = p.locator('[data-prota-dash] [data-recordatorio="hoy-rutina"] button');
-ok('el Dash dice qué toca en un renglón, sin botón negro', (await p.locator('[data-prota-ir]').count()) === 0 && /^Entrenar: /.test((await hoyRut.innerText()).trim()));
+const hoyRut = p.locator('[data-prota-dash] button[data-recordatorio="hoy-rutina"]');
+ok('el Dash dice qué toca en un renglón, sin botón negro', (await p.locator('[data-prota-ir]').count()) === 0 && /^Hoy: Lower Body$/.test((await hoyRut.innerText()).trim()));
 await hoyRut.click(); await p.waitForTimeout(1200);
 ok('y al tocarlo lleva a Entreno, donde está «Empezar la rutina»', await p.getByRole('button', { name: /Empezar la rutina/ }).first().isVisible());
 await p.locator('[data-seccion-boton="dash"]').first().click(); await p.waitForTimeout(900);

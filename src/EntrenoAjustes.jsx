@@ -2,6 +2,8 @@
 // AJUSTES DEL ENTRENAMIENTO · la tuerca junto a Avisos y Coach
 //
 // Lo que se ajusta para entrenar, sin salir de Entrenamiento:
+//   · Contador automático: el descanso arranca solo al marcar; apagado, queda
+//     un botón «Descansar» para quien usa su propio tiempo.
 //   · Sonido del descanso: el tono al empezar y la alarma al terminar
 //     (sonidoDescanso.js). Nunca corta la música; apagado, solo vibra.
 //   · Aviso al terminar el descanso: la notificación si sale de la app con
@@ -10,20 +12,20 @@
 //   · Unidades: kilos o libras, kilómetros o metros.
 // ─────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useState } from 'react';
-import { SpeakerHigh, Bell, Ruler, CaretRight } from '@phosphor-icons/react';
+import { Timer, SpeakerHigh, Bell, Ruler, CaretRight } from '@phosphor-icons/react';
 import { Hoja } from './entrenoUI.jsx';
 import { Interruptor } from './Configuracion.jsx';
 import { HojaUnidades, useUnidades } from './Unidades.jsx';
 import { useAvisos, guardarAviso } from './avisos.js';
-import { sonidoActivo, guardarSonido } from './sonidoDescanso.js';
+import { sonidoActivo, guardarSonido, contadorActivo, guardarContador } from './sonidoDescanso.js';
 import { TEXT, TEXT_MUTED, TEXT_LIGHT } from './theme.js';
 
 const SOMBRA = '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.06)';
 
-function useSonido() {
-  const [si, setSi] = useState(sonidoActivo);
+function useAjuste(leer) {
+  const [si, setSi] = useState(leer);
   useEffect(() => {
-    const f = () => setSi(sonidoActivo());
+    const f = () => setSi(leer());
     window.addEventListener('mt:sonido', f); window.addEventListener('storage', f);
     return () => { window.removeEventListener('mt:sonido', f); window.removeEventListener('storage', f); };
   }, []);
@@ -48,7 +50,7 @@ function Fila({ Icono, titulo, detalle, derecha, alTocar, primera, id }) {
 }
 
 export default function HojaAjustesEntreno({ abierta, alCerrar }) {
-  const sonido = useSonido();
+  const sonido = useAjuste(sonidoActivo), contador = useAjuste(contadorActivo);
   const avisos = useAvisos();
   const unidad = useUnidades();
   const [unidades, setUnidades] = useState(false);
@@ -56,7 +58,10 @@ export default function HojaAjustesEntreno({ abierta, alCerrar }) {
     <>
       <Hoja abierta={abierta && !unidades} alCerrar={alCerrar} titulo="Ajustes · Entrenamiento" alto="64vh" tono="entreno">
         <div data-hoja-ajustes-entreno style={{ background: '#FFFFFF', borderRadius: 20, boxShadow: SOMBRA, padding: '2px 0' }}>
-          <Fila id="sonido" primera Icono={SpeakerHigh} titulo="Sonido del descanso"
+          <Fila id="contador" primera Icono={Timer} titulo="Contador automático"
+            detalle="Empieza solo al marcar cada serie. Apágalo si prefieres usar tu propio tiempo."
+            derecha={<Interruptor id="contador-descanso" etiqueta="Contador automático" encendido={contador} alCambiar={guardarContador} />} />
+          <Fila id="sonido" Icono={SpeakerHigh} titulo="Sonido del descanso"
             detalle="Un tono al empezar y una alarma al terminar. No pausa tu música."
             derecha={<Interruptor id="sonido-descanso" etiqueta="Sonido del descanso" encendido={sonido} alCambiar={guardarSonido} />} />
           <Fila id="aviso" Icono={Bell} titulo="Aviso al terminar el descanso"
