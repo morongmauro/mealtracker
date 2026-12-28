@@ -108,6 +108,7 @@ try {
 
   // 4. Terminar: récord y cierre
   await p.getByRole('button', { name: 'Terminar entrenamiento' }).click();
+  await p.getByLabel('Percepción 7').click();   // sin la intensidad no se puede enviar
   await p.getByRole('button', { name: 'Enviar a mi coach' }).click();
   await p.getByText(/Récord nuevo/).waitFor({ timeout: 5000 });
   ok('celebra el récord', true);
@@ -117,11 +118,15 @@ try {
   await p.getByText('¿Hiciste algo de cardio al terminar?').waitFor({ timeout: 3000 });
   ok('…y se ofrece después', true);
 
+  // Ya entrenó hoy: la app pregunta si va a hacer otra.
+  const otraHoy = async () => { await espera(700); const x = p.getByRole('button', { name: 'Sí, hacer otra hoy' }); if (await x.count()) { await x.click(); await espera(500); } };
+
   // 5. No pude entrenar
   await p.goto('http://localhost:5199/pruebas/arnes/entreno.html');
   await p.getByText('Tu semana').waitFor();
   await p.getByRole('button', { name: /Lower/ }).first().click();
   await p.getByText('Sentadilla').first().waitFor();
+  await otraHoy();
   await p.getByRole('button', { name: 'Terminar', exact: true }).click();
   await p.getByRole('button', { name: 'No pude entrenar hoy' }).click();
   await p.getByText('Tu semana').waitFor({ timeout: 5000 });
@@ -132,6 +137,7 @@ try {
   ok('la pestaña Fotos ya no está', !(await p.getByRole('button', { name: 'Fotos', exact: true }).count()));
   await p.getByRole('button', { name: /Pull/ }).first().click();
   await p.getByText('Remo con mancuerna').first().waitFor();
+  await otraHoy();
   await p.getByRole('button', { name: 'Cambiar a libras' }).click();
   await p.getByLabel('Peso serie 1').fill('50');
   await p.getByLabel('Marcar serie 1').click();
@@ -140,10 +146,10 @@ try {
   ok('la serie se guarda en libras', enLb && enLb.unidad === 'lb' && enLb.peso === 50, JSON.stringify(enLb));
   await p.getByRole('button', { name: 'Nota al coach' }).click();
   await p.getByRole('button', { name: 'No tengo esta máquina' }).click();
-  await p.getByRole('button', { name: 'Enviar a mi coach' }).click();
-  await p.getByRole('button', { name: 'Enviada ✓' }).waitFor({ timeout: 5000 });
+  await p.getByText('Enviado: No tengo esta máquina').waitFor({ timeout: 5000 });   // un toque y ya va
   const nota = (sb.db.notas_entreno || [])[0];
   ok('la nota llega pegada al ejercicio', nota && nota.rutina_ejercicio_id === 're3' && /máquina/.test(nota.texto), JSON.stringify(nota));
+  await p.keyboard.press('Escape'); const x = p.getByRole('dialog').getByRole('button', { name: 'Cerrar' }); if (await x.count()) await x.first().click().catch(() => {});
   await espera(1200);
   await p.getByRole('button', { name: /Mi semana/ }).click();
   await p.getByRole('button', { name: 'Resumen', exact: true }).click();
