@@ -7159,7 +7159,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
           {v2 && aprendeSub === 'programa' && (
             <div data-view="aprende" className="absolute inset-0 overflow-y-auto" style={{ zIndex: 1, background: BG }}>
               <Suspense fallback={null}>
-                <AcercaPrograma nombre={name} parte={programaParte} alRecorrido={() => { haptic(8); setRecorrido(true); }}
+                <AcercaPrograma nombre={name} parte={programaParte} alSeccion={(d) => { haptic(8); irSeccionV2(d); }} alRecorrido={() => { haptic(8); setRecorrido(true); }}
                   arriba="calc(62px + env(safe-area-inset-top, 0px))" />
               </Suspense>
             </div>

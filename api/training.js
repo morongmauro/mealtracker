@@ -89,7 +89,7 @@ async function buscarCliente(nombre) {
 // que a quien ya entró no se le pide nada. Sin contraseña todavía, pasa por
 // el nombre como siempre (el CRM dice quiénes faltan). El coach, en «ver
 // como cliente», trae el pase del CRM: vale solo para LEER a ese cliente.
-const LECTURAS_PASE_CRM = new Set(['plan', 'rutina', 'hecha', 'mes', 'rutinas', 'catalogo', 'resumen', 'dash', 'conteo', 'medidas', 'aprende_datos', 'comunidad', 'fotos', 'ausencias', 'respuestas']);
+const LECTURAS_PASE_CRM = new Set(['plan', 'rutina', 'hecha', 'mes', 'rutinas', 'catalogo', 'resumen', 'dash', 'conteo', 'medidas', 'aprende_datos', 'comunidad', 'fotos', 'ausencias', 'respuestas', 'trayecto']);
 function paseValido(cliente, cuerpo, accion, nombrePedido) {
   if (cuerpo.pase) {
     const p = leerPase(String(cuerpo.pase));
@@ -187,6 +187,7 @@ export default async function handler(req, res) {
     if (!esGet && accion === 'ciclo_guardar') return res.status(200).json(await guardarCiclo(sb, cliente, cuerpo, hoy));
     if (!esGet && accion === 'primer_video') return res.status(200).json(await pedirPrimerVideo(cliente, cuerpo, hoy));
     if (accion === 'medidas') return res.status(200).json(await verMedidas(cliente));
+    if (accion === 'trayecto') return res.status(200).json(await faseDelTrayecto(cliente));
     if (accion === 'aprende_datos') return res.status(200).json(await datosAprende(cliente));
     if (!esGet && accion === 'medida') return res.status(200).json(await guardarMedida(cliente, cuerpo, hoy));
     if (!esGet && accion === 'nota') return res.status(200).json(await guardarNota(cliente, cuerpo, hoy));
@@ -2403,6 +2404,21 @@ async function listosParaSubir(por) {
     .slice(0, 3)
     .map(v => ({ nombre: v.nombre, fecha: v.fecha, peso: v.peso, unidad: v.unidad, reps: v.reps, rango: v.rango, sugerido: Math.round((v.peso + (v.unidad === 'lb' ? 5 : 2.5)) * 100) / 100 }));
 }
+// En qué fase del programa va: clientes.journey._etapa, la que el coach lleva
+// en el Journey del CRM (journey.js, misma regla). Sin etapa guardada: quien
+// entró desde JOURNEY_DESDE empieza en la primera; los de antes, en la última.
+const JOURNEY_DESDE = '2026-12-14', JOURNEY_ULTIMA = 5;
+export function faseDe(c) {
+  const e = c && c.journey && typeof c.journey === 'object' ? c.journey._etapa : null;
+  if (Number.isInteger(e) && e >= 0 && e <= JOURNEY_ULTIMA) return e;
+  const nuevo = [c && c.fecha_inicio, c && c.created_at].some(f => String(f || '').slice(0, 10) >= JOURNEY_DESDE);
+  return nuevo ? 0 : JOURNEY_ULTIMA;
+}
+async function faseDelTrayecto(cliente) {
+  const r = await sb(`clientes?select=journey,fecha_inicio,created_at&id=eq.${cliente.id}&limit=1`).catch(() => null);
+  return { ok: true, fase: Array.isArray(r) && r[0] ? faseDe(r[0]) : null };
+}
+
 async function datosAprende(cliente) {
   const out = { ok: true, peso: null, pesos: [], ejercicio: null, sexo: null, pedidas: [], subir: [] };
   // Lo que su coach le dejó leer (para «Para ti esta semana»).
