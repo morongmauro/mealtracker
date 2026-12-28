@@ -10632,7 +10632,6 @@ const MICRO_DB = {
 };
 // Fibra y omega-3 son METAS (más es mejor); azúcar añadida es TECHO de
 // referencia (~AHA hombres 36g; OMS <10% kcal). Menos es mejor.
-const DAILY_MICRO_GOALS = { fiber: 28, omega3: 1.6, sugar: 36 };
 
 // Normaliza para comparar: minúsculas, sin tildes y sin puntuación. Antes
 // se comparaba con `name.toLowerCase()` a secas, así que "azúcar" no
@@ -10935,25 +10934,6 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
   const avgItemsPerDay = itemsPerDay.length > 0
     ? Math.round(itemsPerDay.reduce((s, n) => s + n, 0) / itemsPerDay.length)
     : 0;
-
-  // Micros (last 7 days, average per day with data)
-  const microSum = { fiber: 0, omega3: 0, sugar: 0 };
-  let microDays = 0;
-  for (const d of week) {
-    const det = combinedDetail[d.date];
-    if (!det || det.length === 0) continue;
-    const allItems = det.flatMap(e => e.items || []);
-    const m = estimateMicros(allItems);
-    microSum.fiber += m.fiber;
-    microSum.omega3 += m.omega3;
-    microSum.sugar += m.sugar;
-    microDays++;
-  }
-  const microAvg = microDays > 0 ? {
-    fiber: microSum.fiber / microDays,
-    omega3: microSum.omega3 / microDays,
-    sugar: microSum.sugar / microDays,
-  } : null;
 
   // ── TUS ALIMENTOS DE LA SEMANA ────────────────────────────────────────
   // Agrupa por nombre todo lo que registraste de lunes a domingo. No es una
@@ -11435,53 +11415,6 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
   };
 
 
-  // Tono sin alarmas: esto es información educativa, no un diagnóstico. Un
-  // valor por debajo de la referencia NO es "deficiencia" — casi siempre solo
-  // significa que esa semana se registraron pocas fuentes. Por eso: nada de
-  // "⚠ bajo"; cuando falta, se sugiere QUÉ comida sumar. La única señal en
-  // La única señal en terracota es pasarse del techo de azúcar añadida
-  // (dirección inversa: menos es
-  // mejor), y aun ahí el texto es neutro.
-  const MicroRow = ({ label, value, goal, unit, hint, suggestion, direction = 'more' }) => {
-    const pct = goal > 0 ? value / goal : 0;
-    const barPct = Math.max(0, Math.min(1, pct));
-    const covered = direction === 'more' ? pct >= 0.9 : pct <= 1;
-    const status = direction === 'more'
-      ? (covered ? '✓ bien cubierto' : 'puedes sumar fuentes')
-      : (covered ? '✓ dentro de la referencia' : 'por encima de la referencia');
-    const statusColor = covered ? EN_META : (direction === 'less' ? ENCIMA_TINTA : TEXT_MUTED);
-    const barColor = covered ? EN_META : (direction === 'less' ? POR_ENCIMA : DATO);
-    return (
-      <div className="py-2" style={{ borderBottom: `1px solid ${BORDER_SOFT}` }}>
-        <div className="flex justify-between items-baseline mb-1.5">
-          <div>
-            <div className="text-[12px] font-medium" style={{ color: TEXT }}>{label}</div>
-            {hint && <div className="text-[12px]" style={{ color: TEXT_LIGHT }}>{hint}</div>}
-          </div>
-          <div className="text-right">
-            <div className="text-[12px] num" style={{ color: TEXT }}>
-              <strong>{value < 10 ? value.toFixed(1) : Math.round(value)}{unit}</strong>
-              <span style={{ color: TEXT_LIGHT, fontWeight: 400 }}>/día · {direction === 'less' ? 'máx' : 'meta'} {goal}{unit}</span>
-            </div>
-            <div className="text-[12px]" style={{ color: statusColor }}>{status}</div>
-          </div>
-        </div>
-        {/* Barra de progreso hacia la referencia diaria */}
-        <div className="relative h-1.5 rounded-full overflow-hidden" style={{ background: BORDER_SOFT }}>
-          <div
-            className="h-full rounded-full transition-all"
-            style={{ width: `${barPct * 100}%`, background: barColor }}
-          />
-        </div>
-        {direction === 'more' && !covered && suggestion && (
-          <div className="text-[12px] mt-1.5" style={{ color: TEXT_LIGHT }}>
-            Puedes sumar: {suggestion}
-          </div>
-        )}
-      </div>
-    );
-  };
-
   // Visual nueva: ya no es una ventana, es una PÁGINA de Alimentación (como
   // el calendario de Entrenamiento): la voz de la sección arriba, con su
   // etiqueta, y el contenido en la página con las manchas de fondo.
@@ -11602,23 +11535,6 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
             </div>
           )}
 
-          {/* Micronutrients */}
-          {microAvg && (
-            <div className="mb-3">
-              <div className="text-[12px] font-semibold mb-2" style={{ color: TEXT }}>Calidad de tu semana (promedio diario)</div>
-              <div>
-                <MicroRow label="Fibra" value={microAvg.fiber} goal={DAILY_MICRO_GOALS.fiber} unit="g" hint="digestión, saciedad"
-                  suggestion="avena, legumbres, verduras, fruta entera" />
-                <MicroRow label="Omega-3" value={microAvg.omega3} goal={DAILY_MICRO_GOALS.omega3} unit="g" hint="cardiovascular, antiinflamatorio"
-                  suggestion="pescado graso 2×/semana, nueces, chía" />
-                <MicroRow label="Azúcar añadida" value={microAvg.sugar} goal={DAILY_MICRO_GOALS.sugar} unit="g" hint="gaseosas, dulces, postres"
-                  direction="less" />
-              </div>
-              <div className="text-[12px] mt-3 italic" style={{ color: TEXT_LIGHT, lineHeight: 1.5 }}>
-                Estimación aproximada a partir de lo que registras (base USDA) — no captura todo lo que comes, así que un valor por debajo de la referencia no significa deficiencia. Información educativa; para una evaluación real, consulta con un profesional de la salud.
-              </div>
-            </div>
-          )}
           {/* ── TUS ALIMENTOS ──────────────────────────────────────────────
               Lo mismo que ve tu coach en su panel, en la parte que te sirve a
               ti: de dónde salen tus calorías, qué repites y de dónde sacas la
@@ -11655,38 +11571,6 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
                 unidad=" g"
                 sufijo={(f) => `${f.kcal} kcal`} />
 
-              {/* Azúcar añadida: el único dato "duro" que sí vale la pena que
-                  veas, porque es la palanca más concreta que puedes mover tú
-                  solo. NO cuenta el azúcar de la fruta entera ni del lácteo. */}
-              {alimentosSemana.azucarDia != null && (
-                <div className="mb-3" style={{ background: SURFACE, border: `1px solid ${BORDER_SOFT}`, borderRadius: '14px', padding: '12px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
-                  <div className="flex justify-between items-end">
-                    <div>
-                      <div className="text-[12.5px] font-bold" style={{ color: TEXT }}>Azúcar añadida</div>
-                      <div className="text-[12px] mt-0.5" style={{ color: TEXT_LIGHT }}>Promedio por día · referencia OMS: menos de 25 g</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-[18px] font-bold num leading-tight" style={{ color: TEXT }}>
-                        {alimentosSemana.azucarDia}<span className="text-[12px]" style={{ color: TEXT_MUTED }}>g</span>
-                      </div>
-                      <div className="text-[12px] num" style={{ color: alimentosSemana.azucarDia <= 25 ? EN_META : ENCIMA_TINTA }}>
-                        {alimentosSemana.azucarDia <= 25 ? 'dentro de la referencia' : `${Math.round((alimentosSemana.azucarDia / 25) * 100)}% de la referencia`}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="h-1.5 rounded-full mt-2 overflow-hidden" style={{ background: SURFACE_2 }}>
-                    <div style={{ width: `${Math.min(100, (alimentosSemana.azucarDia / 25) * 100)}%`, height: '100%', background: alimentosSemana.azucarDia <= 25 ? EN_META : POR_ENCIMA, borderRadius: '999px' }} />
-                  </div>
-                  {alimentosSemana.topAzucar.length > 0 && (
-                    <div className="text-[12px] mt-2" style={{ color: TEXT_LIGHT }}>
-                      Viene sobre todo de: <span style={{ color: TEXT_MUTED, fontWeight: 600 }}>{alimentosSemana.topAzucar.map(f => f.nombre).join(' · ')}</span>
-                    </div>
-                  )}
-                  <div className="text-[12px] mt-1.5" style={{ color: TEXT_LIGHT }}>
-                    Solo cuenta el azúcar que alguien <em>le agregó</em> a la comida: gaseosa, dulces, postres, salsas. <strong>La fruta entera nunca suma aquí</strong> — su azúcar viene con fibra y agua, y ninguna guía la cuenta. Tampoco el lácteo natural ni la verdura.
-                  </div>
-                </div>
-              )}
             </div>
           )}
           </div>

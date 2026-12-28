@@ -613,8 +613,6 @@ const GRUPOS = [
   ['proteina', 'Proteína', 'p', ['#A8460B', '#C2540F', '#E98343', '#F2A673', '#F7C6A3'], (n) => `${n}: tu mayor fuente de proteína`],
   ['carbos', 'Carbos', 'c', ['#7A5A0C', '#93700F', '#E0AE2E', '#EBC768', '#F5E1A8'], (n) => `${n}: de donde más carbos sacas`],
   ['grasa', 'Grasas', 'g', ['#1E58A6', '#2F6CC4', '#7FA9E6', '#A8C5EF', '#CFDFF7'], (n) => `${n}: tu mayor fuente de grasa`],
-  ['fibra', 'Fibra', 'fiber', ['#22572F', '#2F7341', '#79B587', '#A5CFAF', '#CFE6D4'], (n) => `${n}: lo que más fibra te da`],
-  ['azucar', 'Azúcar añadida', 'sugar', ['#8E2A25', '#B03A34', '#E58A84', '#F0B0AC', '#F8D6D4'], (n) => `${n}: de donde más azúcar añadida sacas`],
   ['repetido', 'Más repetidos', 'veces', ['#2E2E33', '#4A4A50', '#B9B5A9', '#CFCBC0', '#E3DFD5'], (n) => `${n}: lo que más repites`],
 ];
 const reparte = (l, min) => { const t = l.reduce((a, x) => a + x, 0) || 1, q = l.map(x => Math.max(min, x / t)), s = q.reduce((a, x) => a + x, 0); return q.map(x => x / s); };
@@ -633,7 +631,7 @@ export function MapaAlimentos({ d }) {
             <b style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.1 }}>{veces ? x.veces : pc(x)}</b><span style={{ fontSize: 14, lineHeight: 1.2, marginTop: 2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}>{may(x.nombre)}</span></button>; })}
         </div>)}
       </div>
-      <Nota><B>{may(s.nombre)}:</B> {veces ? `lo registraste ${s.veces} veces en ${d.dias} días.` : `${n1(v(s), 0)} g en ${d.dias} días, ${pc(s)} ${{ p: 'de tu proteína', c: 'de tus carbos', g: 'de tu grasa', fiber: 'de tu fibra', sugar: 'de tu azúcar añadida' }[campo]}.`}</Nota>
+      <Nota><B>{may(s.nombre)}:</B> {veces ? `lo registraste ${s.veces} veces en ${d.dias} días.` : `${n1(v(s), 0)} g en ${d.dias} días, ${pc(s)} ${{ p: 'de tu proteína', c: 'de tus carbos', g: 'de tu grasa' }[campo]}.`}</Nota>
     </Tarjeta>
   );
 }

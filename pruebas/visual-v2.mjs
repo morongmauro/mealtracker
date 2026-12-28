@@ -2239,8 +2239,8 @@ try {
   ok('profundiza comida: cercanía a cada meta y carbos y grasas día a día', (await p.locator('[data-cercania] [data-recipiente]').count()) === 4
     && (await p.locator('[data-plato] svg').count()) === 1 && (await p.locator('[data-calorias] [data-barra]').count()) === 7);
   const primero = async (chip) => { await p.locator('[data-tarjeta="Tus alimentos"] [data-chips] button', { hasText: chip }).click(); await espera(120); return p.locator('[data-tus-alimentos] [data-alimento]').first().innerText(); };
-  ok('profundiza comida: «Tus alimentos», el que más aporta va primero en cada grupo', /Pechuga/.test(await primero('Proteína')) && /Lentejas/.test(await primero('Fibra'))
-    && /Gaseosa/.test(await primero('Azúcar')) && /Huevo/.test(await primero('Más repetidos')));
+  ok('profundiza comida: «Tus alimentos», el que más aporta va primero en cada grupo', /Pechuga/.test(await primero('Proteína')) && /Huevo/.test(await primero('Más repetidos')));
+  ok('profundiza comida: «Tus alimentos» no ofrece fibra ni azúcar', !/Fibra|Azúcar/i.test(await p.locator('[data-tarjeta="Tus alimentos"] [data-chips]').innerText()));
   await p.locator('[data-tus-alimentos]').scrollIntoViewIfNeeded();
   await espera(300);
   await foto(p, '03c2-tus-alimentos');
