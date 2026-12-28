@@ -1825,7 +1825,7 @@ try {
     await corto.getByRole('button', { name: 'Marcar serie 2' }).click(); await espera(300);
     await corto.getByLabel('Repeticiones serie 3').fill('12');
     await corto.getByRole('button', { name: 'Marcar serie 3' }).click(); await espera(400);
-    ok('anotando: series marcadas seguidas (menos de 20 s) no arrancan descanso', (await q.locator('[data-descanso]').count()) === 0);
+    ok('anotando: series marcadas seguidas (menos de 20 s) no arrancan descanso: el contador queda en espera', (await q.locator('[data-descanso="contando"]').count()) === 0 && (await q.locator('[data-descanso="espera"]').count()) === 1);
     avisosDescanso.length = 0;
     await visibilidad('hidden'); await espera(400); await visibilidad('visible'); await espera(300);
     ok('anotando: y al salir de la app no se programa ningún aviso', !avisosDescanso.some(a => a.que === 'programar'), JSON.stringify(avisosDescanso));

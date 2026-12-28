@@ -38,7 +38,7 @@ import { partesDelCoach, clasePorPartes, fasesDeTramos, agruparEnTramos, partesD
 import { CaminoRutina, PasoCardio, FilaCardio, CardioHecho, cardioLuego, cardioCorriendo } from './CardioRutina.jsx';
 import { EjercicioV2, CircuitoV2, PAUSA_HECHO_MS, PLIEGUE_MS, queDesliza, SeparadorMomento, CuentaEjercicio, porLado, TipIconos, AvisoComentarios, textoSerieAnterior, siempreCoach, SIN_CARGA } from './EntrenoEjercicioV2.jsx';
 import { rutinaLigera, enPrueba, COLORES_MODULO, aclarar, fondoBlanco } from './vistaApp.js';
-import { Trophy as TrophyV2 } from '@phosphor-icons/react';
+import { Trophy as TrophyV2, X as XV2 } from '@phosphor-icons/react';
 import { Dumbbell, Calendar, ChevronLeft, Check, Play, Loader2, Info, Timer, CloudOff } from 'lucide-react';
 import {
   SURFACE, SURFACE_2, BORDER, BORDER_SOFT, TEXT, TEXT_MUTED, TEXT_LIGHT,
@@ -1180,6 +1180,19 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
   const datosRef = useRef(null);
   datosRef.current = datos;
 
+  // El descanso que no arrancó solo (marcó dos series seguidas): el mismo
+  // contador negro, en el mismo sitio, esperando a que lo empiece.
+  const [relojQuieto, setRelojQuieto] = useState(null);   // { segundos, sigue, coach }
+  const arrancarDescanso = useCallback((d, silencio = false) => {
+    // El toque deja el audio listo: así el pitido del final puede sonar solo (el
+    // iPhone no deja sonar nada que no arrancó con un toque). Y una nota corta
+    // avisa que empezó el descanso.
+    prepararSonido();
+    if (!silencio) sonarInicioDescanso();
+    setRelojQuieto(null);
+    setDescanso({ ...d, fin: Date.now() + d.segundos * 1000 });
+  }, []);
+
   // `silencio`: sin la nota de «empieza el descanso» (al acabar un ejercicio
   // por tiempo ya sonó el pitido del final).
   const marcar = useCallback((re, serie, reps, peso, descansoSeg, unidad = 'kg', { silencio = false, corregir = false } = {}) => {
@@ -1201,8 +1214,8 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
     tocadas.current[clave] = { reps, peso, unidad };
     // Sin descanso (ni tono, ni aviso al salir de la app) cuando:
     //  · marca una serie a menos de 20 s de la anterior: está anotando lo que
-    //    ya hizo, no entrenando (nadie hace dos series en 20 s). El descanso
-    //    que arrancó la anterior también se quita. No cuenta el ejercicio por
+    //    ya hizo, no entrenando (nadie hace dos series en 20 s). El contador
+    //    no se va (parecía dañado): queda quieto, por si quiere empezarlo. No cuenta el ejercicio por
     //    tiempo, que se marca solo al acabar la cuenta (`silencio`);
     //  · es la última serie de la rutina: ya no queda nada que esperar.
     // (performance.now: el reloj de verdad aunque la fecha esté fijada; las
@@ -1213,18 +1226,17 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
     ultimaMarca.current = ahora;
     const hechasLuego = Object.keys({ ...marcadasRef.current, [clave]: true }).length;
     const ultimaDeLaRutina = totalSeriesRef.current > 0 && hechasLuego >= totalSeriesRef.current;
-    if (anotando || ultimaDeLaRutina) { setDescanso(null); descansoSeg = 0; }
+    if (anotando || ultimaDeLaRutina) setDescanso(null);
+    if (ultimaDeLaRutina) descansoSeg = 0;
+    setRelojQuieto(null);
     // El descanso lo decide quien pinta la fila: entre series de un ejercicio
     // el del ejercicio; en un circuito, el corto entre estaciones o el largo
     // al terminar la vuelta.
     const seg = Number(descansoSeg);
     if (Number.isFinite(seg) && seg > 0) {
-      // El toque de marcar deja el audio listo: así el pitido del final puede
-      // sonar solo (el iPhone no deja sonar nada que no arrancó con un toque).
-      // Y una nota corta avisa que empezó el descanso.
-      prepararSonido();
-      if (!silencio) sonarInicioDescanso();
-      setDescanso({ segundos: seg, fin: Date.now() + seg * 1000, sigue: loQueSigue(datosRef.current, marcadasRef.current, re, serie, unidad), coach: indicacionDe(datosRef.current, marcadasRef.current, re, serie) });
+      const d = { segundos: seg, sigue: loQueSigue(datosRef.current, marcadasRef.current, re, serie, unidad), coach: indicacionDe(datosRef.current, marcadasRef.current, re, serie) };
+      if (anotando) setRelojQuieto(d);
+      else arrancarDescanso(d, silencio);
     }
     // La hora del toque viaja con la serie: si espera en la cola sin señal,
     // el coach igual ve cuánto tardó de verdad entre una serie y otra.
@@ -1232,10 +1244,11 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
       rutina_ejercicio_id: re.id, ejercicio_id: re.ejercicio.id,
       serie_num: serie, reps, peso, unidad, completada: true, marcada_en: new Date().toISOString(),
     });
-  }, [escribirSerie, arrancarReloj]);
+  }, [escribirSerie, arrancarReloj, arrancarDescanso]);
 
   const desmarcar = useCallback((re, serie) => {
     const clave = `${re.id}:${serie}`;
+    setRelojQuieto(null);
     setMarcadas(m => { const n = { ...m }; delete n[clave]; return n; });
     tocadas.current[clave] = null;
     escribirSerie({
@@ -1992,11 +2005,16 @@ function VistaRutina({ name, rutinaId, onVolver, plan = null, compacta = false, 
         />
       )}
 
+      {relojQuieto && !descanso && !cuenta && (
+        <BarraDescanso v2 segundos={relojQuieto.segundos} sigue={relojQuieto.sigue} coach={relojQuieto.coach} restante={relojQuieto.segundos}
+          alEmpezar={() => arrancarDescanso(relojQuieto)} onSaltar={() => setRelojQuieto(null)} />
+      )}
+
       {datos.ejercicios.length > 0 && v2 && (
         // Visual nueva (estilo Apple): cápsula grafito rellena siempre: es el
         // botón principal de la pantalla (con contorno parecía apagado).
         <button data-terminar
-          onClick={() => { setDescanso(null); setCuenta(null); setErrorCierre(null); setCerrandoHoja(true); }}
+          onClick={() => { setDescanso(null); setRelojQuieto(null); setCuenta(null); setErrorCierre(null); setCerrandoHoja(true); }}
           style={{
             width: '100%', marginTop: 14, height: 54, borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
@@ -2928,7 +2946,7 @@ export function indicacionDe(datos, marcadas, re, serie) {
   return (nueva && nueva.texto) || siempreCoach(x) || null;
 }
 
-function BarraDescanso({ segundos, restante, onSaltar, onMas, sigue = null, coach = null, v2 = false }) {
+function BarraDescanso({ segundos, restante, onSaltar, onMas, sigue = null, coach = null, v2 = false, alEmpezar = null }) {
   const listo = restante <= 0;
   const mm = Math.floor(Math.max(0, restante) / 60);
   const ss = String(Math.max(0, restante) % 60).padStart(2, '0');
@@ -2939,15 +2957,17 @@ function BarraDescanso({ segundos, restante, onSaltar, onMas, sigue = null, coac
     return (
       <EncimaDeTodo>
       <style>{RELOJ_CON_HOJA}</style>
-      <div data-descanso={listo ? 'listo' : 'contando'} style={{ ...CAJA_RELOJ, flexWrap: 'wrap' }}>
+      <div data-descanso={alEmpezar ? 'espera' : listo ? 'listo' : 'contando'} style={{ ...CAJA_RELOJ, flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 0', minWidth: 0 }}>
           <div data-letra-fija style={{ fontSize: listo ? 24 : 38, fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1, letterSpacing: '-0.03em', color: listo ? '#F2C94C' : '#fff' }}>
             {listo ? 'A la siguiente' : `${mm}:${ss}`}
           </div>
           {sigue && <div data-descanso-sigue style={{ fontSize: 15, fontWeight: 600, color: 'rgba(255,255,255,0.82)', marginTop: 5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sigue}</div>}
         </div>
-        {!listo && <button onClick={onMas} aria-label="15 segundos más" style={btnDescansoV2}>+15 s</button>}
-        <button onClick={onSaltar} style={{ ...btnDescansoV2, background: '#F2C94C', color: '#1F1F1F' }}>{listo ? 'Cerrar' : 'Saltar'}</button>
+        {alEmpezar
+          ? <button onClick={onSaltar} aria-label="Quitar el contador" style={{ ...btnDescansoV2, width: 46, padding: 0, display: 'grid', placeItems: 'center' }}><XV2 size={17} weight="bold" /></button>
+          : !listo && <button onClick={onMas} aria-label="15 segundos más" style={btnDescansoV2}>+15 s</button>}
+        <button onClick={alEmpezar || onSaltar} style={{ ...btnDescansoV2, background: '#F2C94C', color: '#1F1F1F' }}>{alEmpezar ? 'Empezar' : listo ? 'Cerrar' : 'Saltar'}</button>
         {coach && <div data-descanso-coach style={{ flex: '1 0 100%', borderTop: '1px solid rgba(255,255,255,0.16)', marginTop: 4, paddingTop: 10, fontSize: 15, lineHeight: 1.35, color: '#fff', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}><b style={{ fontWeight: 750, color: '#F2C94C' }}>Tu coach:</b> {coach}</div>}
         <div aria-hidden="true" style={{ position: 'absolute', left: 0, bottom: 0, height: 4, width: `${pct}%`, background: '#F2C94C', transition: 'width 1s linear' }} />
       </div>

@@ -118,6 +118,7 @@ const CSS_RUTINA = `
 .rv2-entra { animation: rv2Entra .24s cubic-bezier(.2,.8,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { .rv2-entra { animation: none; } }
 .rv2-campo::placeholder { color: #66666B; opacity: 1; -webkit-text-fill-color: #66666B; font-weight: 600; }
+.rv2-meta::placeholder { color: #1F1F1F; -webkit-text-fill-color: #1F1F1F; font-weight: 700; }
 `;
 
 // ── Los tres momentos ─────────────────────────────────────────────────────
@@ -903,7 +904,7 @@ export function EjercicioV2({ re, marcadas, onMarcar, onDesmarcar, unidad = 'kg'
       )}
 
       {hoyBusca && <div data-hoy-busca={hoyBusca.tipo} style={{ fontSize: 14.5, color: TEXT, lineHeight: 1.35, marginTop: 10 }}><b style={{ fontWeight: 750 }}>Hoy busca</b> {hoyBusca.texto}</div>}
-      {sinCarga ? (uno ? <div style={{ height: 8 }} /> : <CabeceraMeta />) : <CabeceraCajitas grande={uno} lado={lado} unidad={unidad} onUnidad={onUnidad} soloReps={soloReps} ultima={re.ultima_vez} />}
+      {sinCarga || (uno && soloReps) ? (uno ? <div style={{ height: 8 }} /> : <CabeceraMeta />) : <CabeceraCajitas grande={uno} lado={lado} unidad={unidad} onUnidad={onUnidad} soloReps={soloReps} ultima={re.ultima_vez} />}
       {!sinCarga && !soloReps && pesoAsumido(re, 1, unidad) != null && <AvisoPesoIgual id={re.id} />}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {series.map(s => (
@@ -917,7 +918,7 @@ export function EjercicioV2({ re, marcadas, onMarcar, onDesmarcar, unidad = 'kg'
         ))}
       </div>
       {/* La máquina ocupada no cambia el ejercicio: cambia el orden. */}
-      {uno && alOcupada && hechasN === 0 && (
+      {uno && alOcupada && hechasN === 0 && (!soloReps || OCUPABLE.test(`${(e?.equipo || []).join(' ')} ${e?.nombre || ''} ${e?.alias || ''}`)) && (
         <button data-ocupada onClick={alOcupada} style={{ display: 'block', margin: '4px auto -2px', minHeight: 44, padding: '0 16px', border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14.5, fontWeight: 700, color: '#2F6CC4' }}>¿Está ocupada?</button>
       )}
 
@@ -1152,7 +1153,7 @@ function CircuitoUno({ tramo, b, tipo, vueltas, marcadas, onMarcar, onDesmarcar,
                     </div>
                   </div>
                   {hoyBusca && <div data-hoy-busca={hoyBusca.tipo} style={{ fontSize: 14.5, color: TEXT, lineHeight: 1.35, marginTop: 10 }}><b style={{ fontWeight: 750 }}>Hoy busca</b> {hoyBusca.texto}</div>}
-                  {sinCarga ? <div style={{ height: 8 }} /> : <CabeceraCajitas grande lado={porLado(re)} unidad={unidad} onUnidad={() => onUnidad(re)} soloReps={soloReps} ultima={re.ultima_vez} />}
+                  {sinCarga || soloReps ? <div style={{ height: 8 }} /> : <CabeceraCajitas grande lado={porLado(re)} unidad={unidad} onUnidad={() => onUnidad(re)} soloReps={soloReps} ultima={re.ultima_vez} />}
                   <SerieFilaV2 key={clave} n={vi + 1} re={re} unidad={unidad} sinCarga={sinCarga} soloReps={soloReps} grande activa={!hecha} sinNumero={sinCarga}
                     marcada={marcadas[clave]} descansoSeg={desc} onMarcar={onMarcar} onDesmarcar={onDesmarcar} />
                 </div>
@@ -1167,6 +1168,9 @@ function CircuitoUno({ tramo, b, tipo, vueltas, marcadas, onMarcar, onDesmarcar,
     </div>
   );
 }
+
+// Con el cuerpo en el piso no hay nada que esté ocupado; una barra o un banco, sí.
+const OCUPABLE = /barra|dominada|banco|caj[oó]n|anilla|paralela|m[aá]quina|\b(pull|chin)[- ]?ups?\b|\bdips?\b|\bbench\b|\bbox\b|\bstep\b|\btrx\b|\brings?\b|\bbar\b/i;
 
 function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarcar, sinCarga, soloReps = false, grande = false, activa = false, sinNumero = false }) {
   const cuenta = useContext(CuentaEjercicio);
@@ -1190,6 +1194,14 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
   // coach es una sugerencia, no se pone sola).
   const previa = sinCarga ? null : valoresSerieAnterior(re, n, unidad);
   const repsAsumidas = previa && previa.reps != null ? previa.reps : null;
+  // Con el cuerpo, la caja ya trae lo que toca hacer («12»): antes salía vacía y
+  // no se entendía por qué unos ejercicios se escriben y otros solo se marcan.
+  // Una regla para todos: si hizo lo que dice, ✓; si no, toca el número.
+  // Con un rango (8-12) no se elige por la persona: va lo de la última vez.
+  const conMeta = soloReps && grande;
+  const meta1 = conMeta ? /^\s*(\d+)\s*(reps?)?\s*((por|\/|c\/)\s*(lado|pierna|brazo))?\s*$/i.exec(String(re.reps || '')) : null;
+  const metaFija = meta1 ? Number(meta1[1]) : null;
+  const repsPuestas = metaFija != null ? metaFija : repsAsumidas;
   // Ya marcada: contra la última vez EN ESA serie. Manda el peso («▲ +1,25»,
   // «▼ −2,5»); con el mismo peso (o sin peso, como las dominadas) mandan las
   // reps («▲ +2 reps», «▼ −1 rep»). Antes solo se miraba el peso: subir de 8 a
@@ -1274,7 +1286,7 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
     }
     // Sin escribir las reps se guardan las de la última vez en esa serie:
     // ya se ven en gris en la cajita. Si no hay última vez, hay que escribirlas.
-    const r = numero(reps) ?? repsAsumidas;
+    const r = numero(reps) ?? repsPuestas;
     // Sin reps no se marca: no se inventa un número. Se lleva el dedo a la cajita.
     if (r == null) { setFalta(true); repsRef.current && repsRef.current.focus(); return; }
     setFalta(false);
@@ -1361,14 +1373,15 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
     }} data-activa={lado48 ? '1' : undefined} className={lado48 ? 'rv2-activa' : undefined}>
       {brillo}
       <div style={{ width: 22, flex: 'none', textAlign: 'center', fontSize: 14, fontWeight: 700, color: hecha ? TEXT : '#68686D' }}>{n}</div>
-      <div style={CAJA}>
-        <input ref={repsRef} inputMode="numeric" value={reps} className="rv2-campo"
+      <div style={conMeta ? { width: porLado(re) ? 58 : 68, flex: 'none' } : CAJA}>
+        <input ref={repsRef} inputMode="numeric" value={reps} className={metaFija != null ? 'rv2-campo rv2-meta' : 'rv2-campo'}
           onChange={ev => { setReps(ev.target.value); if (falta) setFalta(false); }}
-          placeholder={!hecha && repsAsumidas != null ? String(repsAsumidas) : undefined}
+          placeholder={!hecha && repsPuestas != null ? String(repsPuestas) : undefined}
           onBlur={corregir} onKeyDown={alEnter} enterKeyHint="done"
           aria-label={hecha ? `Repeticiones serie ${n}, toca para corregir` : `Repeticiones serie ${n}`}
           style={campo(falta)} />
       </div>
+      {conMeta && <div data-reps-texto style={{ flex: 1, minWidth: 0, fontSize: porLado(re) ? 16 : 18, lineHeight: 1.1, fontWeight: 700, color: TEXT }}>{porLado(re) ? 'por lado' : 'reps'}</div>}
       {!soloReps && (
       <div style={CAJA}>
         <input inputMode="decimal" value={peso} onChange={ev => setPeso(ev.target.value)} className="rv2-campo"
@@ -1381,7 +1394,7 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
           se toca: las cajitas ya traen esos números en gris). */}
       {!sinCarga && hayUltima(re) && (
         (
-          <div data-serie-anterior style={{ width: ANCHO_ULTIMA, flex: 'none', textAlign: 'right', fontSize: 13, fontWeight: 600, color: '#68686D',
+          <div data-serie-anterior style={{ width: conMeta && !cambio ? 'auto' : ANCHO_ULTIMA, flex: 'none', textAlign: 'right', fontSize: 13, fontWeight: 600, color: '#68686D',
             whiteSpace: 'nowrap', overflow: cambio ? 'visible' : 'hidden', textOverflow: 'ellipsis', fontVariantNumeric: 'tabular-nums' }}>
             {cambio
               ? <span data-cambio={cambio.tipo} data-cambio-peso={cambio.tipo !== 'reps' ? '' : undefined} aria-label={cambio.leido} style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', gap: esMarca ? 0 : 3 }}>
@@ -1390,7 +1403,7 @@ function SerieFilaV2({ n, re, marcada, descansoSeg, unidad, onMarcar, onDesmarca
                   ))}
                   {esMarca && <span data-mejor-marca data-letra-fija style={{ height: 17, color: '#8A6A0C', fontSize: 13, fontWeight: 800, letterSpacing: '-0.02em' }}>Mejor marca</span>}
                 </span>
-              : (anterior || '')}
+              : anterior && conMeta ? `Última: ${repsAsumidas ?? '–'}` : (anterior || '')}
           </div>
         )
       )}
