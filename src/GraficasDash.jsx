@@ -9,7 +9,8 @@
 // Los títulos no inventan: si no subió, si bajó masa magra o si hay pocos
 // datos, lo dicen tal cual y sin regaño.
 // ─────────────────────────────────────────────────────────────────────────
-import React, { useMemo, useRef, useState } from 'react';
+import { IDEAS } from './capsulasIdeas.js';
+import React, { useMemo, useRef, useState, useId, useEffect } from 'react';
 import { CarProfile, Motorcycle, CaretDown, BookOpenText } from '@phosphor-icons/react';
 import { aFecha, sumarDias } from './entrenoDatos.js';
 import { nombresEj } from './v2.js';
@@ -273,36 +274,75 @@ export function Cambio({ medidas, accion, pie }) {
   );
 }
 
-// ── DASH · Aprendizaje: las portadas, a color las leídas ──────────────────
+// ── DASH · Aprendizaje: la pesa que se llena, los temas y lo próximo ──────
 const PORTADAS = 'https://centrorecursosentrenametodo.vercel.app/capsulas/portadas/mini/';
 const CON_HOMBRE = ['bie-11-muevete-fuera', 'ent-01-capacidades', 'ent-02-crece-musculo', 'ent-12-fases-repeticion', 'ent-13-dolor-bueno-malo', 'ent-14-respirar-al-levantar', 'ent-15-graba-tu-video', 'ent-17-calentamiento', 'ent-18-descanso-series', 'nut-08-grasa-y-musculo'];
 const portada = (id) => { let sx = null; try { sx = localStorage.getItem('mt:sexo'); } catch (e) {} return `${PORTADAS}${id}${sx === 'M' && CON_HOMBRE.includes(id) ? '-h' : ''}.jpg?v=20261202b`; };
-export function Lecturas({ aprende, alAbrir, proximo = null }) {
-  const caps = aprende.bloques.find(b => b.k === 'capsula'), otros = aprende.bloques.filter(b => b.k !== 'capsula');
-  const [id, setId] = useState(null);
-  const tocada = caps.piezas.find(p => p.id === id), prop = caps.piezas.find(p => proximo && p.id === proximo.id) || null;
-  // Lo próximo puede no ser una cápsula («Acerca del programa», la guía, un video).
-  const act = tocada || prop || proximo || caps.piezas[0], cap = caps.piezas.includes(act);
+// La pesa del ícono de la app, maciza: se llena de abajo hacia arriba.
+function PesaLlena({ n, total }) {
+  const id = `pesa${useId().replace(/[^a-z0-9]/gi, '')}`, [ya, setYa] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setYa(true), 120); return () => clearTimeout(t); }, []);
+  const alto = !total || !ya ? 0 : n >= total ? 422 : (n / total) * 410 + 4;
   return (
-    <Tarjeta etiqueta="Aprendizaje" titulo={!caps.vistas ? 'Empieza por tu primera cápsula' : caps.vistas === caps.total ? 'Leíste todas las cápsulas' : `Ya leíste ${caps.vistas} de ${caps.total} cápsulas`}>
+    <svg data-pesa={`${n}/${total}`} width="78" height="94" viewBox="82 28 348 422" fill="none" aria-hidden="true" style={{ display: 'block', flex: 'none' }}>
+      <defs><mask id={id}>
+        <rect x="82" y="28" width="348" height="422" fill="#000" />
+        <path d="M150 226C122.7 96 153.1 61.3 256 61.3C358.9 61.3 389.3 96 362 226" stroke="#fff" strokeWidth="48" strokeLinecap="round" />
+        <path d="M256 140A159 159 0 0 0 176 436Q181 446 194 446H318Q331 446 336 436A159 159 0 0 0 256 140Z" fill="#fff" />
+      </mask></defs>
+      <g mask={`url(#${id})`}>
+        <rect x="82" y="28" width="348" height="422" fill="#EAE5D9" />
+        <rect data-lleno x="82" y="450" width="348" height="430" fill="#EE8434" style={{ transform: `translateY(${-alto}px)`, transition: 'transform .9s cubic-bezier(.2,.8,.2,1)' }} />
+      </g>
+      <text x="256" y="346" textAnchor="middle" fontSize="150" fontWeight="800" fill={TXT} letterSpacing="-6" style={{ fontFamily: 'inherit' }}>{n}</text>
+    </svg>
+  );
+}
+const TEMA = { 'Bienestar general': 'Bienestar' }, TEMAS = ['Entrenamiento', 'Nutrición', 'Bienestar general'];
+const semanaDelAnio = () => Math.floor(Date.now() / 6048e5);
+export function Lecturas({ aprende, alAbrir, proximo = null, reciente = null }) {
+  const caps = aprende.bloques.find(b => b.k === 'capsula'), n = caps.vistas, total = caps.total, faltan = total - n;
+  const foto = (id) => <img src={portada(id)} alt="" onError={(ev) => { ev.currentTarget.style.visibility = 'hidden'; }} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />;
+  // Con todas leídas, cada semana vuelve una idea para recordar.
+  const repaso = !faltan ? caps.piezas[semanaDelAnio() % total] : null;
+  const ultima = !repaso && reciente ? caps.piezas.find(p => p.id === reciente && p.vista && IDEAS[p.id]) : null;
+  const sigue = repaso || proximo, esCap = !!sigue && caps.piezas.some(p => p.id === sigue.id), pregunta = !repaso && esCap && IDEAS[sigue.id] ? IDEAS[sigue.id][0] : null;
+  const linea = { borderTop: `1px solid ${LINEA}`, marginTop: 16, paddingTop: 14 }, sobre = { fontSize: 15, fontWeight: 700, color: '#A8460B' };
+  return (
+    <Tarjeta etiqueta="Aprendizaje">
       <div data-aprende>
-        <div data-mosaico style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 7, marginTop: 14 }}>
-          {caps.piezas.map(p => (
-            <button key={p.id} type="button" data-portada={p.vista ? '1' : '0'} aria-label={`${p.title}${p.vista ? ', leída' : ''}`} aria-pressed={p.id === act.id} onClick={() => setId(p.id)}
-              style={{ border: 0, padding: 0, borderRadius: 10, aspectRatio: '1', overflow: 'hidden', cursor: 'pointer', background: p.vista ? '#F6D2B4' : '#ECE8DE', outline: p.id === act.id ? '3px solid #EE8434' : 'none', outlineOffset: 2 }}>
-              <img src={portada(p.id)} alt="" loading="lazy" decoding="async" onError={(ev) => { ev.currentTarget.style.visibility = 'hidden'; }}
-                style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover', ...(p.vista || p.id === act.id ? {} : { filter: 'grayscale(1)', opacity: 0.38 }) }} />
-            </button>
-          ))}
+        <div data-aprende-total style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 12 }}>
+          <PesaLlena n={n} total={total} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <h3 data-respuesta style={{ margin: 0, fontSize: 21, lineHeight: 1.2, fontWeight: 800, color: TXT, letterSpacing: '-0.02em', textWrap: 'balance' }}>{!n ? 'Empieza por tu primera cápsula' : !faltan ? `Leíste las ${total} cápsulas` : `Llevas ${n} de ${total} cápsulas`}</h3>
+            <div style={{ fontSize: 15, color: MUT, marginTop: 3 }}>{!n ? `Son ${total}, cortas` : !faltan ? 'Tu pesa está llena' : faltan === 1 ? 'Te falta 1' : `Te faltan ${faltan}`}</div>
+          </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 16 }}>
-          <span style={{ width: 60, height: 60, borderRadius: 14, overflow: 'hidden', background: '#FCEBDD', flex: 'none', display: 'grid', placeItems: 'center' }}>{!cap ? <BookOpenText size={26} color="#D9601A" /> : <img src={portada(act.id)} alt="" onError={(ev) => { ev.currentTarget.style.visibility = 'hidden'; }} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}</span>
-          <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'block', fontSize: 14, color: MUT }}>{proximo && act.id === proximo.id ? proximo.dice : act.vista ? 'Ya la leíste' : act.cat || 'Cápsula'}</span><b style={{ display: 'block', fontSize: 16, lineHeight: 1.2, color: TXT }}>{act.title}</b></span>
-          {alAbrir && <button type="button" data-lo-proximo onClick={() => alAbrir(proximo && act.id === proximo.id ? proximo.destino : `cap:${act.id}`)} style={{ flex: 'none', height: 44, padding: '0 18px', border: 0, borderRadius: 999, background: TXT, color: '#fff', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>{cap ? 'Leer' : 'Abrir'}</button>}
-        </div>
-        <div style={{ marginTop: 14 }}>
-          {otros.map(b => <div key={b.k} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 15, padding: '11px 0', borderTop: `1px solid ${LINEA}` }}><b style={{ color: TXT, fontWeight: 700 }}>{b.titulo}</b><span style={{ color: MUT }}>{b.vistas >= b.total ? 'Completo' : `${b.vistas} de ${b.total}`}</span></div>)}
-        </div>
+        {ultima ? (
+          <div data-aprende-idea={ultima.id} style={linea}><div style={sobre}>De la última te llevas</div><div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.3, color: TXT, marginTop: 4 }}>{IDEAS[ultima.id][1]}</div></div>
+        ) : n > 0 && faltan > 0 && (
+          <div data-aprende-temas style={{ marginTop: 14, display: 'grid', gap: 7 }}>
+            {TEMAS.map(t => { const L = caps.piezas.filter(p => p.cat === t), v = L.filter(p => p.vista).length; return L.length > 0 && (
+              <div key={t} data-tema={`${v}/${L.length}`} style={{ display: 'grid', gridTemplateColumns: '106px minmax(0,1fr) 56px', alignItems: 'center', gap: 8, fontSize: 15 }}>
+                <span style={{ fontWeight: 600, color: TXT }}>{TEMA[t] || t}</span>
+                <span aria-hidden="true" style={{ height: 8, borderRadius: 9, background: '#EAE5D9', overflow: 'hidden' }}><i style={{ display: 'block', height: 8, borderRadius: 9, background: '#EE8434', width: `${(v / L.length) * 100}%` }} /></span>
+                <span style={{ color: MUT, textAlign: 'right', whiteSpace: 'nowrap' }}>{v} de {L.length}</span>
+              </div>); })}
+          </div>
+        )}
+        {sigue && (
+          <div data-aprende-sigue={sigue.id} style={linea}>
+            <div style={sobre}>{repaso ? 'Para recordar' : proximo.dice}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8 }}>
+              <span style={{ width: 56, height: 56, borderRadius: 15, overflow: 'hidden', background: '#FCEBDD', flex: 'none', display: 'grid', placeItems: 'center' }}>{esCap ? foto(sigue.id) : <BookOpenText size={26} color="#D9601A" />}</span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <b style={{ display: 'block', fontSize: 17.5, lineHeight: 1.22, fontWeight: 800, letterSpacing: '-0.015em', color: TXT }}>{repaso && IDEAS[repaso.id] ? IDEAS[repaso.id][1] : pregunta || sigue.title}</b>
+                {(pregunta || repaso) && <span style={{ display: 'block', fontSize: 14.5, color: MUT, marginTop: 2 }}>{sigue.title}</span>}
+              </span>
+            </div>
+            {alAbrir && <button type="button" data-lo-proximo onClick={() => alAbrir(repaso ? `cap:${repaso.id}` : proximo.destino)} style={{ width: '100%', height: 48, marginTop: 14, border: 0, borderRadius: 999, background: repaso ? '#F1F1F3' : TXT, color: repaso ? TXT : '#fff', fontFamily: 'inherit', fontSize: 16, fontWeight: 700, cursor: 'pointer' }}>{repaso ? 'Volver a leerla' : pregunta ? 'Ver la respuesta' : 'Abrir'}</button>}
+          </div>
+        )}
       </div>
     </Tarjeta>
   );

@@ -24,7 +24,7 @@ import Comunidad, { leerComunidad, firmaComunidad } from './Comunidad.jsx';
 import RespuestaCoach from './RespuestaCoach.jsx';
 import { publicarAvisos, useAvisosCoach } from './avisosCoach.js';
 import Configuracion from './Configuracion.jsx';
-import { leerAprendizaje, marcadaLocal, recomendarAprendizaje, vistaAhora, alVerAhora } from './aprendizaje.js';
+import { leerAprendizaje, marcadaLocal, recomendarAprendizaje, vistaAhora, capsulaReciente, alVerAhora } from './aprendizaje.js';
 import { api, hoyLocal, sumarDias, aFecha, nombreCorto, useAlVolverRed, guardadoDeEstaSemana } from './entrenoDatos.js';
 import { aroSemana, partesSemana, progresoEntreno } from './aros.js';
 import ExplicacionAro from './ExplicacionAro.jsx';
@@ -817,7 +817,8 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
 }
 
 // ── Aprendizaje ───────────────────────────────────────────────────────────
-// Las portadas de las cápsulas (a color las leídas) y lo próximo que le toca:
+// El total de cápsulas (la pesa que se llena), cuánto lleva de cada tema y lo
+// próximo que le toca, con la pregunta que responde:
 // lo que le dejó su coach o, si no, la misma lista de Aprende › Hoy.
 const TIPO_PIEZA = { hub: 'Acerca del programa', guia: 'Guía de alimentación', capsula: 'Cápsula', podcast: 'Video' };
 function TuAprendizaje({ name, aprende, alAbrir, lecturas }) {
@@ -832,12 +833,15 @@ function TuAprendizaje({ name, aprende, alAbrir, lecturas }) {
       </TarjetaGraf>
     );
   }
-  const caps = aprende.bloques.find(b => b.k === 'capsula').piezas;
-  const suya = lecturas.map(l => caps.find(p => p.id === l.capsula && !p.vista && !marcadaLocal(name, 'capsula', `cap:${p.id}`) && !vistaAhora(`cap:${p.id}`))).find(Boolean);
-  const r = suya ? null : recomendarAprendizaje(aprende, 1)[0];
+  // Lo que acaba de leer ya cuenta, sin esperar a que el centro lo devuelva.
+  const leida = (p) => p.vista || marcadaLocal(name, 'capsula', `cap:${p.id}`) || vistaAhora(`cap:${p.id}`);
+  const alDia = { ...aprende, bloques: aprende.bloques.map(b => { if (b.k !== 'capsula') return b; const piezas = b.piezas.map(p => ({ ...p, vista: leida(p) })); return { ...b, piezas, vistas: piezas.filter(p => p.vista).length }; }) };
+  const caps = alDia.bloques.find(b => b.k === 'capsula').piezas;
+  const suya = lecturas.map(l => caps.find(p => p.id === l.capsula && !p.vista)).find(Boolean);
+  const r = suya ? null : recomendarAprendizaje(alDia, 1)[0];
   const prox = suya ? { ...suya, destino: `cap:${suya.id}`, dice: 'Te la dejó tu coach' }
-    : r ? { id: r.id, title: r.title, destino: r.destino, dice: r.bloque === 'capsula' ? 'La que sigue' : `Sigue: ${TIPO_PIEZA[r.bloque] || r.bloqueTitulo}`, capsula: r.bloque === 'capsula' } : null;
-  return <Lecturas aprende={aprende} alAbrir={alAbrir} proximo={prox} />;
+    : r ? { id: r.id, title: r.title, destino: r.destino, dice: r.bloque === 'capsula' ? 'Tu próxima cápsula' : `Sigue: ${TIPO_PIEZA[r.bloque] || r.bloqueTitulo}`, capsula: r.bloque === 'capsula' } : null;
+  return <Lecturas aprende={alDia} alAbrir={alAbrir} proximo={prox} reciente={capsulaReciente()} />;
 }
 
 // ── Una sección en una fila: título, su dato clave y la flecha. Al tocarla se

@@ -27,8 +27,17 @@ const CORTO_SECCION = { dash: 'Dash', entreno: 'Entreno', comida: 'Comida', apre
 // ¿Sin movimiento? (ajuste del teléfono): el cambio es directo, sin viaje.
 const sinMovimiento = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 // Duración del viaje del cristal entre secciones y de la pastilla entre opciones.
-const PASTILLA_MS = 260;
+const PASTILLA_MS = 320;
 const CURVA = 'cubic-bezier(.2,.8,.2,1)';
+// El viaje del lente, como un resorte: sale rápido, llega con un rebote
+// mínimo y se estira un poco a medio camino. De {x,w,h} a {x,w,h}, en cuadros.
+const LENTE_MS = 460;
+const cuadrosLente = (a, b, alto, estira = 0.2) => Array.from({ length: 25 }, (_, i) => {
+  const t = i / 24, e = i === 24 ? 1 : 1 - Math.exp(-6.4 * t) * (Math.cos(5.2 * t) + 0.55 * Math.sin(5.2 * t));
+  const lejos = Math.min(1, Math.abs(b.x + b.w / 2 - a.x - a.w / 2) / 160), g = Math.sin(Math.PI * Math.min(1, t * 1.6)) * lejos * estira;
+  const w = (a.w + (b.w - a.w) * e) * (1 + g), c = a.x + a.w / 2 + (b.x + b.w / 2 - a.x - a.w / 2) * e, h = b.h * (1 + g * 0.35);
+  return { left: `${c - w / 2}px`, width: `${w}px`, height: `${h}px`, top: `${(alto - h) / 2}px` };
+});
 
 // «#454B54» → «rgba(69,75,84,a)»: el borde de la sección abierta, en su color.
 const rgbaDe = (hex, a) => { const n = parseInt(String(hex).slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
@@ -70,7 +79,10 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
   // última vez que se pintó, y qué sección era: con eso el cristal VIAJA de
   // ahí a la nueva en vez de cambiar de golpe.
   const antes = useRef(null);
-  const ultimaSub = useRef(null);
+  // El lente (dónde está la persona) y la cápsula de color de la sección.
+  const lenteRef = useRef(null);
+  const capsulaRef = useRef(null);
+  const lenteEn = useRef(null);
 
   // ── Al cambiar de sección: nada viaja. El grupo nuevo aparece con un
   // fundido suave (CSS, ver .bv2-grupo) y los botones cerrados se deslizan a
@@ -94,18 +106,41 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
     return undefined;
   }, [seccion]);
 
-  // ── La pastilla blanca viaja entre las opciones de la misma sección ──
-  useLayoutEffect(() => {
-    const g = grupoRef.current;
+  // ── El lente de vidrio: siempre encima de donde está la persona. Se
+  // desliza de una opción a otra y de una sección a otra; la cápsula de color
+  // va con él. Nada cambia de lugar ni de tamaño: solo se mueve el lente. ──
+  const ponerLente = (conViaje) => {
+    const nav = navRef.current, g = grupoRef.current, lente = lenteRef.current, capsula = capsulaRef.current;
     const act = g && g.querySelector('[data-activo="1"]');
-    const prev = ultimaSub.current;
-    ultimaSub.current = act ? { seccion, rect: act.getBoundingClientRect() } : null;
-    if (!act || !prev || prev.seccion !== seccion || sinMovimiento() || typeof act.animate !== 'function') return;
-    const a = prev.rect, b = act.getBoundingClientRect();
-    if (Math.abs(a.left - b.left) < 1 && Math.abs(a.width - b.width) < 1) return;
-    const dx = a.left - b.left, sx = a.width / Math.max(1, b.width);
-    act.animate([{ transform: `translateX(${dx}px) scaleX(${sx})`, transformOrigin: '0 50%' }, { transform: 'none', transformOrigin: '0 50%' }], { duration: PASTILLA_MS, easing: CURVA });
-  }, [seccion, sub]);
+    if (!nav || !act || !lente || !capsula) return;
+    const n = nav.getBoundingClientRect(), r = act.getBoundingClientRect(), gr = g.getBoundingClientRect();
+    if (!n.width || !r.width) { lenteEn.current = null; return; }
+    // Dónde va dibujado ahora mismo (si lo pillan a medio viaje, sale de ahí).
+    const deQue = (e) => { const q = e.getBoundingClientRect(); return { x: q.left - n.left, w: q.width }; };
+    const deLente = deQue(lente), deCapsula = deQue(capsula);
+    // Un poco más ancho que el nombre, sin tocar el ícono ni el nombre de al lado.
+    const relleno = parseFloat(getComputedStyle(act).paddingLeft) || 5, texto = r.width - 2 * relleno;
+    const w = Math.max(46, Math.min(texto + 22, r.width + 2 * Math.max(2, relleno)));
+    const alto = n.height, h = alto - 8, x = Math.max(4, Math.min(n.width - w - 4, r.left - n.left + r.width / 2 - w / 2));
+    const b = { x, w, h }, c = { x: gr.left - n.left, w: gr.width, h: gr.height };
+    const clave = `${seccion}|${sub}`, viaja = conViaje && lenteEn.current && lenteEn.current !== clave && !sinMovimiento() && typeof lente.animate === 'function';
+    lenteEn.current = clave;
+    [[lente, b], [capsula, c]].forEach(([e, q]) => { e.getAnimations && e.getAnimations().forEach(z => z.cancel()); Object.assign(e.style, { left: `${q.x}px`, width: `${q.w}px`, height: `${q.h}px`, top: `${(alto - q.h) / 2}px`, opacity: 1 }); });
+    if (!viaja) return;
+    lente.animate(cuadrosLente(deLente, b, alto), { duration: LENTE_MS, easing: 'linear' });
+    if (Math.abs(deCapsula.x - c.x) + Math.abs(deCapsula.w - c.w) > 1) capsula.animate(cuadrosLente(deCapsula, c, alto, 0), { duration: LENTE_MS, easing: 'linear' });
+  };
+  const ponerAhora = useRef(ponerLente);
+  ponerAhora.current = ponerLente;
+  useLayoutEffect(() => { ponerAhora.current(true); });
+  // Al girar el teléfono, cambiar la letra o volver a mostrarse la barra: a su sitio, sin viaje.
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => ponerAhora.current(false));
+    ro.observe(nav); if (grupoRef.current) ro.observe(grupoRef.current);
+    return () => ro.disconnect();
+  }, [seccion]);
 
   // Si el grupo abierto no cabe (teléfonos angostos), se asegura que la
   // opción activa quede a la vista.
@@ -132,6 +167,7 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
   // para que el texto de abajo nunca se mezcle con el de la barra.
   const P = enPrueba();
   const conNombres = !subsAbiertas.length;
+  const colorAbierta = seccion === 'dash' ? DASH_AZUL : (SECCION[seccion] || DASH_AZUL);
 
   // ── Nombres en las secciones cerradas también con una sección abierta ──
   // Solo si caben EN TODAS las secciones de este teléfono (para que no
@@ -235,7 +271,18 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
         .bv2-btn::after { content: ''; position: absolute; inset: -6px -2px; }
         .bv2-btn:active { transform: scale(.94); }
         @keyframes bv2Aparece { from { opacity: 0; } to { opacity: 1; } }
-        .bv2-grupo { animation: bv2Aparece .3s ease-out; }
+        /* Los nombres salen en su sitio cuando el lente está llegando. */
+        .bv2-grupo > button { animation: bv2Aparece .2s ease-out .1s both; }
+        .bv2-capsula { position: absolute; z-index: 0; border-radius: 999px; pointer-events: none; opacity: 0; transition: background-color .3s ease, box-shadow .3s ease; }
+        .bv2-lente {
+          position: absolute; z-index: 0; border-radius: 999px; pointer-events: none; opacity: 0;
+          background: linear-gradient(165deg, rgba(255,255,255,.98), rgba(255,255,255,.74) 55%, rgba(255,255,255,.93));
+          box-shadow: inset 0 0 0 1px rgba(255,255,255,.95), inset 0 2px 5px #fff, inset 0 -5px 10px rgba(90,100,120,.10), 0 1px 2px rgba(30,30,40,.10), 0 7px 18px rgba(30,34,44,.17);
+        }
+        /* Lo que queda debajo del lente se agranda un poco, como una lupa. */
+        .bv2-lupa { display: inline-flex; align-items: center; transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+        [data-activo="1"] > .bv2-lupa { transform: scale(1.07); }
+        @media (prefers-reduced-motion: reduce) { .bv2-grupo > button { animation: none; } .bv2-lupa, .bv2-capsula { transition: none; } }
         .bv2-op { font-size: ${OPCION_PX / aumento * ((nombres && nombres.achica && nombres.achica[seccion]) || 1)}px; }
         .bv2-nombre { font-size: ${NOMBRE_PX / aumento}px; font-weight: 650; line-height: 1; letter-spacing: -0.02em; margin-top: 2px; white-space: nowrap; }
       `}</style>
@@ -243,6 +290,13 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
         pointerEvents: 'auto', maxWidth: 460, margin: '0 auto', borderRadius: 999, position: 'relative',
         display: 'flex', alignItems: 'center', gap: 4, padding: P ? 6 : 5, transformOrigin: '50% 100%',
       }}>
+        <span ref={capsulaRef} aria-hidden="true" data-capsula-barra className="bv2-capsula" style={{
+          // El color de la sección, transparente, y un halo suave por dentro:
+          // se ve dónde empieza y termina la sección abierta sin encerrarla.
+          background: P ? colorAbierta.tint.replace(/[\d.]+\)$/, '0.13)') : tinteSuave(colorAbierta.tint),
+          boxShadow: P ? `inset 0 0 14px ${rgbaDe(colorAbierta.ink, 0.13)}` : 'none',
+        }} />
+        <span ref={lenteRef} aria-hidden="true" data-lente-barra className="bv2-lente" />
         {secciones.map(s => {
           // El Dash en la barra va en azul, como su cabecera (el amarillo
           // de SECCION.dash queda para los recordatorios).
@@ -301,18 +355,13 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
             <div key={s.id} ref={grupoRef} className="bv2-grupo" role="group" aria-label={NOMBRE_SECCION[s.id]}
               style={{
                 flex: '0 1 auto', minWidth: 0, display: 'flex', alignItems: 'center', gap: muyApretada ? 0 : 2,
-                // El color de la sección, transparente, y un halo suave por
-                // dentro (sin línea de borde): se ve dónde empieza y dónde
-                // termina la sección abierta sin encerrarla.
-                background: P ? c.tint.replace(/[\d.]+\)$/, '0.11)') : tinteSuave(c.tint),
-                boxShadow: P ? `inset 0 0 14px ${rgbaDe(c.ink, 0.13)}` : 'none',
                 borderRadius: 999, padding: P ? 5 : 4, overflowX: 'auto',
-              }}>
+              }} onScroll={() => ponerAhora.current(false)}>
               {/* El ícono de la sección se queda a la vista con sus opciones
                   abiertas: se sabe en qué parte de la app se está. */}
               {(!sinSubs || comoLasDemas) && conIconoSeccion && (
                 <span aria-hidden="true" data-icono-seccion={s.id} style={{
-                  flex: 'none', display: 'grid', placeItems: 'center', width: muyApretada ? 18 : 22, height: P ? 44 : 38, marginLeft: muyApretada ? 1 : 3, color: c.ink,
+                  flex: 'none', display: 'grid', placeItems: 'center', width: muyApretada ? 18 : 22, height: P ? 44 : 38, marginLeft: muyApretada ? 1 : 3, color: c.ink, position: 'relative', left: muyApretada ? -2 : -3,
                 }}><Icono size={muyApretada ? 18 : 20} weight="fill" /></span>
               )}
               {subs.map(o => {
@@ -327,17 +376,14 @@ export default function BarraV2({ secciones, seccion, sub, alSeccion, alSub, pun
                       flex: 'none', height: P ? 44 : 38, borderRadius: 999, border: 'none', cursor: 'pointer',
                       padding: nombres && nombres.relleno[s.id] && !sinSubs ? `0 ${nombres.relleno[s.id]}px`
                         : SubIcono && !o.label ? '0 9px' : SubIcono ? '0 12px 0 10px' : muyApretada ? (conIconoSeccion ? '0 3.5px' : '0 5px') : apretada ? '0 7px' : '0 9px',
-                      // La activa es una pastilla de cristal blanco con la letra
-                      // en el color de la sección: se distingue sin gritar.
-                      background: activo ? 'rgba(255,255,255,0.92)' : 'transparent',
+                      // La activa no lleva fondo propio: el lente está debajo.
+                      background: 'transparent',
                       color: c.ink, opacity: activo ? 1 : 0.8,
                       fontFamily: 'inherit', ...(nombres && nombres.relleno[s.id] && !sinSubs ? {} : { fontSize: 13 / aumento }), fontWeight: activo ? 700 : 600,
                       letterSpacing: '-0.01em', whiteSpace: 'nowrap',
                       display: 'flex', alignItems: 'center', gap: 5,
-                      boxShadow: activo ? '0 1px 2px rgba(40,40,30,0.06), 0 4px 12px rgba(40,40,30,0.08)' : 'none',
                     }}>
-                    {SubIcono && <SubIcono size={18} weight={activo ? 'fill' : 'regular'} />}
-                    {o.label}
+                    <span className="bv2-lupa" style={{ gap: 5 }}>{SubIcono && <SubIcono size={18} weight={activo ? 'fill' : 'regular'} />}{o.label}</span>
                   </button>
                 );
               })}
