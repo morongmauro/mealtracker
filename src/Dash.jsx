@@ -459,6 +459,13 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
   const [explicar, setExplicar] = useState(false);
   const [falloEnt, setFalloEnt] = useState(false);
   const [midiendo, setMidiendo] = useState(false);
+  // Primeros pasos: lleva a la tarjeta donde siempre se registran el peso y las
+  // fotos, y la señala. Se quita al tocar «Entendido» o al volver a entrar.
+  const [guiaCuerpo, setGuiaCuerpo] = useState(false);
+  const irAComposicion = () => {
+    setGuiaCuerpo(true);
+    setTimeout(() => { const el = document.querySelector('[data-guia-cuerpo]'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80);
+  };
   const [vista, setVista] = useState('inicio');
   const [elegirMuestra, setElegirMuestra] = useState(false);   // solo el coach: qué cliente enseñar
   // Visual nueva: el Dash queda montado por detrás al ir a otra sección.
@@ -644,8 +651,8 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
 
       {entrenoOn && ent && ent.primeros && enPrueba() && (
         <PrimerosPasos name={name} primeros={ent.primeros} hoy={hoy} history={history} detalle={detalle} medidas={ent.medidas} plan={plan} aprende={aprende}
-          libre={vista === 'inicio' && acciones.ventanaLibre !== false && !bienvenida && !verResumen && !midiendo}
-          alMedir={() => setMidiendo(true)} alIr={alIr} alAbrir={acciones.abrirAprendizaje} />
+          libre={vista === 'inicio' && acciones.ventanaLibre !== false && !bienvenida && !verResumen && !midiendo && (!guiaCuerpo || ((ent?.medidas || []).length > 0 && Number(ent?.primeros?.fotos) > 0))}
+          alComposicion={irAComposicion} alIr={alIr} />
       )}
 
       {explicar && (
@@ -783,6 +790,7 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
 
       {/* Composición y Aprendizaje van abiertas: plegadas, casi nadie las veía. */}
       <TuCuerpo medidas={ent?.medidas || []} cargando={entrenoOn && !ent && !falloEnt} alMedir={() => setMidiendo(true)}
+        guia={guiaCuerpo ? { peso: (ent?.medidas || []).length > 0, fotos: Number(ent?.primeros?.fotos) > 0, cerrar: () => setGuiaCuerpo(false) } : null}
         accion={verComposicion(name) ? <VerMas que="composicion" onClick={() => setVista('composicion')} /> : null} />
       <HojaMedida abierta={midiendo} nombre={name} alCerrar={() => setMidiendo(false)}
         alGuardar={() => { setMidiendo(false); cargar(); }} />
@@ -1016,21 +1024,29 @@ function DetalleComida({ comida, history, hoy, destacados, alCalendario }) {
   );
 }
 
-function BotonesCuerpo({ alMedir }) {
+function BotonesCuerpo({ alMedir, guia = null }) {
+  const punto = guia ? { boxShadow: '0 0 0 3px #F2C94C' } : null;
   return (
+    <>
+      {guia && <div data-guia-cuerpo role="status" style={{ marginTop: 14, borderTop: '1px solid #E6E2D7', paddingTop: 14 }}>
+        <div style={{ fontSize: 18, fontWeight: 750, letterSpacing: '-0.015em' }}>{guia.peso && guia.fotos ? 'Listo, ya quedó todo' : guia.peso ? 'Ahora tus fotos' : 'Aquí van tu peso y tus fotos'}</div>
+        <div style={{ fontSize: 15.5, color: '#3A3A3C', lineHeight: 1.45, marginTop: 2 }}>{guia.peso && guia.fotos ? 'Cuando te toque actualizarlos, los encuentras aquí mismo.' : guia.peso ? 'Súbelas en «Mis fotos»: de frente, de lado y de espalda.' : '«Registrar» guarda tu peso. «Mis fotos» sube tus fotos. Siempre los encuentras aquí.'}</div>
+      </div>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
         <button type="button" data-registrar-medida onClick={alMedir} style={{ border: 'none', background: 'rgba(118,118,128,0.13)', borderRadius: 999, height: 44, padding: '0 16px',
-          fontFamily: 'inherit', fontSize: 15, fontWeight: 700, color: '#A8460B', cursor: 'pointer' }}>+ Registrar</button>
+          fontFamily: 'inherit', fontSize: 15, fontWeight: 700, color: '#A8460B', cursor: 'pointer', ...(guia && !guia.peso ? punto : {}) }}>+ Registrar</button>
         {/* Sus fotos de progreso (antes y ahora): la entrada fija vive aquí, junto a su composición. */}
         <button type="button" data-ver-fotos onClick={() => { try { window.dispatchEvent(new CustomEvent('mt:irFotos')); } catch (e) {} }} style={{ border: 'none', background: 'rgba(118,118,128,0.13)', borderRadius: 999, height: 44, padding: '0 16px',
-          fontFamily: 'inherit', fontSize: 15, fontWeight: 700, color: '#A8460B', cursor: 'pointer' }}>Mis fotos</button>
+          fontFamily: 'inherit', fontSize: 15, fontWeight: 700, color: '#A8460B', cursor: 'pointer', ...(guia && !guia.fotos ? punto : {}) }}>Mis fotos</button>
+        {guia && <button type="button" data-guia-cerrar onClick={guia.cerrar} style={{ border: 0, background: 'none', height: 44, padding: '0 10px', fontFamily: 'inherit', fontSize: 15, fontWeight: 650, color: '#5F5F64', cursor: 'pointer' }}>Entendido</button>}
       </div>
+    </>
   );
 }
 // Con dos mediciones de peso y % de grasa se ve qué cambió (grasa y masa
 // magra); con menos, la línea de lo que haya.
-function TuCuerpo({ medidas, cargando, alMedir, accion }) {
-  const pie = <BotonesCuerpo alMedir={alMedir} />;
+function TuCuerpo({ medidas, cargando, alMedir, accion, guia = null }) {
+  const pie = <BotonesCuerpo alMedir={alMedir} guia={guia} />;
   if (cargando) return <TarjetaGraf etiqueta="Composición corporal" accion={accion}>{lote25() ? <CargandoModulo tono="dash" /> : <div style={{ fontSize: 15, color: TEXT_MUTED }}>Cargando…</div>}</TarjetaGraf>;
   if (conCuerpo(medidas).length >= 2) return <CambioCuerpo medidas={medidas} accion={accion} pie={pie} />;
   return <PesoGrasa medidas={medidas} etiqueta="Composición corporal" accion={accion} pie={pie} />;
@@ -1200,8 +1216,8 @@ function RecordatoriosLinea({ name, hoy, aprende, medidas, cierre = null, cargan
   ];
   pedidosUnidos.filter(pc => TIPO_EV[pc.tipo] && !yaEnHoy(pc.tipo)).forEach(pc => {
     const texto = pc.tipo === 'fotos' ? 'Registrar tus fotos · te las pidió tu coach' : pc.tipo === 'peso' ? 'Registrar tu peso · te lo pidió tu coach' : 'Registrar peso y % de grasa · te lo pidió tu coach';
-    // Las fotos van por WhatsApp (en la app no se suben); peso y medidas, en su hoja.
-    const ir = pc.tipo === 'fotos' ? (WHATSAPP_COACH ? () => window.open(`https://wa.me/${WHATSAPP_COACH}`, '_blank', 'noopener') : null) : alMedir;
+    // Las fotos, en Fotos de progreso; peso y medidas, en su hoja.
+    const ir = pc.tipo === 'fotos' ? () => { try { window.dispatchEvent(new CustomEvent('mt:irFotos')); } catch (e) { /* nada */ } } : alMedir;
     hoyItems.push({ id: `hoy-p-${pc.id}`, texto, hecho: false, ir, Icono: (p) => <IconoEvento tipo={pc.tipo === 'medidas' ? 'medicion' : pc.tipo} {...p} />, color: '#8E5BD8' });
   });
   const comida = Number(kcalHoy) > 0;

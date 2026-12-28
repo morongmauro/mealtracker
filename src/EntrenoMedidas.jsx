@@ -124,7 +124,7 @@ export function HojaMedida({ abierta, nombre, alCerrar, alGuardar, evento = null
           style={{ ...campo, marginTop: 6, textAlign: 'left' }} />
       </label>
       <div style={{ fontSize: 12, color: TEXT_LIGHT, marginTop: 10, lineHeight: 1.5 }}>
-        Mídete en las mismas condiciones cada vez: en ayunas y después de ir al baño. Si prefieres, mándale el pantallazo a tu coach por WhatsApp.
+        Mídete en las mismas condiciones cada vez: en ayunas y después de ir al baño.
       </div>
       {error && <div role="alert" style={{ marginTop: 12, fontSize: 13, color: '#8A3A2C' }}>{error}</div>}
       <Boton ancho variante="principal" style={{ marginTop: 16 }} disabled={guardando || hecho} onClick={guardar}>

@@ -9,7 +9,10 @@
 // ─────────────────────────────────────────────────────────────────────────
 export const PASOS = ['peso', 'comida', 'entreno', 'capsula', 'dia', 'video', 'logro'];
 
-// d: { esNuevo, hora, medidas, comidas, diasRegistrados, diaCompleto, entrenos,
+// Si su peso ya estaba (lo cargó el coach o la persona antes de empezar), no se
+// pide: se le reconoce y se le cuenta qué viene mañana.
+//
+// d: { esNuevo, hora, dia (días desde que empezó), manana, medidas, fotos, comidas, diasRegistrados, diaCompleto, entrenos,
 //      tocaRutina, capsulas, video, puedeVideo }
 export function hechas(d, e = {}) {
   const m = e.hechas || {};
@@ -26,7 +29,7 @@ export function posibles(d, e = {}) {
   if (!h.entreno && d.tocaRutina) l.push('entreno');
   if (!h.comida && d.hora >= 7) l.push('comida');
   if (!h.peso) l.push('peso');
-  if (!h.capsula && !d.tocaRutina) l.push('capsula');
+  if (!h.capsula && !d.tocaRutina && !d.entrenoHoy) l.push('capsula');
   if (!h.dia && h.comida && d.comidas >= 3) l.push('dia');
   if (!h.video && d.entrenos >= 2 && d.puedeVideo) l.push('video');
   if (!h.logro && PASOS.slice(0, 6).every(k => h[k])) l.push('logro');
@@ -41,6 +44,8 @@ export function decidir(d, e = {}, hoy) {
   if (!d.esNuevo) return null;
   const h = hechas(d, e), n = PASOS.filter(k => h[k]).length;
   if (n === PASOS.length) return null;
+  // Empieza con su punto de partida ya cargado: es la ventana de ese día.
+  if (!d.muestra && n < 6 && d.medidas > 0 && (d.dia || 0) <= 2 && !Object.keys(e.vistas || {}).length && !Object.keys(e.celebradas || {}).length && !Object.keys(e.no || {}).length) return { ya: 'peso', n };
   // Lo que se le mostró como tarea y ya hizo: se reconoce una sola vez.
   const listo = PASOS.slice(0, 6).find(k => h[k] && (e.vistas || {})[k] && !(e.celebradas || {})[k]);
   if (listo) return { listo, n };
@@ -52,11 +57,25 @@ export function decidir(d, e = {}, hoy) {
   const t = l.find(k => ((e.no || {})[k] || 0) < 2 && (e.noHoy || {})[k] !== hoy);
   return { ventana: libre && t ? t : null, linea: t || l[0], n };
 }
+// Lo que viene, para contarlo al felicitar: hoy, solo si le toca rutina y no la
+// ha hecho; si no, mañana. `d.manana` es el día de mañana en su plan (null si su
+// plan no llega hasta ahí: entonces no se promete ni entreno ni descanso).
+export function loQueViene(d, e = {}) {
+  const h = hechas(d, e);
+  if (d.tocaRutina && !h.entreno) return { cuando: 'Hoy', k: 'entreno', rutina: d.rutinaHoy || '' };
+  // Lo que todavía puede hacer hoy no se anuncia para mañana.
+  const van = posibles(d, e)[0], m = d.manana;
+  const x = posibles({ ...d, hora: 12, entrenoHoy: false, tocaRutina: !!(m && m.rutina), comidas: van === 'comida' ? Math.max(1, d.comidas) : d.comidas }, { ...e, vistas: { x: 1 }, hechas: { ...e.hechas, ...(van ? { [van]: 1 } : {}) } })
+    .filter(k => k !== 'logro' && (k !== 'capsula' || m) && (k !== 'video' || (m && m.rutina)));
+  return x.length ? { cuando: 'Mañana', k: x[0], rutina: (m && m.rutina) || '' } : null;
+}
 export function anotar(e = {}, tipo, k, hoy) {
   const x = { ...e, vistas: { ...e.vistas }, no: { ...e.no }, noHoy: { ...e.noHoy }, hechas: { ...e.hechas }, celebradas: { ...e.celebradas } };
   if (tipo === 'vista') { x.vistas[k] = x.vistas[k] || hoy; x.van = (e.dia === hoy ? e.van || 0 : 0) + 1; x.dia = hoy; x.ultima = k; }
   if (tipo === 'no') { x.no[k] = (x.no[k] || 0) + 1; x.noHoy[k] = hoy; }
   if (tipo === 'hecha') x.hechas[k] = hoy;
+  // Ya estaba hecha: cuenta como la ventana de hoy, y hoy no sale otra.
+  if (tipo === 'ya') { x.vistas[k] = hoy; x.celebradas[k] = hoy; x.van = 2; x.dia = hoy; x.ultima = k; }
   if (tipo === 'celebrada') x.celebradas[k] = hoy;
   return x;
 }

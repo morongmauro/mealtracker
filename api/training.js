@@ -2997,10 +2997,11 @@ async function primerosPasos(cliente, hoy) {
   const inicio = String(await inicioCliente(cliente) || '').slice(0, 10);
   const limite = sumarDiasISO(hoy, -PRIMEROS_DIAS);
   if (!inicio || inicio < limite || inicio > hoy) return null;
-  const [hechas, videos, ciclos] = await Promise.all([
+  const [hechas, videos, ciclos, fotos] = await Promise.all([
     todas(`sesiones?select=id,fecha&cliente_id=eq.${cliente.id}&estado=eq.completada&order=fecha.asc`),
     sb(`videos_tecnica?select=id&cliente_id=eq.${cliente.id}&limit=1`).catch(() => []),
     sb(`fases?select=fecha_inicio&cliente_id=eq.${cliente.id}&fecha_inicio=not.is.null&order=fecha_inicio.asc&limit=1`).catch(() => []),
+    sb(`fotos_progreso?select=id&cliente_id=eq.${cliente.id}&limit=1`).catch(() => null),
   ]);
   if (hechas.length && hechas[0].fecha < limite) return null;
   const ciclo = Array.isArray(ciclos) && ciclos[0] ? String(ciclos[0].fecha_inicio).slice(0, 10) : '';
@@ -3013,7 +3014,8 @@ async function primerosPasos(cliente, hoy) {
     const e = id ? await sb(`ejercicios?select=id,nombre&id=eq.${id}&limit=1`).catch(() => []) : [];
     if (Array.isArray(e) && e[0]) ejercicio = { id: e[0].id, nombre: e[0].nombre };
   }
-  return { desde: inicio, entrenos: hechas.length, video: !!(Array.isArray(videos) && videos.length), ejercicio };
+  return { desde: inicio, entrenos: hechas.length, video: !!(Array.isArray(videos) && videos.length), ejercicio,
+    ...(Array.isArray(fotos) ? { fotos: fotos.length } : {}) };
 }
 
 // «Graba un video de técnica» (primeros pasos): deja el pedido puesto, igual
