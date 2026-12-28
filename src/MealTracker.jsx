@@ -11340,7 +11340,7 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
               {week[0].jsDate.toLocaleDateString('es', { day: 'numeric', month: 'short' })} a {week[6].jsDate.toLocaleDateString('es', { day: 'numeric', month: 'short' })}
             </span> · lunes a domingo
           </div>
-          {v2p ? <div style={{ marginTop: -12, marginBottom: 18 }}><MacrosPeriodo dias={week} metas={goals} hoy={today} cuales={['kcal', 'p', 'c', 'g']} /></div> : <>
+          {v2p ? <div style={{ marginTop: -12, marginBottom: 18 }}><MacrosPeriodo dias={week} metas={goals} hoy={today} detalle={combinedDetail} cuales={['kcal', 'p', 'c', 'g']} /></div> : <>
           <StatBlock label="Calorías" goal={goals.kcal} unit="" data={week} statKey="kcal" />
           <StatBlock label="Proteína" goal={goals.p} unit="g" data={week} statKey="p" />
           <StatBlock label="Carbohidratos" goal={goals.c} unit="g" data={week} statKey="c" />
@@ -11469,7 +11469,7 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
               <MesComida nombre={mesGrid.nombre} celdas={mesGrid.celdas} hoy={today} metaHoy={goals?.kcal || 0}
                 metaDe={(f) => (goalsVigentes(goalsHistory, goals, f) || goals)?.kcal}
                 mesAtras={mesAtras} alMes={(n) => { haptic(6); setMesAtras(m => (n ? Math.max(0, m + n) : 0)); }} alTocar={irAlDia} />
-              <MacrosPeriodo dias={diasDelMes} metas={goals} hoy={today} />
+              <MacrosPeriodo dias={diasDelMes} metas={goals} hoy={today} detalle={combinedDetail} />
               <div style={{ height: 24 }} />
             </> : <Calendario />}
             {!v2p && <StatBlock label="Proteína" goal={goals.p} unit="g" data={diasDelMes} statKey="p" />}

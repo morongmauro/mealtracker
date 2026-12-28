@@ -3015,8 +3015,9 @@ try {
   ok('calendario de comidas: selector estilo Apple (como el de entreno): la activa en píldora blanca con texto verde', await p.locator('[data-pestanas-comida] button').first().evaluate(el => {
     const cs = getComputedStyle(el); return cs.backgroundColor === 'rgb(255, 255, 255)' && cs.color === 'rgb(42, 106, 58)' && el.getAttribute('aria-pressed') === 'true';
   }));
-  ok('calendario de comidas: los macros van en una sola tarjeta, con selector', (await p.locator('[data-macros-periodo]').count()) === 1 && (await p.locator('[data-tarjeta="Tus macros"] [role="group"] button').allInnerTexts()).join() === 'Proteína,Carbos,Grasas'
-    && (await p.locator('[data-macros-periodo] [data-barra]').count()) > 10);
+  ok('calendario de comidas: los macros en una sola tarjeta, con sus tres figuras', (await p.locator('[data-tarjeta="Tus macros"] [data-figura]').count()) === 3 && (await p.locator('[data-tarjeta="Tus macros"] [data-macro] > b').allInnerTexts()).join() === 'Proteína,Carbos,Grasas');
+  await p.locator('[data-tarjeta="Tus macros"] [data-ver-dias]').click(); await espera(300);
+  ok('calendario de comidas: «Ver día por día» abre las barras del mes', (await p.locator('[data-macros-periodo]').count()) === 1 && (await p.locator('[data-macros-periodo] [data-barra]').count()) > 10);
   ok('calendario de comidas: sin oliva', await p.evaluate(() => {
     const oliva = /rgb\((1[2-4]\d), (1[4-5]\d), (8\d|9\d)\)|rgb\(212, 218, 184\)|rgb\(74, 82, 56\)/;
     const caja = document.querySelector('[data-view="calendario-comida"]');
