@@ -7397,7 +7397,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
               overflowY: 'auto'
             }}
             onClick={(e) => e.stopPropagation()}>
-            {lote25() ? <div style={{ margin: '-8px -20px 0' }}><CabezaMarcaCompacta tono="comida" nombre="¿Qué quieres hacer?" rapido={() => { swallowGhostClick(); closeActionsSheet(); }} /></div> : (<>
+            {v2 ? <div style={{ margin: '-8px -20px 0' }}><CabezaMarcaCompacta tono="comida" nombre="¿Qué quieres hacer?" rapido={() => { swallowGhostClick(); closeActionsSheet(); }} /></div> : (<>
             {/* Grabber */}
             <div className="flex justify-center mb-2">
               <div className="h-1 w-10 rounded-full" style={{ background: BORDER }} />

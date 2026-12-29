@@ -19,6 +19,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { lote25 } from './vistaApp.js';
+import { v2Activa } from './v2.js';
 import { vibrar } from './vibrar.js';
 import { WarningCircle } from '@phosphor-icons/react';
 import { ACCENT as OLIVA, ACCENT_DARK as OLIVA_DARK, ACCENT_PASTEL as OLIVA_PASTEL, ACCENT_LIGHT as OLIVA_LIGHT,
@@ -229,7 +230,7 @@ export function Fallo({ motivo, alReintentar }) {
 // Al pasar de una pregunta a otra dentro de la misma hoja se empieza desde
 // arriba (si no, la lista nueva salía ya corrida).
 export function Hoja({ abierta, alCerrar, titulo, children, alto = '86vh', marca = null, segunda = null, cabeza = null, tono = 'entreno' }) {
-  const L25 = lote25();
+  const L25 = lote25() || v2Activa();   // todas las vistas de hoy
   // Lote 25: la hoja se cierra arrastrándola hacia abajo desde su cabecera,
   // con inercia: si baja más de 110 px o va rápido, se va; si no, vuelve.
   const panel = useRef(null);
