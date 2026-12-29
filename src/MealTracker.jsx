@@ -10692,7 +10692,8 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
   // El día que se está mirando en la pestaña "Día". Arranca en hoy.
   // Dentro de Alimentación: ventana de tiempo. "Tendencia" se quitó — a 12
   // semanas casi nadie la entendía y el mes ya cuenta esa historia.
-  const [alimTab, setAlimTab] = useState(() => { const v = periodoGraf.ventana; periodoGraf.ventana = null; return v || ventanaInicial || 'mes'; }); // mes | semana | dia
+  const [alimTab, setAlimTab] = useState(() => periodoGraf.ventana || ventanaInicial || 'mes'); // mes | semana | dia
+  useEffect(() => { periodoGraf.ventana = null; }, []);
   const [diaSel, setDiaSel] = useState(today);
   // Qué mes se está viendo en la pestaña Mes. 0 = el actual, 1 = el anterior…
   const [mesAtras, setMesAtras] = useState(0);

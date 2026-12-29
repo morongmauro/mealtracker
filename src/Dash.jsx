@@ -974,12 +974,12 @@ function Volver({ alVolver, a = 'Dash' }) {
     );
   }
   return (
-    <button onClick={alVolver} style={{
+    <button onClick={alVolver} data-volver-dash style={{
       display: 'inline-flex', alignItems: 'center', gap: 4, height: 38, padding: '0 14px 0 10px',
       borderRadius: 999, background: CREMA, border: 'none', cursor: 'pointer',
       fontFamily: 'inherit', fontSize: 14.5, fontWeight: 650, color: TEXT, marginTop: 4,
     }}>
-      <CaretLeft size={16} weight="bold" /> Dash
+      <CaretLeft size={16} weight="bold" /> {a}
     </button>
   );
 }

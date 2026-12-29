@@ -871,7 +871,8 @@ export function MacrosPeriodo({ dias, metas, hoy, detalle = null, cuales = ['kca
 // «Hoy» y el Dash muestran su resumen y traen aquí.
 export const periodoGraf = { v: 0, vuelve: null, ventana: null };   // vuelve: la pestaña del calendario desde donde se abrió; ventana: con cuál abrir el calendario al volver
 export function GraficasComida({ history, detalle, metas, hoy }) {
-  const [per, setPer] = useState(() => { const v = periodoGraf.v; periodoGraf.v = 0; return v; });
+  const [per, setPer] = useState(() => periodoGraf.v);
+  useEffect(() => { periodoGraf.v = 0; }, []);
   const dia = (f) => ({ date: f, data: (history || {})[f] || {} });
   const P = useMemo(() => {
     if (per === 0) return { dias: Array.from({ length: 7 }, (_, i) => dia(sumarDias(hoy, i - 7))), cuando: 'Tus últimos 7 días' };
