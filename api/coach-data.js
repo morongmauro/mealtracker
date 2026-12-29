@@ -230,7 +230,7 @@ function summarize(row) {
     abre_en: data.abre_en || null,
     abre_en_at: data.abre_en_at || null,
     // Con qué la abre: { marca, navegador, oscuro }.
-    equipo: data.equipo && typeof data.equipo === 'object' ? { marca: String(data.equipo.marca || '').slice(0, 20), navegador: String(data.equipo.navegador || '').slice(0, 20), oscuro: !!data.equipo.oscuro } : null,
+    equipo: data.equipo && typeof data.equipo === 'object' ? { marca: String(data.equipo.marca || '').slice(0, 20), navegador: String(data.equipo.navegador || '').slice(0, 20), oscuro: !!data.equipo.oscuro, repinta: !!data.equipo.repinta, version: Number(data.equipo.version) || 0 } : null,
     // La vista que usa: { modo: 'completa'|'compacta', desde, por: 'cliente'|'coach' }.
     vista_app: data.vista_app && typeof data.vista_app === 'object' ? data.vista_app : null,
     // Para Enganche: lo que guardó en el recetario y las recetas que

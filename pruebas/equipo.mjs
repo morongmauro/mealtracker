@@ -3,7 +3,11 @@ let mal = 0; const ok = (n, a, b) => { const v = JSON.stringify(a) === JSON.stri
 const A = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) ';
 ok('navegador de Samsung', leerEquipo(A + 'SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36', '', true), { marca: 'Samsung', navegador: 'Samsung', oscuro: true });
 ok('Samsung con Chrome, por el modelo', leerEquipo(A + 'Chrome/131.0.0.0 Mobile Safari/537.36', 'SM-S918B'), { marca: 'Samsung', navegador: 'Chrome', oscuro: false });
-ok('otro Android con Chrome', leerEquipo(A + 'Chrome/131.0.0.0 Mobile Safari/537.36', 'Pixel 8'), { marca: 'Android', navegador: 'Chrome', oscuro: false });
+ok('otro Android con Chrome', leerEquipo(A + 'Chrome/131.0.0.0 Mobile Safari/537.36', 'Pixel 8'), { marca: 'Google Pixel', navegador: 'Chrome', oscuro: false });
+ok('Xiaomi por el modelo', leerEquipo(A + 'Chrome/131.0.0.0 Mobile Safari/537.36', '23076RN4BI').marca, 'Xiaomi');
+ok('Xiaomi con su navegador', leerEquipo(A + 'Version/4.0 Chrome/112.0 Mobile Safari/537.36 XiaoMi/MiuiBrowser/14.4', '').navegador, 'Xiaomi');
+ok('Motorola', leerEquipo(A + 'Chrome/131.0.0.0 Mobile Safari/537.36', 'moto g84 5G').marca, 'Motorola');
+ok('Android sin modelo', leerEquipo(A + 'Chrome/131.0.0.0 Mobile Safari/537.36', '').marca, 'Otro Android');
 ok('iPhone', leerEquipo('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'), { marca: 'iPhone', navegador: 'Safari', oscuro: false });
 ok('iPhone desde su ícono', leerEquipo('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148').navegador, 'Safari');
 ok('computador', leerEquipo('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36').marca, 'Computador');
