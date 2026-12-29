@@ -1988,10 +1988,10 @@ try {
   }), await dash.evaluate(() => JSON.stringify([...document.querySelectorAll('[data-atajos] > *')].map(b => { const r = b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.height)]; }))));
   // Con el fondo blanco (lo que ven todos) son círculos de 36 px en una
   // píldora de cristal; el nombre queda como texto accesible (no se ve).
-  ok('atajos del Dash: ícono chico (17 px) con su nombre al lado, en una línea: Coach, Comunidad, Avisos, Ajustes', await dash.evaluate(() => {
+  ok('atajos del Dash: botones de cristal chicos (círculo de 36-42 px con el símbolo; Coach, Comunidad, Avisos, Ajustes)', await dash.evaluate(() => {
     const bs = [...document.querySelectorAll('[data-atajos] [data-boton-cristal]')];
     return bs.length >= 4 && bs.every(b => { const c = b.querySelector('[data-circulo]').getBoundingClientRect();
-      return Math.round(c.width) === 17 && c.right <= b.lastElementChild.getBoundingClientRect().left + 1; })
+      return [36, 42].includes(Math.round(c.width)) && Math.round(c.width) === Math.round(c.height); })
       && bs.slice(0, 4).map(b => b.lastElementChild.textContent).join(',') === 'Coach,Comunidad,Avisos,Ajustes';
   }));
   ok('atajos del Dash: el ícono va en el azul del Dash', await dash.evaluate(() => {

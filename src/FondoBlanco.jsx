@@ -89,7 +89,7 @@ const CSS_PRUEBA = [
   `[data-fila-cristal] [data-circulo]{display:grid!important;place-items:center;position:relative;width:17px!important;height:17px!important;flex:none;background:none!important;box-shadow:none!important;border:0!important}`,
   `[data-fila-cristal] [data-boton-cristal]:has([data-badge]){gap:10px!important}`,
   `[data-fila-cristal] [data-circulo] svg{width:17px;height:17px;flex:none;fill:#5F5F64!important}`,
-  `[data-fila-cristal] [data-badge]{position:absolute!important;inset:auto!important;left:9px!important;bottom:8px!important;min-width:16px!important;height:16px!important;padding:0 4px!important;font-size:12px!important;line-height:1;box-shadow:0 0 0 1.5px #fff!important}`,
+  `[data-fila-cristal] [data-badge]{position:absolute!important;inset:auto!important;left:11px!important;bottom:11px!important;min-width:16px!important;height:16px!important;padding:0 4px!important;font-size:12px!important;line-height:1;box-shadow:0 0 0 1.5px #fff!important}`,
   // La franja curva cubre siempre todo el ancho de la pantalla, sea cual sea
   // el teléfono (centrada en la pantalla, no en la columna del contenido).
   `[data-cabecera-hoy]>[data-banda]{left:calc(50% - 50vw)!important;right:auto!important;width:100vw!important}`,
