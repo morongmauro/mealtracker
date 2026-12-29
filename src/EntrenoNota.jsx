@@ -119,7 +119,7 @@ export default function HojaNota({ abierta, nombre, contexto, alCerrar, alLeer, 
 
   return (
     <Hoja abierta={abierta} alCerrar={alCerrar} titulo={`Nota para tu coach · ${contexto.titulo}`} alto="86vh"
-      marca={v2Activa() ? { etiqueta: delCoach ? 'Comentario del coach' : hayHilo ? 'Conversación con tu coach' : 'Nota al coach', nombre: contexto.ejercicio ? nombresEj(contexto.ejercicio).grande : contexto.titulo, foto: contexto.ejercicio ? miniatura(contexto.ejercicio) : null, Icono: ChatCircleText } : null}>
+      marca={v2Activa() ? { etiqueta: delCoach ? 'Comentario de tu coach' : hayHilo ? 'Conversación con tu coach' : 'Nota a tu coach', nombre: contexto.ejercicio ? nombresEj(contexto.ejercicio).grande : contexto.titulo, foto: contexto.ejercicio ? miniatura(contexto.ejercicio) : null } : null}>
       {hayHilo && <Conversacion coach={coach || { puntuales: [] }} siempre={siempre} mias={mias} />}
       {hayHilo && !delCoach && <div data-espera-coach style={{ fontSize: 12.5, color: TEXT_LIGHT, margin: '-6px 0 12px', textAlign: 'center' }}>Tu coach te responde aquí mismo; te avisamos con un circulito.</div>}
       <div data-respuestas-rapidas style={{ marginBottom: 12 }}>
@@ -129,8 +129,8 @@ export default function HojaNota({ abierta, nombre, contexto, alCerrar, alLeer, 
             const ya = enviadas.some(x => x.texto === s);
             return (
               <button key={s} data-respuesta-rapida={s} disabled={ya || estado === 'enviando'} onClick={() => enviar(s)} style={{
-                border: 'none', background: ya ? '#E1F0E4' : 'rgba(118,118,128,0.12)', borderRadius: 999, minHeight: 44,
-                padding: '0 12px', fontSize: 15, fontWeight: 650, color: ya ? '#24663A' : TEXT, cursor: ya ? 'default' : 'pointer', fontFamily: 'inherit',
+                border: 'none', background: ya ? '#E1F0E4' : '#fff', boxShadow: ya ? 'none' : '0 1px 2px rgba(40,40,30,0.08)', borderRadius: 999, minHeight: 44,
+                padding: '0 17px', fontSize: 15.5, fontWeight: 650, color: ya ? '#24663A' : TEXT, cursor: ya ? 'default' : 'pointer', fontFamily: 'inherit',
               }}>{ya ? `Enviado: ${s}` : s}</button>
             );
           })}
@@ -139,8 +139,8 @@ export default function HojaNota({ abierta, nombre, contexto, alCerrar, alLeer, 
       <textarea value={texto} onChange={e => setTexto(e.target.value)} rows={2}
         placeholder={hayHilo ? 'O respóndele aquí' : 'O escríbele aquí'}
         style={{
-          width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 20,
-          border: 'none', background: 'rgba(118,118,128,0.12)', fontSize: 16, color: TEXT,
+          width: '100%', boxSizing: 'border-box', padding: '15px 17px', borderRadius: 20,
+          border: 'none', background: '#fff', boxShadow: '0 1px 2px rgba(40,40,30,0.08)', fontSize: 16, color: TEXT,
           fontFamily: 'inherit', resize: 'none', outline: 'none', lineHeight: 1.45,
         }} />
       {estado && estado !== 'enviando' && estado !== 'ok' && (

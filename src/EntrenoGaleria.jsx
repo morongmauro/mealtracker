@@ -224,7 +224,7 @@ export default function Galeria({ nombre }) {
         <div data-busqueda-vacia style={{ marginTop: 18, fontSize: 15, color: TEXT_MUTED }}>{q ? `Nada con «${busca.trim()}» en tu plan.` : 'Ningún ejercicio con esos filtros.'}</div>
       )}
       {v2 && (
-        <HojaFiltros abierta={hojaFiltros} titulo="Filtrar ejercicios" acento="#3C7BD6" alCerrar={() => setHojaFiltros(false)}
+        <HojaFiltros abierta={hojaFiltros} titulo="Filtrar ejercicios" alCerrar={() => setHojaFiltros(false)} listo={visibles.length === 1 ? 'Ver 1 ejercicio' : visibles.length ? `Ver ${visibles.length} ejercicios` : 'Ninguno con esos filtros'}
           alLimpiar={() => { setFiltro('todas'); setTipo(''); setMusculo(''); }}
           grupos={[
             ...(rutinas.length > 1 ? [{ titulo: 'Rutina', valor: filtro, ops: [['todas', 'Todas'], ...rutinas.map(r => [r.id, r.nombre])], alElegir: setFiltro }] : []),

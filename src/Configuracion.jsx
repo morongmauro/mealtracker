@@ -145,23 +145,23 @@ export function HojaAvisos({ abierta, alCerrar, permiso, alActivar }) {
   const avisos = useAvisos();
   const [pregunta, setPregunta] = useState(null);   // el aviso que está por apagar
   return (
-    <Hoja abierta={abierta} alCerrar={alCerrar} titulo="Configuración · Notificaciones" alto="72vh" tono="dash">
+    <Hoja abierta={abierta} alCerrar={alCerrar} titulo="Configuración · Notificaciones" segunda="Tú decides." alto="84vh" tono="dash">
       <div data-hoja-avisos>
         {permiso !== 'granted' && (
-          <div style={{ background: 'rgba(118,118,128,0.12)', borderRadius: 20, padding: '12px 14px', marginBottom: 14, fontSize: 14, color: TEXT, lineHeight: 1.45 }}>
+          <div style={{ marginBottom: 16, fontSize: 15, color: TEXT_MUTED, lineHeight: 1.45 }}>
             {permiso === 'denied' ? 'Las notificaciones están bloqueadas para esta app: actívalas en los ajustes del teléfono.' : 'Todavía no has activado los avisos en este teléfono.'}
             {permiso === 'default' && alActivar && (
               <button data-activar-avisos onClick={alActivar} style={{ display: 'block', marginTop: 10, border: 0, borderRadius: 999, padding: '10px 16px', background: TEXT, color: '#fff', fontFamily: 'inherit', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>Activar avisos</button>
             )}
           </div>
         )}
-        <div style={{ background: '#FFFFFF', borderRadius: 20, boxShadow: SOMBRA, padding: '2px 0' }}>
+        <div style={{ background: '#FFFFFF', borderRadius: 24, boxShadow: SOMBRA, padding: '2px 2px' }}>
           {TIPOS_AVISO.map((t, i) => (
             <div key={t.id} style={{ borderTop: i ? '1px solid #EFEBE3' : 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px' }}>
               <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 15.5, fontWeight: 700, color: TEXT }}>{t.titulo}</span>
-                <span style={{ display: 'block', fontSize: 13, color: TEXT_MUTED, marginTop: 1 }}>{t.detalle}</span>
+                <span style={{ display: 'block', fontSize: 16.5, fontWeight: 700, color: TEXT }}>{t.titulo}</span>
+                <span style={{ display: 'block', fontSize: 14.5, color: TEXT_MUTED, marginTop: 2, lineHeight: 1.3 }}>{t.detalle}</span>
               </span>
               <Interruptor id={t.id} etiqueta={t.titulo} encendido={avisos[t.id] !== false} alCambiar={(v) => { if (!v && t.cuida && pregunta !== t.id) setPregunta(t.id); else { setPregunta(null); guardarAviso(t.id, v); } }} />
             </div>
@@ -177,7 +177,7 @@ export function HojaAvisos({ abierta, alCerrar, permiso, alActivar }) {
             </div>
           ))}
         </div>
-        <div style={{ fontSize: 13, color: TEXT_LIGHT, marginTop: 12, lineHeight: 1.45 }}>Lo que apagues no te suena en el teléfono; igual lo ves al abrir la app.</div>
+        <div style={{ fontSize: 14.5, color: TEXT_MUTED, margin: '16px 4px 0', lineHeight: 1.4 }}>Lo que apagues no te suena en el teléfono; igual lo ves al abrir la app.</div>
       </div>
     </Hoja>
   );
