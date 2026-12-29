@@ -2120,8 +2120,8 @@ function PildoraRecordatorios({ pendientes = 0, abrir }) {
 
 // Lo que dice arriba el Calendario y la Galería (visual nueva).
 const VOZ_SECCION = {
-  mes: { etiqueta: 'Calendario', a: 'Tu plan,', b: 'en orden.' },
-  galeria: { etiqueta: 'Galería', a: 'Mira, aprende', b: 'y ejecuta.' },
+  mes: { etiqueta: 'Calendario', a: 'Tu plan,', b: 'en orden.', enLinea: true },
+  galeria: { etiqueta: 'Galería', a: 'Mira, aprende', b: 'y ejecuta.', enLinea: true },
   fotos: { etiqueta: 'Fotos de progreso', a: 'Mírate', b: 'con datos.' },
 };
 

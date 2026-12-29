@@ -11307,7 +11307,7 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
     <Marco onClose={onClose} fondo={v2p ? FONDO_V2 : null}>
       {!pagina && <ModalHeader accent={v2p ? SECCION.comida.ink : TEXT_MUTED} label={v2p ? 'Calendario de comidas' : 'Mis gráficas'} title={v2p ? null : (name ? `Cómo te ha ido, ${name.split(' ')[0]}` : 'Cómo te ha ido')} onClose={onClose} />}
       {/* Visual nueva: la voz de la sección, en dos tonos y sin curva */}
-      {v2p && <div style={{ marginTop: pagina ? 0 : -26 }}><CabeceraHoy tema="comida" fondo={false} voz={{ etiqueta: pagina ? 'Calendario' : undefined, a: 'Cada día suma.', b: 'Mira cómo vas.', sub: 'Toca un día para ver lo que comiste.' }} /></div>}
+      {v2p && <div style={{ marginTop: pagina ? 0 : -26 }}><CabeceraHoy tema="comida" fondo={false} voz={{ etiqueta: pagina ? 'Calendario' : undefined, a: 'Cada día suma.', b: 'Mira cómo vas.', enLinea: true }} /></div>}
 
       {/* UNA sola sección, tres ventanas de tiempo. Antes esto vivía partido
           en dos botones —"Mi semana" y "Calendario"— que contaban lo mismo

@@ -108,6 +108,8 @@ export function FirmaCoach({ claro = false, compacta = false }) {
 
 // `fondo={false}`: solo la letra (el Dash ya tiene sus manchas detrás).
 // `voz.sub`: una línea de texto normal debajo de la frase.
+// `voz.enLinea`: la frase en UNA línea (calendarios y galería), para que lo
+// de abajo suba y se note que hay más.
 // `aro`: { frac (0–1), centro, pie } — la gráfica clave de la sección, en un
 // aro como los del Dash, al lado de la kettlebell; se llena al entrar.
 // El espacio del objeto 3D, igual en todas las cabeceras: del mismo alto que
@@ -172,10 +174,10 @@ export default function CabeceraHoy({ tema = 'entreno', voz, titulo, firma = fal
         <h1 data-frase style={{
           // `tituloComoSeccion`: el mismo tamaño que el título de Dash, Entreno y
           // Comida (lo usa «Sobre el programa», para que Aprendizaje no se vea distinto).
-          margin: voz.etiqueta ? '8px 0 0' : 0, fontSize: (fondo && conAro) || tituloComoSeccion ? 'clamp(20px, 5.5vw, 24px)' : fondo ? 'clamp(24px, 6.8vw, 29px)' : 'clamp(27px, 7.6vw, 34px)', fontWeight: 800, lineHeight: 1.08,
+          margin: voz.etiqueta ? '8px 0 0' : 0, fontSize: voz.enLinea ? 'clamp(18px, 5.6vw, 24px)' : (fondo && conAro) || tituloComoSeccion ? 'clamp(20px, 5.5vw, 24px)' : fondo ? 'clamp(24px, 6.8vw, 29px)' : 'clamp(27px, 7.6vw, 34px)', fontWeight: 800, lineHeight: 1.08,
           letterSpacing: '-0.03em', color: TEXT, textWrap: 'balance', maxWidth: 460,
         }}>
-          {voz.a}{voz.b && <><br /><span style={{ color: t.tinta }}>{voz.b}</span></>}
+          {voz.a}{voz.b && <>{voz.enLinea ? ' ' : <br />}<span style={{ color: t.tinta }}>{voz.b}</span></>}
         </h1>
       ) : titulo && (
         <h1 style={{ margin: '8px 0 0', fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', color: TEXT }}>{titulo}</h1>

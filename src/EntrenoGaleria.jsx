@@ -205,9 +205,9 @@ export default function Galeria({ nombre }) {
         background: 'linear-gradient(180deg, rgba(252,252,253,0) 0%, rgba(252,252,253,0.55) 55%, rgba(252,252,253,0.8) 100%)',
       }} />}
       {!v2Activa() && <Titulo>Galería</Titulo>}
-      <div style={{ color: v2 ? TEXT_LIGHT : TEXT_MUTED, fontSize: v2 ? 14 : 13.5 }}>
-        {todos.length} ejercicio{todos.length === 1 ? '' : 's'} de tu plan{v2 ? '' : ' · toca uno para ver su video y lo que trabaja'}
-      </div>
+      {!v2 && <div style={{ color: TEXT_MUTED, fontSize: 13.5 }}>
+        {todos.length} ejercicio{todos.length === 1 ? '' : 's'} de tu plan · toca uno para ver su video y lo que trabaja
+      </div>}
 
       {/* Buscador y filtros como en todas las secciones: la píldora gris y,
           al lado, el botón de filtros (rutina, tipo y músculo). */}
