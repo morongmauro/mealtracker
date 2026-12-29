@@ -1,5 +1,5 @@
 import CabeceraHoy from './CabeceraHoy.jsx';
-import { BarraBusca } from './BuscaFiltro.jsx';
+import { BarraBusca, HojaFiltros } from './BuscaFiltro.jsx';
 import React, { useState, useMemo, useRef, useEffect, startTransition } from 'react';
 import { usoReceta } from './usoApp.js';
 import { createPortal } from 'react-dom';
