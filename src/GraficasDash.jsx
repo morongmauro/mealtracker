@@ -488,12 +488,13 @@ export function Velocimetro({ dias }) {
 export function PesosLinea({ pesos }) {
   const l = (pesos || []).filter(e => e.puntos.length >= 2 && e.inicio > 0 && e.actual > 0).map(e => ({ ...e, q: e.actual / e.inicio })).sort((a, b) => b.q - a.q);
   const [todos, setTodos] = useState(false), [abierta, setAbierta] = useState(l[0]?.id ?? null);
-  if (!l.length) return <Tarjeta etiqueta="Tus pesos" titulo="Aquí vas a ver cómo suben tus pesos"><Vacio>Sale cuando repitas un mismo ejercicio en dos entrenos.</Vacio></Tarjeta>;
+  if (!l.length) return <Tarjeta etiqueta="Progreso de pesos" titulo="Aquí vas a ver cómo suben tus pesos"><Vacio>Sale cuando repitas un mismo ejercicio en dos entrenos.</Vacio></Tarjeta>;
   const sub = l.filter(e => e.actual > e.inicio).length, ver = todos ? l : l.slice(0, 4);
   return (
-    <Tarjeta etiqueta="Tus pesos" titulo={sub === l.length ? (l.length === 1 ? `Subiste en ${nom(l[0])}` : `Subiste en tus ${l.length} ejercicios`) : sub ? `Subiste en ${sub} de ${l.length} ejercicios` : 'Tus pesos se mantienen'}>
+    <Tarjeta etiqueta="Progreso de pesos" titulo={sub === l.length ? (l.length === 1 ? `Subiste en ${nom(l[0])}` : `Subiste en tus ${l.length} ejercicios`) : sub ? `Subiste en ${sub} de ${l.length} ejercicios` : 'Tus pesos se mantienen'}>
       <div data-progreso-pesos-dash style={{ marginTop: 6 }}>
         {ver.map((e, j) => {
+          const ult = e.puntos[e.puntos.length - 1], mejor = e.puntos.reduce((m, x) => (x.kg > m.kg ? x : m), e.puntos[0]);
           const on = abierta === e.id, d = red(e.actual - e.inicio), kg = e.puntos.map(x => x.kg), lo = Math.min(...kg), hi = Math.max(...kg), P = kg.map((v, q) => [5 + (q / (kg.length - 1)) * 60, hi === lo ? 18 : 30 - ((v - lo) / (hi - lo)) * 23]), f = P[P.length - 1];
           return (
             <div key={e.id} style={{ borderTop: j ? `1px solid ${LINEA}` : 0 }}>
@@ -502,7 +503,7 @@ export function PesosLinea({ pesos }) {
                 {!on && <svg aria-hidden="true" width="72" height="36" viewBox="0 0 72 36" fill="none" style={{ flex: 'none' }}><path d={curvaMonotona(P)} stroke={TXT} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /><circle cx={f[0]} cy={f[1]} r="4.5" fill={AMA} stroke={TXT} strokeWidth="2.2" /></svg>}
                 <b style={{ flex: 'none', minWidth: 66, textAlign: 'right', fontSize: 16, fontWeight: 800, color: d > 0 ? VERDE_T : MUT }}>{d > 0 ? `+${n1(d)} kg` : d < 0 ? `−${n1(-d)} kg` : 'Igual'}</b>
               </button>
-              {on && <div style={{ paddingBottom: 16 }}><CurvaPeso e={e} /></div>}
+              {on && <div style={{ paddingBottom: 16 }}><CurvaPeso e={e} /><Nota style={{ marginTop: 6 }}>La última vez: <B>{n1(ult.kg)} kg{ult.reps ? ` × ${ult.reps}` : ''}</B>, el {corta(ult.fecha)}.{mejor.kg > ult.kg && <><br />Tu récord: <B>{n1(mejor.kg)} kg{mejor.reps ? ` × ${mejor.reps}` : ''}</B>, el {corta(mejor.fecha)}.</>}</Nota></div>}
             </div>
           );
         })}

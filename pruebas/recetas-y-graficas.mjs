@@ -35,6 +35,11 @@ await Promise.all([390, 320].map(async (W) => {
     await p.locator('[data-volver-dash]').first().click(); await p.locator('[data-pagina-calendario-comida]').waitFor({ timeout: 5000 }).catch(() => {}); await t(500);
     ok(`${W}: ${v}: al volver queda donde estaba`, await E(v => [...document.querySelectorAll('[data-pestanas-comida] button')].some(x => x.textContent === v && x.getAttribute('aria-pressed') === 'true'), v));
   }
+  // Salir de las gráficas por la barra y volver a entrar desde el mes: abre «Este mes», no lo de antes.
+  const periodo = () => E(() => [...document.querySelectorAll('[data-graficas-comida] button')].filter(x => /^(7 días|Este mes|12 semanas)$/.test(x.textContent)).map(x => [x.textContent, getComputedStyle(x).backgroundColor === 'rgb(255, 255, 255)']).filter(x => x[1]).map(x => x[0]).join());
+  await p.locator('[data-pestanas-comida] button', { hasText: 'Semana' }).click(); await t(300); await p.locator('[data-ver-graficas]').click(); await p.locator('[data-graficas-comida]').waitFor(); await t(500); const uno = await periodo();
+  await cal(); await p.locator('[data-pestanas-comida] button', { hasText: 'Mes' }).click(); await t(300); await p.locator('[data-ver-graficas]').click(); await p.locator('[data-graficas-comida]').waitFor(); await t(500); const dos = await periodo();
+  ok(`${W}: cada entrada abre su periodo`, uno === '7 días' && dos === 'Este mes', `${uno} / ${dos}`);
   ok(`${W}: sin errores`, !err.length, err[0]); await ctx.close();
 }));
 await b.close(); srv.httpServer.close(); if (!process.env.DIR) fs.rmSync(path.join(root, DIR), { recursive: true, force: true });

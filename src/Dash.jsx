@@ -600,7 +600,7 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
   if (vista === 'entreno') return <Marco ref={raizRef}><Volver alVolver={volver} a={desde === 'entreno' ? 'Entreno' : desde?.startsWith('comida') ? 'Comida' : 'Dash'} />
     <DetalleEntreno ent={ent} falloEnt={falloEnt} cargar={cargar} plan={plan} hoy={hoy} /></Marco>;
   if (vista === 'comida') return <Marco ref={raizRef}><Volver alVolver={volver} a={desde === 'entreno' ? 'Entreno' : desde?.startsWith('comida') ? 'Comida' : 'Dash'} />
-    <DetalleComida comida={comida} history={history} hoy={hoy} detalle={detalle} goals={goals} alCalendario={acciones.calendarioComida} /></Marco>;
+    <DetalleComida key={`c${abrir?.n || 0}`} comida={comida} history={history} hoy={hoy} detalle={detalle} goals={goals} alCalendario={acciones.calendarioComida} /></Marco>;
   if (vista === 'composicion') return <Marco ref={raizRef}><Volver alVolver={() => setVista('inicio')} />
     <DetalleComposicion ent={ent} cargando={entrenoOn && !ent && !falloEnt} alMedir={() => setMidiendo(true)} />
     <HojaMedida abierta={midiendo} nombre={name} alCerrar={() => setMidiendo(false)} alGuardar={() => { setMidiendo(false); cargar(); }} /></Marco>;

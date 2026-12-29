@@ -2225,11 +2225,11 @@ try {
   ok('Profundiza entrenamiento: la intensidad con su aguja, o nada si no ha marcado esfuerzo', (await p.locator('[data-intensidad]').count()) === (await p.locator('[data-intensidad] [data-aguja]').count()));
   const pp = p.locator('[data-progreso-pesos-dash]');
   const verPesos = p.locator('[data-pesos-ver-mas]'); if (await verPesos.count()) await verPesos.click();
-  if (await pp.count()) await pp.locator('[data-peso-ej="Barbell Bench Press"]').click();
+  if (await pp.count() && (await pp.locator('[data-peso-ej="Barbell Bench Press"]').getAttribute('aria-expanded')) !== 'true') await pp.locator('[data-peso-ej="Barbell Bench Press"]').click();
   ok('Profundiza entrenamiento: «Progreso de pesos» por cada ejercicio de su programa, con su línea; al tocarlo, la última vez y el récord',
     (await pp.count()) === 1 && (await pp.locator('[data-peso-ej="Barbell Bench Press"]').count()) === 1
-    && (await pp.locator('[data-peso-ej="Barbell Bench Press"] svg').count()) >= 1
-    && /kg × 8/.test(await pp.locator('[data-peso-ej="Barbell Bench Press"]').innerText()),
+    && (await pp.locator('[data-peso-ej] svg').count()) >= 1
+    && /La última vez: .*kg × 8/.test(await pp.innerText()) && (await pp.locator('[data-linea-peso="Barbell Bench Press"]').count()) === 1,
     (await pp.count()) ? await pp.innerText() : 'sin tarjeta');
   await espera(400);
   await foto(p, '03b-profundiza-entreno');
