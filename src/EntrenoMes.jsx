@@ -2207,7 +2207,7 @@ const AtrasHoja = ({ onClick }) => (
   </button>
 );
 const TituloGrupo = ({ children }) => <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: TEXT, marginTop: 8 }}>{children}</div>;
-const FilaDia = ({ f, hoy, dia, ...resto }) => <FilaHoja {...resto} titulo={f === hoy ? 'Hoy' : fechaLarga(f)} sub={dia?.rutina ? `Tiene ${corto(dia.rutina)}` : 'Está libre'} />;
+const FilaDia = ({ f, hoy, dia, ...resto }) => <FilaHoja {...resto} titulo={`${f === hoy ? 'Hoy' : diaDe(f).charAt(0).toUpperCase() + diaDe(f).slice(1)} ${fechaLarga(f)}`} sub={dia?.rutina ? `Tiene ${corto(dia.rutina)}` : 'Está libre'} />;
 
 const cajaDia = {
   display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderRadius: 20, background: '#fff', color: TEXT_MUTED,

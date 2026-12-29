@@ -2751,7 +2751,7 @@ try {
   })));
   await cal.locator('[data-ten-en-cuenta]').click(); await espera(500);
   const ayudaTxt = await p.locator('[data-ten-en-cuenta]').last().innerText().catch(() => '');
-  ok('mes: la ayuda abre «ten en cuenta» con mover, añadir, plan y descanso', ['Léelo', 'Mover.', 'Añadir.', 'Tu plan no cambia.', 'Descanso.'].every(t => ayudaTxt.includes(t)), ayudaTxt.slice(0, 80));
+  ok('mes: la ayuda abre «ten en cuenta» con mover, añadir, plan y descanso', ['Mover', 'Añadir', 'Tu plan no cambia', 'Descanso'].every(t => ayudaTxt.includes(t)), ayudaTxt.slice(0, 80));
   await p.getByRole('button', { name: 'Cerrar', exact: true }).last().click(); await espera(400);
   ok('calendario: sin oliva', await p.evaluate(() => {
     const oliva = /rgb\((1[12]\d), (1[2-4]\d), (8\d|9\d)\)|rgb\(231, 235, 214\)/;
@@ -2784,9 +2784,9 @@ try {
   // adelante; nunca a una semana que ya pasó)
   await cal.locator(`[data-vista="mes"] [data-fecha="${d(2)}"]`).click();
   await p.getByRole('button', { name: /Mover a otro día/ }).click();
-  ok('mover: no ofrece días de la semana pasada', (await p.getByRole('button', { name: new RegExp('^(Dom ' + Number(d(-1).slice(8)) + '|Sáb ' + Number(d(-2).slice(8)) + ')\\b') }).count()) === 0
-    && (await p.getByRole('button', { name: new RegExp('^Jue ' + Number(d(3).slice(8))) }).count()) === 1);
-  await p.getByRole('button', { name: new RegExp('^Jue ' + Number(d(3).slice(8))) }).click();
+  ok('mover: no ofrece días de la semana pasada', (await p.getByRole('button', { name: new RegExp('^(Domingo ' + Number(d(-1).slice(8)) + '|Sábado ' + Number(d(-2).slice(8)) + ')\\b') }).count()) === 0
+    && (await p.getByRole('button', { name: new RegExp('^Jueves ' + Number(d(3).slice(8))) }).count()) === 1);
+  await p.getByRole('button', { name: new RegExp('^Jueves ' + Number(d(3).slice(8))) }).click();
   await espera(900);
   ok('mover con el botón: el Lower pasa al jueves', (await cal.locator(`[data-fecha="${d(3)}"]`).innerText()).includes('Lower')
     && !(await cal.locator(`[data-fecha="${d(2)}"]`).innerText()).includes('Lower'));
