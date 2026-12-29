@@ -3029,7 +3029,7 @@ try {
     const caja = document.querySelector('[data-view="calendario-comida"]');
     return ![...caja.querySelectorAll('*')].some(el => oliva.test(getComputedStyle(el).color) || oliva.test(getComputedStyle(el).backgroundColor));
   }));
-  await p.locator('[data-view="calendario-comida"] [data-macros-periodo]').first().scrollIntoViewIfNeeded();
+  await p.locator('[data-view="calendario-comida"] [data-tarjeta="Tus macros"]').first().scrollIntoViewIfNeeded();
   await espera(300);
   await foto(p, '10d-graficas-comidas');
   // La vista de un día, con la estética de la marca.
