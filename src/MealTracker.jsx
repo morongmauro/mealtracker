@@ -630,6 +630,8 @@ function urlCentro(base, { uid, name, go, goId } = {}) {
     if (goId && capPregDe.id === goId) u.searchParams.set('mt_preg', '1');
     // Visual nueva: el centro también la muestra (sin depender del nombre).
     if (v2Activa()) u.searchParams.set('mt_v2', '1');
+    // Navegador que repinta de negro (src/claro-fijo.js): el centro también se protege.
+    if (typeof window !== 'undefined' && window.__claroFijo) u.searchParams.set('claro', '1');
     // Su sexo (de su ficha): el centro esconde lo que es solo para mujeres.
     try { const sx = localStorage.getItem('mt:sexo'); if (sx === 'F' || sx === 'M') u.searchParams.set('mt_sx', sx); } catch (e) {}
     return u.toString();
