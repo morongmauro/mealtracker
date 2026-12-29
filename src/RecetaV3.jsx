@@ -7,8 +7,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Check, ChevronLeft, RotateCcw } from 'lucide-react';
 import { Star } from '@phosphor-icons/react';
-import { FiguraMacro } from './GraficasDash.jsx';
-import { TEXT, TEXT_MUTED, FONT_UI } from './theme.js';
+import { ArcoApple, rielDe } from './GraficasV2.jsx';
+import { TEXT, TEXT_MUTED, FONT_UI, C_KCAL, C_PROTEIN, C_CARBS, C_FAT } from './theme.js';
 
 const VERDE_T = '#2F7A43', CREMA = '#F4F1EB', LINEA = '1px solid rgba(31,31,31,.08)';
 const SOMBRA = '0 1px 2px rgba(40,40,30,0.04), 0 8px 22px rgba(60,60,40,0.07)';
@@ -75,14 +75,22 @@ export function DetalleRecetaV3({ open, detail, g, comida, manualK, kSuggested, 
         {manualK == null
           ? <p style={{ margin: '8px 0 0', fontSize: 15, color: TEXT_MUTED, textAlign: 'center' }}>{fitRemaining ? 'Justo para lo que te queda hoy' : `Calculada para tu ${comida}`}</p>
           : <button type="button" onClick={sugerida} style={{ margin: '2px auto 0', minHeight: 40, border: 0, background: 'none', display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'inherit', fontSize: 15, fontWeight: 650, color: VERDE_T, cursor: 'pointer' }}><RotateCcw size={15} /> Volver a la calculada para ti</button>}
-        <div data-receta-macros style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 6, marginTop: 16, paddingTop: 16, borderTop: LINEA }}>
-          {[['p', 'Proteína'], ['c', 'Carbos'], ['g', 'Grasas']].map(([k, n]) => (
-            <div key={k} style={{ textAlign: 'center' }}>
-              <FiguraMacro k={k} parte={g[k] ? t[k] / g[k] : 0} lado={58} />
-              <div style={{ fontSize: 15, color: TEXT, marginTop: 7 }}><b className="num" style={{ fontSize: 19, fontWeight: 800, letterSpacing: '-0.02em' }}>{r0(t[k])} g</b><br />{n}</div>
-              <div className="num" style={{ fontSize: 14, color: TEXT_MUTED, marginTop: 1, whiteSpace: 'nowrap' }}>{pct(t[k], g[k])} % del día</div>
-            </div>
-          ))}
+        {/* Los mismos aros de «Hoy»: aquí es una porción contra la meta del
+            día. Las figuras quedan para los promedios de las gráficas. */}
+        <div data-receta-macros style={{ marginTop: 16, paddingTop: 14, borderTop: LINEA }}>
+          <div style={{ fontSize: 15, fontWeight: 600, color: TEXT_MUTED, textAlign: 'center' }}>Lo que llena de tu día</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', marginTop: 11 }}>
+            {[['kcal', 'Calorías', C_KCAL], ['p', 'Proteína', C_PROTEIN], ['c', 'Carbos', C_CARBS], ['g', 'Grasas', C_FAT]].map(([k, n, c]) => (
+              <div key={k} data-aro={k} style={{ display: 'grid', justifyItems: 'center', textAlign: 'center' }}>
+                <div style={{ position: 'relative', width: 60, height: 60 }}>
+                  <svg width="60" height="60" aria-hidden="true" style={{ display: 'block', overflow: 'visible' }}><circle cx="30" cy="30" r="27" fill="none" stroke={rielDe(c)} strokeWidth="6" /><ArcoApple m={30} r={27} grosor={6} frac={Math.min(1, g[k] ? t[k] / g[k] : 0)} color={c} transicion="stroke-dashoffset 0.5s cubic-bezier(0.2, 0, 0, 1)" /></svg>
+                  <b className="num" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 17, fontWeight: 800, letterSpacing: '-0.03em', color: TEXT }}>{k === 'kcal' ? `${pct(t.kcal, g.kcal)}%` : r0(t[k])}</b>
+                </div>
+                <b style={{ fontSize: 15, fontWeight: 700, color: TEXT, marginTop: 6 }}>{n}</b>
+                {g[k] > 0 && <span className="num" style={{ fontSize: 14, color: TEXT_MUTED, whiteSpace: 'nowrap' }}>de {String(Math.round(g[k])).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}{k === 'kcal' ? '' : ' g'}</span>}
+              </div>
+            ))}
+          </div>
         </div>
         {hasEatenToday && (
           <button type="button" onClick={adaptar} aria-pressed={fitRemaining} className="active:scale-[0.98] transition" style={{ marginTop: 16, width: '100%', minHeight: 46, padding: '10px 14px', lineHeight: 1.25, borderRadius: 999, border: 0, fontFamily: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer', background: fitRemaining ? '#E4F1E7' : CREMA, color: fitRemaining ? VERDE_T : TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}>

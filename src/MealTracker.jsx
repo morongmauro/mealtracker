@@ -11425,21 +11425,20 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
               ti: de dónde salen tus calorías, qué repites y de dónde sacas la
               proteína. Sin rankings de "lo peor": esto es para decidir, no
               para sentirte mal. */}
-          {alimentosSemana.diasConDetalle > 0 && (
+          {!v2p && alimentosSemana.diasConDetalle > 0 && (   /* en la visual nueva, está en la tarjeta de arriba: de dónde salió y cuántos días lo repite */
             <div className="mb-5">
               <div className="text-[12px] font-semibold mb-1" style={{ color: TEXT }}>Tus alimentos esta semana</div>
               <div className="text-[12px] mb-3" style={{ color: TEXT_LIGHT }}>
                 Sobre {alimentosSemana.diasConDetalle} {alimentosSemana.diasConDetalle === 1 ? 'día' : 'días'} en que registraste qué comiste, no solo el total.
               </div>
 
-              {/* De dónde salieron las calorías y cada macro está en «Tus gráficas». */}
-              {!v2p && <ListaAlimentos
+              <ListaAlimentos
                 titulo="De aquí salieron tus calorías"
                 nota="Los cinco que más aportaron. Suelen explicar la semana entera."
                 items={alimentosSemana.topKcal}
                 valor={(f) => f.kcal}
                 unidad=" kcal"
-                sufijo={(f) => `${f.pct}% de lo que registraste`} />}
+                sufijo={(f) => `${f.pct}% de lo que registraste`} />
 
               <ListaAlimentos
                 titulo="Lo que más repites"
@@ -11449,13 +11448,13 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
                 unidad="×"
                 sufijo={(f) => `${f.kcal} kcal en total`} />
 
-              {!v2p && <ListaAlimentos
+              <ListaAlimentos
                 titulo="De dónde sale tu proteína"
                 nota="Si tu proteína queda corta, es acá donde se arregla."
                 items={alimentosSemana.topProte}
                 valor={(f) => f.p}
                 unidad=" g"
-                sufijo={(f) => `${f.kcal} kcal`} />}
+                sufijo={(f) => `${f.kcal} kcal`} />
 
             </div>
           )}

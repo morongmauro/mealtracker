@@ -19,6 +19,8 @@ t = pinta([dia(hoy, 60, 80, 20)]); ok('solo hoy: dice «Lo que llevas hoy»', /L
 t = pinta([{ date: hoy, data: null }]); ok('sin registros: ni alimentos ni días', /Aún sin registros/.test(t) && !/De dónde|En meta|Faltan/.test(t), t);
 const det = { '2026-03-11': [{ items: [{ name: 'Huevo', p: 12, c: 1, g: 10 }, { name: 'Fríjoles', p: 13, c: 32, g: 1 }, { name: 'huevo', p: 6, c: 0, g: 5 }, { name: '', p: 99 }] }] };
 ok('fuentes: junta el mismo alimento y ordena', JSON.stringify(fuentesDe(det, ['2026-03-11'], 'p').map(x => [x.nombre, x.p])) === '[["Huevo",18],["Fríjoles",13]]', JSON.stringify(fuentesDe(det, ['2026-03-11'], 'p')));
+const rep = { a: [{ items: [{ name: 'Café con leche', p: 1 }, { name: 'Pollo', p: 40 }] }], b: [{ items: [{ name: 'café con leche', p: 1 }, { name: 'Huevo', p: 12 }, { name: 'Huevo', p: 6 }] }], c: [{ items: [{ name: 'Café con leche', p: 1 }, { name: 'huevo', p: 18 }] }] };
+ok('fuentes: primero lo que más repite, y lo que casi no aporta al final', JSON.stringify(fuentesDe(rep, ['a', 'b', 'c'], 'p').map(x => [x.nombre, x.dias, x.cada])) === '[["Huevo",2,18],["Pollo",1,40],["Café con leche",3,1]]', JSON.stringify(fuentesDe(rep, ['a', 'b', 'c'], 'p')));
 t = pinta([dia('2026-03-11', 60, 180, 55)], det); ok('dice que un alimento también dio otro macro', /De dónde salió tu proteína/.test(t) && /Fríjoles\| también te dio 32 g de carbos/.test(t), t);
 t = pinta([dia('2026-03-11', 125, 180, 55)], det, { cuales: ['kcal', 'p', 'c', 'g'] }); ok('en la semana sigue la gráfica de calorías a la vista', /Calorías y macros/.test(t) && /Calorías en meta/.test(t), t);
 console.log(mal ? `${mal} MAL` : 'todo bien'); process.exit(mal ? 1 : 0);

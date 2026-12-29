@@ -17,7 +17,7 @@ await Promise.all([390, 320].map(async (W) => {
   await p.goto(`http://localhost:${PO}/?muestra=1`); await p.locator('[data-seccion-boton="comida"]').first().waitFor({ timeout: 25000 }); await t(2000);
   await E(() => document.querySelector('[data-seccion-boton="comida"]').click()); await t(1000); await p.getByRole('button', { name: 'Recetas', exact: true }).last().click(); await t(1300);
   await p.getByText('Wrap crujiente de atún').first().click(); await p.locator('[data-receta-macros]').waitFor(); await t(900);
-  ok(`${W}: la receta cabe a lo ancho y muestra tres figuras`, await E(() => { const o = document.querySelector('[data-receta-v2]').closest('.overflow-y-auto'); return o.scrollWidth <= innerWidth && document.querySelectorAll('[data-receta-macros] [data-figura]').length === 3; }));
+  ok(`${W}: la receta cabe a lo ancho y muestra los cuatro aros`, await E(() => { const o = document.querySelector('[data-receta-v2]').closest('.overflow-y-auto'); return o.scrollWidth <= innerWidth && document.querySelectorAll('[data-receta-macros] [data-aro]').length === 4; }));
   ok(`${W}: botones de 44 px o más y letra de 13 px o más`, await E(() => { const o = document.querySelector('[data-receta-v2]'), v = [...o.querySelectorAll('*')].filter(n => n.checkVisibility()); return v.filter(n => n.tagName === 'BUTTON').every(n => n.getBoundingClientRect().height >= 38) && v.filter(n => [...n.childNodes].some(c => c.nodeType === 3 && c.textContent.trim())).every(n => parseFloat(getComputedStyle(n).fontSize) >= 13); }));
   const kcal = () => E(() => Number((document.querySelector('[data-receta-porcion]').innerText.match(/(\d[\d.]*)\s*kcal/i) || [])[1]?.replace('.', ''))), antes = await kcal();
   await p.locator('[data-receta-porcion]').getByRole('button', { name: 'Más porción' }).click(); await t(300); const mas = await kcal(); ok(`${W}: al subir la porción suben las calorías`, mas > antes, `${antes} → ${mas}`);
@@ -27,6 +27,7 @@ await Promise.all([390, 320].map(async (W) => {
   // Las gráficas: del calendario (mes y semana) a la misma página, y de vuelta
   const cal = async () => { await E(() => document.querySelector('[data-seccion-boton="comida"]')?.click()); await t(500); await p.getByRole('button', { name: 'Calendario', exact: true }).last().click(); await p.locator('[data-pagina-calendario-comida]').waitFor(); await t(700); };
   await cal();
+  ok(`${W}: calendario: debajo de las figuras, de dónde salió, primero lo que más repite`, await E(() => { const f = [...document.querySelectorAll('[data-pagina-calendario-comida] [data-fuente]')].map(x => Number((x.innerText.match(/(\d+) de \d+ días?/) || [])[1])); return f.length === 3 && f.every((x, i) => x > 0 && (!i || x <= f[i - 1])); }));
   for (const [v, barras] of [['Mes', 8], ['Semana', 7]]) {
     await p.locator('[data-pestanas-comida] button', { hasText: v }).click(); await t(400);
     ok(`${W}: calendario, ${v}: las cuatro figuras y sin listas repetidas`, (await hay('[data-pagina-calendario-comida] [data-figura]')) === 4 && !/De aquí salieron tus calorías|De dónde sale tu proteína/.test(await p.locator('[data-pagina-calendario-comida]').innerText()));

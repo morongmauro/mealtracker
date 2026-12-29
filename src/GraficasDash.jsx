@@ -807,16 +807,19 @@ export function FiguraMacro({ k, parte, lado = 76 }) {
 }
 // Hoy todavía va a medias: solo cuenta si no hay otro día registrado.
 const diasParaPromedio = (reg, hoy) => { const L = reg.filter(d => d.fecha !== hoy); return L.length ? L : reg; };
-// De qué alimentos salió cada macro en esos días: gramos al día, de mayor a
-// menor, con lo que ese mismo alimento dio de los otros dos.
+// De qué alimentos salió cada macro: primero los que más se repiten (en
+// cuántos días aparecen), con lo que dan el día que se comen y lo que ese
+// mismo alimento dio de los otros dos. Los que casi no aportan (menos del 4 %)
+// van al final: el café de todos los días no es la fuente de la proteína.
 export function fuentesDe(detalle, fechas, k) {
   const m = new Map();
   fechas.forEach(f => (Array.isArray(detalle?.[f]) ? detalle[f] : []).forEach(en => (Array.isArray(en?.items) ? en.items : []).forEach(it => {
     const nombre = String(it?.name || '').trim(); if (!nombre) return;
-    const q = nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), a = m.get(q) || { nombre, kcal: 0, p: 0, c: 0, g: 0 };
+    const q = nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), a = m.get(q) || { nombre, kcal: 0, p: 0, c: 0, g: 0, en: new Set() }; a.en.add(f);
     ['kcal', 'p', 'c', 'g'].forEach(z => { a[z] += (Number(it[z]) || 0) / fechas.length; }); m.set(q, a);
   })));
-  return [...m.values()].filter(x => x[k] >= 0.5).sort((a, b) => b[k] - a[k]);
+  const L = [...m.values()].map(({ en, ...x }) => ({ ...x, dias: en.size, cada: (x[k] * fechas.length) / en.size })).filter(x => x[k] >= 0.5), total = L.reduce((a, x) => a + x[k], 0), pesa = (x) => (x[k] >= total * 0.04 ? 1 : 0);
+  return L.sort((a, b) => pesa(b) - pesa(a) || b.dias - a.dias || b[k] - a[k]);
 }
 export function MacrosPeriodo({ dias, metas, hoy, detalle = null, cuales = ['kcal', 'p', 'c', 'g'], modo = 'dias', cuando = null, barras = null, semanas = false, onVer = null }) {
   const completo = modo === 'completo', corto = modo === 'corto', conKcal = cuales.includes('kcal'), ks = ['kcal', 'p', 'c', 'g'].filter(q => cuales.includes(q) && Number(metas?.[q]) > 0);
@@ -828,15 +831,15 @@ export function MacrosPeriodo({ dias, metas, hoy, detalle = null, cuales = ['kca
   if (!ks.length) return null;
   const nom = { kcal: 'calorías', p: 'proteína', c: 'carbos', g: 'grasas' };
   const titulo = !usa.length ? 'Aún sin registros' : !peor ? (M.length === 4 ? 'Los cuatro están en tu meta' : 'Tus macros están en tu meta') : peor.dif < 0 ? (peor.q === 'kcal' ? 'Estás comiendo menos de tu meta' : `Lo que más te falta es ${peor.q === 'p' ? 'proteína' : `comer ${nom[peor.q]}`}`) : `Lo que más se te pasa: ${nom[peor.q]}`;
-  const todas = usa.length && detalle ? fuentesDe(detalle, usa.map(x => x.fecha), sel.q) : [], F = todas.slice(0, 5), mayor = Math.max(1, ...F.map(x => x[sel.q])), otros = todas.length - F.length;
+  const todas = usa.length && detalle ? fuentesDe(detalle, usa.map(x => x.fecha), sel.q) : [], F = todas.slice(0, corto ? 3 : 5), nd = usa.length, otros = todas.length - F.length;
   // Casi ningún alimento es de un solo macro: se dice con el que más lo muestra.
-  const doble = F.flatMap(x => ['p', 'c', 'g'].filter(q => sel.q !== 'kcal' && q !== sel.q).map(q => ({ x, q, v: x[q] }))).filter(y => y.v >= 2).sort((a, b) => b.v - a.v)[0];
+  const doble = corto ? null : F.flatMap(x => ['p', 'c', 'g'].filter(q => sel.q !== 'kcal' && q !== sel.q).map(q => ({ x, q, v: x[q] }))).filter(y => y.v >= 2).sort((a, b) => b.v - a.v)[0];
   return (
     <Tarjeta etiqueta={cuando || (conKcal ? 'Calorías y macros' : 'Tus macros')} id="Tus macros" titulo={titulo}>
       {usa.length > 0 && <Nota style={{ marginTop: 3 }}>{usa.length === 1 ? (usa[0].fecha === hoy ? 'Lo que llevas hoy' : 'De tu único día registrado') : `Promedio al día, de ${usa.length} días registrados`}</Nota>}
       <div role="group" aria-label="Macros" data-figuras style={{ display: 'grid', gridTemplateColumns: `repeat(${M.length}, minmax(0,1fr))`, gap: M.length > 3 ? 2 : 4, margin: '12px -10px 0' }}>
         {M.map(x => (
-          <button key={x.q} type="button" data-macro={x.q} aria-pressed={x === sel} onClick={() => { setFigura(x.q); setK(x.q); }} style={{ border: 0, borderRadius: 20, padding: '10px 2px 11px', background: x === sel && !corto ? '#F5F3ED' : 'transparent', fontFamily: 'inherit', color: TXT, cursor: 'pointer', textAlign: 'center' }}>
+          <button key={x.q} type="button" data-macro={x.q} aria-pressed={x === sel} onClick={() => { setFigura(x.q); setK(x.q); }} style={{ border: 0, borderRadius: 20, padding: '10px 2px 11px', background: x === sel ? '#F5F3ED' : 'transparent', fontFamily: 'inherit', color: TXT, cursor: 'pointer', textAlign: 'center' }}>
             <FiguraMacro k={x.q} parte={x.ok ? 1 : Math.min(x.v / x.meta, x.v < x.meta ? 0.95 : 1)} lado={M.length > 3 ? 58 : 76} />
             <b style={{ display: 'block', fontSize: M.length > 3 ? 14.5 : 16, fontWeight: 700, marginTop: 7 }}>{DE_MACRO[x.q][0]}</b>
             <span style={{ display: 'block', fontSize: M.length > 3 ? 17 : 16, fontWeight: 800, color: TXT, letterSpacing: '-0.02em' }}>{n1(x.v, 0)}{x.q === 'kcal' ? '' : ' g'}</span><span style={{ display: 'block', fontSize: 14, color: MUT, whiteSpace: 'nowrap' }}>de {n1(x.meta, 0)}{x.q === 'kcal' ? '' : ' g'}</span>
@@ -845,14 +848,15 @@ export function MacrosPeriodo({ dias, metas, hoy, detalle = null, cuales = ['kca
         ))}
       </div>
       {completo && <DiaPorDia dias={barras || dias} metas={metas} hoy={hoy} cuales={cuales} macro={sel.q} alMacro={setFigura} elegir={false} semanas={semanas} />}
-      {F.length > 0 && !corto && (
+      {F.length > 0 && (
         <div data-fuentes={sel.q} style={{ borderTop: `1px solid ${LINEA}`, marginTop: 12, paddingTop: 13 }}>
-          <b style={{ display: 'block', fontSize: 16, fontWeight: 800, color: TXT }}>{sel.q === 'p' ? 'De dónde salió tu proteína' : sel.q === 'kcal' ? 'Lo que más calorías te dio' : `De dónde salieron tus ${nom[sel.q]}`}</b>
+          <b style={{ display: 'block', fontSize: 16, fontWeight: 800, color: TXT }}>{sel.q === 'p' ? 'De dónde salió tu proteína' : sel.q === 'kcal' ? 'De dónde salieron tus calorías' : `De dónde salieron tus ${nom[sel.q]}`}</b>
+          <Nota style={{ marginTop: 2 }}>Primero, lo que más repites y lo que te da ese día</Nota>
           {F.map((x) => (
-            <div key={x.nombre} data-fuente={x.nombre} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.15fr) minmax(0,1fr) 40px', alignItems: 'center', gap: 10, marginTop: 9, fontSize: 15, color: TXT }}>
-              <span style={{ fontWeight: 600, lineHeight: 1.2, overflowWrap: 'anywhere' }}>{may(x.nombre)}</span>
-              <span aria-hidden="true" style={{ height: 9, borderRadius: 9, background: '#F1EEE6', overflow: 'hidden' }}><i style={{ display: 'block', height: 9, borderRadius: 9, width: `${Math.max(4, (x[sel.q] / mayor) * 100)}%`, background: COLOR_FIGURA[sel.q], transition: 'width .5s cubic-bezier(.2,.8,.2,1)' }} /></span>
-              <b style={{ textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 700 }}>{n1(x[sel.q], 0)}{sel.q === 'kcal' ? '' : ' g'}</b>
+            <div key={x.nombre} data-fuente={x.nombre} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', alignItems: 'center', gap: '6px 12px', marginTop: 12, fontSize: 15, color: TXT }}>
+              <span style={{ minWidth: 0, lineHeight: 1.25, overflowWrap: 'anywhere' }}><b style={{ fontWeight: 700 }}>{may(x.nombre)}</b><span style={{ color: MUT }}>, {n1(x.cada, 0)} {sel.q === 'kcal' ? 'kcal' : 'g'}</span></span>
+              <b style={{ textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 700 }}>{x.dias} de {nd} {nd === 1 ? 'día' : 'días'}</b>
+              <span aria-hidden="true" style={{ gridColumn: '1 / -1', height: 8, borderRadius: 9, background: '#F1EEE6', overflow: 'hidden' }}><i style={{ display: 'block', height: 8, borderRadius: 9, width: `${Math.max(4, (x.dias / nd) * 100)}%`, background: COLOR_FIGURA[sel.q], transition: 'width .5s cubic-bezier(.2,.8,.2,1)' }} /></span>
             </div>
           ))}
           {(otros > 0 || doble) && <Nota data-fuentes-nota style={{ marginTop: 11 }}>{otros > 0 && <>El resto, de {otros === 1 ? 'otro alimento' : `otros ${otros} alimentos`}. </>}{doble && <><B>{may(doble.x.nombre)}</B> también te dio {n1(doble.v, 0)} g de {nom[doble.q]}.</>}</Nota>}
