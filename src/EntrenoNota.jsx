@@ -130,7 +130,7 @@ export default function HojaNota({ abierta, nombre, contexto, alCerrar, alLeer, 
             return (
               <button key={s} data-respuesta-rapida={s} disabled={ya || estado === 'enviando'} onClick={() => enviar(s)} style={{
                 border: 'none', background: ya ? '#E1F0E4' : '#fff', boxShadow: ya ? 'none' : '0 1px 2px rgba(40,40,30,0.08)', borderRadius: 999, minHeight: 44,
-                padding: '0 17px', fontSize: 15.5, fontWeight: 650, color: ya ? '#24663A' : TEXT, cursor: ya ? 'default' : 'pointer', fontFamily: 'inherit',
+                padding: '0 13px', fontSize: 15, fontWeight: 650, color: ya ? '#24663A' : TEXT, cursor: ya ? 'default' : 'pointer', fontFamily: 'inherit',
               }}>{ya ? `Enviado: ${s}` : s}</button>
             );
           })}
@@ -146,9 +146,12 @@ export default function HojaNota({ abierta, nombre, contexto, alCerrar, alLeer, 
       {estado && estado !== 'enviando' && estado !== 'ok' && (
         <div role="alert" style={{ marginTop: 10, fontSize: 13, color: '#8A3A2C' }}>{estado}</div>
       )}
-      <Boton ancho style={{ marginTop: 14 }} disabled={!texto.trim() || estado === 'enviando'} onClick={enviar}>
+      {/* Siempre a la vista, aunque la conversación sea larga o el reloj ocupe abajo. */}
+      <div style={{ position: 'sticky', bottom: 0, background: '#F7F6F2', padding: '14px 0 12px', margin: '0 0 -12px' }}>
+      <Boton ancho disabled={!texto.trim() || estado === 'enviando'} onClick={enviar}>
         {estado === 'ok' ? 'Enviada' : estado === 'enviando' ? 'Enviando…' : 'Enviar a mi coach'}
       </Boton>
+      </div>
     </Hoja>
   );
 }
