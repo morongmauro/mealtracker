@@ -75,6 +75,7 @@ import { leerSesion, guardarSesion } from './sesionV2.js';
 const CuentaV2 = lazy(() => import('./CuentaV2.jsx'));
 import { aroComida, progresoComida } from './aros.js';
 import ExplicacionAro from './ExplicacionAro.jsx';
+import { equipo } from './equipo.js';
 import { sumarDias, api as apiEntreno, pedirAbrirRutina } from './entrenoDatos.js';
 import { encuestaPospuesta } from './encuestaLuego.js';
 import { enVerComo as enVerComoEncuesta, enMuestra } from './verComo.js';
@@ -1985,6 +1986,7 @@ export default function MealTracker() {
       // Cómo la abrió esta vez: desde su ícono (instalada) o en una pestaña
       // del navegador. El CRM avisa a quién recordarle instalarla.
       abre_en: esAppInstalada() ? 'instalada' : 'navegador',
+      equipo: equipo(),
       // La vista que eligió (completa o compacta), con cuándo: el CRM la muestra.
       vista_app: leerVista() || undefined,
       abre_en_at: new Date().toISOString(),

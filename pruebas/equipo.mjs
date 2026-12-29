@@ -1,0 +1,10 @@
+import { leerEquipo } from '../src/equipo.js';
+let mal = 0; const ok = (n, a, b) => { const v = JSON.stringify(a) === JSON.stringify(b); if (!v) mal++; console.log(v ? 'ok  ' : 'MAL ', n, v ? '' : JSON.stringify(a)); };
+const A = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) ';
+ok('navegador de Samsung', leerEquipo(A + 'SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36', '', true), { marca: 'Samsung', navegador: 'Samsung', oscuro: true });
+ok('Samsung con Chrome, por el modelo', leerEquipo(A + 'Chrome/131.0.0.0 Mobile Safari/537.36', 'SM-S918B'), { marca: 'Samsung', navegador: 'Chrome', oscuro: false });
+ok('otro Android con Chrome', leerEquipo(A + 'Chrome/131.0.0.0 Mobile Safari/537.36', 'Pixel 8'), { marca: 'Android', navegador: 'Chrome', oscuro: false });
+ok('iPhone', leerEquipo('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'), { marca: 'iPhone', navegador: 'Safari', oscuro: false });
+ok('iPhone desde su ícono', leerEquipo('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148').navegador, 'Safari');
+ok('computador', leerEquipo('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36').marca, 'Computador');
+console.log(mal ? `${mal} MAL` : 'todo bien'); process.exit(mal ? 1 : 0);
