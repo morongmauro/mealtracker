@@ -374,6 +374,13 @@ async function verPlan(cliente, hoy) {
       dias_semana: fase.dias_semana || [],
     },
     dias,
+    // Las rutinas de la semana, con la regla del Dash (armarDash): los días de
+    // fuerza del ciclo menos los de ausencia, y las terminadas (sin bloques).
+    rutinas_semana: {
+      planeadas: dias.filter(d => (fase.dias_semana || []).map(String).includes(String(d.dia)) && !d.ausencia).length,
+      hechas: sesiones.filter(x => x.estado === 'completada' && x.fecha >= dias[0].fecha && x.fecha <= dias[dias.length - 1].fecha
+        && !(x.rutina_id && lista.some(r => r.id === x.rutina_id && esComplementaria(r)))).length,
+    },
     // Las rutinas de fuerza que ya TERMINÓ hoy (sin los bloques aparte): la
     // app avisa antes de empezar una segunda el mismo día.
     hechas_hoy: sesiones.filter(x => x.fecha === hoy && x.estado === 'completada' && x.rutina_id)

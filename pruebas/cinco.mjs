@@ -26,6 +26,8 @@ const partes = {
   entreno: async () => {
     const p = await abrir('entreno');
     const v = await visto(p, 'Ver los siete días');
+    const cifra = (sel) => p.evaluate((q) => ([...document.querySelectorAll(q)].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.left >= 0 && r.right <= innerWidth; }).map(e => e.textContent).join(' ').match(/(\d+)\s*\/\s*(\d+)/) || []).slice(1).join('/'), sel);
+    const aro = await cifra('[data-cabecera-hoy^="entren"] [data-aro-centro]');
     ok('Entreno: la semana entera y «Ver los siete días» se ven sin bajar', v && v[1] < 844 - 84, v);
     const c = p.locator('[data-capsula-momento]');
     ok('Entreno: la cápsula del día sale después de la semana, con su porqué', (await c.count()) === 1 && /\?/.test(await c.innerText()) && (await visto(p, 'Ver los siete días'))[1] < (await c.boundingBox()).y);
@@ -34,6 +36,9 @@ const partes = {
     await p.locator('[data-seccion-boton="entreno"]').first().click(); await p.waitForTimeout(900);
     const id = await c.getAttribute('data-capsula-momento'); await c.click(); await p.waitForTimeout(1200);
     ok('al tocarla abre esa cápsula en Aprende', await p.evaluate((x) => [...document.querySelectorAll('iframe')].some(f => f.src.includes(x)), id), await p.evaluate(() => [...document.querySelectorAll('iframe')].map(f => f.src)));
+    await p.locator('[data-seccion-boton="dash"]').first().click(); await p.waitForTimeout(1200);
+    const dash = await p.evaluate(() => (document.querySelector('[data-view="dash"]').innerText.match(/(\d+)\s*\/\s*(\d+)/) || []).slice(1).join('/'));
+    ok('el aro de Entreno y el Dash cuentan las mismas rutinas', aro && aro === dash, { aro, dash });
     ok('Entreno: sin errores', !p.errores.length, p.errores);
   },
   comida: async () => {

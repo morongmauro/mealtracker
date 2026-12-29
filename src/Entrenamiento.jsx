@@ -302,11 +302,11 @@ export default function Entrenamiento({ name, seccionV2 = null, alSeccionV2, rec
     const n = pe ? pe.pendientes : 0;
     return {
       titulo: 'Tu semana de entreno', grande: pe ? `${pe.hechas} de ${pe.planeadas}` : '—',
-      que: pe ? 'días con actividad física de la semana' : 'sin actividad programada esta semana',
+      que: pe ? (pe.dias ? 'días con actividad física de la semana' : 'rutinas de la semana') : 'sin actividad programada esta semana',
       partes: pe ? [{ nombre: 'Al día', valor: n ? `${n} sin hacer` : 'Sí',
-        detalle: n ? `${n} día${n === 1 ? '' : 's'} que ya pasó${n === 1 ? '' : 'aron'} con algo programado y sin moverte. Puedes mover la rutina a otro día en Tu semana.`
+        detalle: n && !pe.dias ? `${n} rutina${n === 1 ? '' : 's'} de días que ya pasaron. Puedes pasarla${n === 1 ? '' : 's'} a otro día en Tu semana.` : n ? `${n} día${n === 1 ? '' : 's'} que ya pasó${n === 1 ? '' : 'aron'} con algo programado y sin moverte. Puedes mover la rutina a otro día en Tu semana.`
           : 'Todo lo que ya tocaba está hecho. Lo que viene después no te resta nada.' }] : [],
-      nota: 'Cuenta los días de tu calendario con algo para moverte (fuerza, cardio o deporte). Un día queda hecho si entrenaste o hiciste alguna actividad.',
+      nota: pe && !pe.dias ? 'Cuenta las rutinas de tu plan, igual que en el Dash. El cardio y el deporte se ven marcados en tu semana, pero no cambian este número.' : 'Cuenta los días de tu calendario con algo para moverte (fuerza, cardio o deporte). Un día queda hecho si entrenaste o hiciste alguna actividad.',
     };
   };
 

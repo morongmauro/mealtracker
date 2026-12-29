@@ -173,6 +173,18 @@ await caso('la semana: el Push del lunes hecho el martes cuenta, y el martes no 
   igual(M.hecha, false, 'martes (tocaba Lower)');
 });
 
+await caso('las rutinas de la semana: planeadas del ciclo y hechas; un bloque o el cardio no suman', async () => {
+  const sb = base(); globalThis.fetch = sb.fetch;
+  const a = await llamar(handler, { accion: 'plan', name: yo });
+  const letras = a.fase.dias_semana.length;
+  igual(a.rutinas_semana.planeadas, a.dias.filter(d => a.fase.dias_semana.includes(d.dia) && !d.ausencia).length, 'planeadas');
+  if (a.rutinas_semana.planeadas > letras) throw new Error('más planeadas que días del ciclo');
+  const antes = a.rutinas_semana.hechas;
+  sb.db.actividades = [...(sb.db.actividades || []), { id: 'ax', cliente_id: sb.db.sesiones[0]?.cliente_id || 'c1', fecha: a.hoy, tipo: 'tenis', duracion_min: 60 }];
+  const b = await llamar(handler, { accion: 'plan', name: yo });
+  igual(b.rutinas_semana, { planeadas: a.rutinas_semana.planeadas, hechas: antes }, 'el tenis no cambia la cuenta');
+});
+
 await caso('la nota de la importación no le llega al cliente', async () => {
   const sb = base(); globalThis.fetch = sb.fetch;
   const p = await llamar(handler, { accion: 'plan', name: yo });

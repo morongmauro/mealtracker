@@ -72,7 +72,18 @@ const movidoEl = (d) => d.hecha === true || d.estado === 'completada' || !!d.se_
   || (d.complementarias || []).some(c => c.hecha === true || c.estado === 'completada')
   || (d.eventos || []).some(e => e.tipo === 'actividad' && e.hecho)
   || (d.actividades || []).length > 0;
+// Las RUTINAS de la semana, con la misma regla del Dash (api/training.js,
+// armarDash): planeadas = los días de fuerza del ciclo, menos los de ausencia;
+// hechas = las rutinas terminadas. Las cuenta el servidor. El cardio y el deporte se ven marcados en
+// la semana, pero no cambian el número: así el Dash y este aro dicen lo mismo.
 export function progresoEntrenoDelPlan(plan) {
+  const r = plan && plan.rutinas_semana;
+  if (r && r.planeadas > 0) {
+    const h = plan.hoy || hoyLocal();
+    const tocaban = (plan.dias || []).filter(d => d.rutina && !d.ausencia && d.fecha < h).length;
+    return { hechas: r.hechas, planeadas: r.planeadas, pendientes: Math.max(0, Math.min(tocaban, r.planeadas) - r.hechas) };
+  }
+  // Un plan sin rutinas de fuerza (solo cardio o deporte): días con actividad.
   const dias = ((plan && plan.dias) || []).filter(programadoEl);
   if (!dias.length) return null;
   const hoy = (plan && plan.hoy) || hoyLocal();
