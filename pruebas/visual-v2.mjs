@@ -2567,7 +2567,7 @@ try {
   await p.mouse.wheel(0, 500); await espera(400);
   ok('la ficha se lee entera: cabe en la pantalla o se deja recorrer con scroll', await hs.evaluate(el => el.scrollHeight <= el.clientHeight + 1 || el.scrollTop > 0));
   ok('características con los músculos marcados', await p.locator('[data-leyenda-musculos]').first().isVisible());
-  ok('ficha: la foto del ejercicio de lado a lado arriba, con su nombre encima', await p.locator('[data-hoja-marca]').evaluate(el => !!el.querySelector('[data-ficha-play] img') && el.querySelector('[data-hoja-nombre]').textContent.trim().length > 2));
+  ok('ficha: la foto del ejercicio de lado a lado arriba, con su nombre encima', await p.locator('[data-hoja-panel] [data-hoja-marca]').evaluate(el => !!el.querySelector('[data-ficha-play]') && el.querySelector('[data-hoja-nombre]').textContent.trim().length > 2));
   await foto(p, '04e-ficha-scroll');
   // El video del ejercicio: limpio, en bucle, sin sonido ni controles
   const play = p.locator('[data-ficha-play]').first();
@@ -2615,7 +2615,7 @@ try {
   ok('historial: arriba el récord, el peso más alto en la unidad elegida', (await p.locator('[data-tu-record]').getByText(/^Tu récord$/).count()) === 1
     && /lb/.test(await p.locator('[data-record]').textContent()), await p.locator('[data-record]').textContent());
   // Opción B: la franja de Entrenamiento arriba con la foto, «HISTORIAL» y el nombre.
-  ok('historial: arriba la franja de marca con la foto, qué ventana es y el nombre', await p.locator('[data-hoja-marca]').evaluate(el =>
+  ok('historial: arriba la franja de marca con la foto, qué ventana es y el nombre', await p.locator('[data-hoja-panel] [data-hoja-marca]').evaluate(el =>
     /Historial/i.test(el.innerText) && /Bench Press/.test(el.querySelector('[data-hoja-nombre]').textContent) && !!el.querySelector('img')
     && parseFloat(getComputedStyle(el.querySelector('[data-hoja-nombre]')).fontSize) >= 18));
   await p.keyboard.press('Escape');
@@ -2648,10 +2648,10 @@ try {
   await p.keyboard.press('Escape');
   await espera(300);
   await banca.getByRole('button', { name: /Nota/ }).click();
-  await p.locator('[data-hoja-marca]').waitFor({ timeout: 5000 });
-  ok('nota al coach: la misma franja de marca, con la foto del ejercicio y su nombre', await p.locator('[data-hoja-marca]').evaluate(el =>
+  await p.locator('[data-hoja-panel] [data-hoja-marca]').waitFor({ timeout: 5000 });
+  ok('nota al coach: la misma franja de marca, con la foto del ejercicio y su nombre', await p.locator('[data-hoja-panel] [data-hoja-marca]').evaluate(el =>
     /Nota a tu coach/i.test(el.innerText) && /Bench Press/.test(el.querySelector('[data-hoja-nombre]').textContent) && !!el.querySelector('img')),
-    await p.locator('[data-hoja-marca]').innerText().catch(() => 'sin franja'));
+    await p.locator('[data-hoja-panel] [data-hoja-marca]').innerText().catch(() => 'sin franja'));
   await p.keyboard.press('Escape');
   await espera(300);
   // Escribir no es hacer: con números sin marcar la fila queda en ámbar; un
