@@ -219,7 +219,7 @@ export function LeyendaMusculos({ primarios = [], secundarios = [], titulos = ['
 
 const Pildoras = ({ titulo, lista, punto, fondo, primero }) => (
   <div style={{ marginTop: primero ? 0 : 10 }}>
-    <div style={{ fontSize: 13, fontWeight: 700, color: '#68686D', marginBottom: 6 }}>{titulo}</div>
+    <div style={{ fontSize: 15, fontWeight: 700, color: '#1F1F1F', marginBottom: 6 }}>{titulo}</div>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
       {lista.map(x => (
         <span key={x} data-pildora-musculo={x} style={{

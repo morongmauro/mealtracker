@@ -41,10 +41,10 @@ export function useUnidades() {
 
 function Opciones({ valor, opciones, alElegir, etiqueta }) {
   return (
-    <div role="radiogroup" aria-label={etiqueta} style={{ display: 'flex', gap: 2, padding: 3, borderRadius: 999, background: 'rgba(118,118,128,0.12)' }}>
+    <div role="radiogroup" aria-label={etiqueta} style={{ display: 'flex', gap: 2, padding: 3, borderRadius: 999, background: '#E9E6DE' }}>
       {opciones.map(([v, l]) => (
         <button key={v} role="radio" aria-checked={valor === v} onClick={() => alElegir(v)} style={{
-          flex: 1, height: 38, borderRadius: 999, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
+          flex: 1, height: 44, borderRadius: 999, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
           fontSize: 15, fontWeight: valor === v ? 700 : 600, background: valor === v ? '#FFFFFF' : 'transparent', color: valor === v ? TEXT : TEXT_MUTED,
           boxShadow: valor === v ? '0 3px 8px rgba(0,0,0,0.12), 0 3px 1px rgba(0,0,0,0.04)' : 'none',
         }}>{l}</button>
@@ -59,18 +59,18 @@ export function HojaUnidades({ abierta, alCerrar }) {
     <Hoja abierta={abierta} alCerrar={alCerrar} titulo="Configuración · Unidades" alto="60vh" tono="dash">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
         <div>
-          <div style={{ fontSize: 15, fontWeight: 750, color: TEXT, marginBottom: 8 }}>Peso</div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: TEXT, marginBottom: 10 }}>Peso</div>
           <Opciones etiqueta="Peso" valor={u.peso || 'kg'} opciones={[['kg', 'Kilos (kg)'], ['lb', 'Libras (lb)']]}
             alElegir={(v) => guardarUnidades({ peso: v })} />
-          <div style={{ fontSize: 13, color: TEXT_LIGHT, marginTop: 6 }}>Todos los ejercicios pasan a esta unidad. En cada uno puedes cambiarla a mano con ⇄.</div>
+          <div style={{ fontSize: 14.5, color: TEXT_MUTED, marginTop: 8, lineHeight: 1.35 }}>Todos los ejercicios pasan a esta unidad. En cada uno puedes cambiarla a mano con ⇄.</div>
         </div>
         <div>
-          <div style={{ fontSize: 15, fontWeight: 750, color: TEXT, marginBottom: 8 }}>Distancia</div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: TEXT, marginBottom: 10 }}>Distancia</div>
           <Opciones etiqueta="Distancia" valor={u.distancia} opciones={[['km', 'Kilómetros (km)'], ['m', 'Metros (m)']]}
             alElegir={(v) => guardarUnidades({ distancia: v })} />
-          <div style={{ fontSize: 13, color: TEXT_LIGHT, marginTop: 6 }}>Para el cardio y los deportes que registras.</div>
+          <div style={{ fontSize: 14.5, color: TEXT_MUTED, marginTop: 8, lineHeight: 1.35 }}>Para el cardio y los deportes que registras.</div>
         </div>
-        <div style={{ fontSize: 13, color: SECCION.entreno.ink }}>Se guarda en este teléfono.</div>
+        <div style={{ fontSize: 14.5, color: TEXT_MUTED }}>Se guarda en este teléfono.</div>
       </div>
     </Hoja>
   );

@@ -1437,7 +1437,7 @@ try {
     await q.getByRole('button', { name: 'Galería', exact: true }).last().click().catch(() => console.log('sin Galería')); await espera(3000); await tomar('n5-galeria');
     await q.locator('[data-buscador-galeria] [data-boton-filtros]').click().catch(() => console.log('sin filtros galería')); await espera(700); await tomar('n6-galeria-filtros');
     const g = q.locator('[data-grupo-filtro="Tipo"] button').nth(1); if (await g.count()) { await g.click(); await espera(300); }
-    await q.getByRole('button', { name: 'Listo' }).click().catch(() => {}); await espera(600); await tomar('n7-galeria-filtrada');
+    await q.locator('[data-filtros-listo]').click().catch(() => {}); await espera(600); await tomar('n7-galeria-filtrada');
     await q.getByRole('button', { name: 'Alimentación', exact: true }).last().click().catch(() => {}); await espera(1500);
     await q.getByRole('button', { name: 'Recetas', exact: true }).last().click().catch(() => console.log('sin Recetas')); await espera(2500); await tomar('n8-recetas');
     console.log('errores', lp.errores.slice(0, 3));
@@ -2138,6 +2138,7 @@ try {
     `${await dash.locator('[data-cabecera-hoy="dash"] [data-aro-centro]').innerText()} · pie: ${await dash.locator('[data-cabecera-hoy="dash"] [data-aro-pie], [data-cabecera-hoy="dash"] [data-numero-pie]').allInnerTexts()}`);
   await dash.locator('[data-aro-tocar]').first().click();
   await p.locator('[data-explicacion-aro]').waitFor({ timeout: 5000 });
+  await p.locator('[data-aro-como]').click();   // la explicación larga va guardada en «Cómo se calcula»
   const txtEx = await p.locator('[data-explicacion-aro]').innerText();
   ok('Dash: tocar el aro explica las partes: entreno (1 de 3 rutinas de la semana) y comida (N de 7 días registrados)', /Entrenamiento\s+33%/.test(txtEx) && /1 de 3 rutinas de la semana/.test(txtEx)
     && /Alimentación/.test(txtEx) && /\d de 7 días registrados/.test(txtEx) && /aprendizaje no entra/i.test(txtEx), txtEx);
@@ -2566,10 +2567,10 @@ try {
   await p.mouse.wheel(0, 500); await espera(400);
   ok('la ficha se lee entera: cabe en la pantalla o se deja recorrer con scroll', await hs.evaluate(el => el.scrollHeight <= el.clientHeight + 1 || el.scrollTop > 0));
   ok('características con los músculos marcados', await p.locator('[data-leyenda-musculos]').first().isVisible());
-  ok('ficha: la misma franja de marca arriba («FICHA» y el nombre)', await p.locator('[data-hoja-marca]').evaluate(el => /Ficha/i.test(el.innerText) && el.querySelector('[data-hoja-nombre]').textContent.trim().length > 2));
+  ok('ficha: la foto del ejercicio de lado a lado arriba, con su nombre encima', await p.locator('[data-hoja-marca]').evaluate(el => !!el.querySelector('[data-ficha-play] img') && el.querySelector('[data-hoja-nombre]').textContent.trim().length > 2));
   await foto(p, '04e-ficha-scroll');
   // El video del ejercicio: limpio, en bucle, sin sonido ni controles
-  const play = p.locator('[data-hoja-scroll] button').filter({ hasText: '▶' }).first();
+  const play = p.locator('[data-ficha-play]').first();
   if (await play.count()) {
     await play.click(); await espera(400);
     const src = await p.locator('[data-video-limpio] iframe').getAttribute('src').catch(() => '');
@@ -2649,7 +2650,7 @@ try {
   await banca.getByRole('button', { name: /Nota/ }).click();
   await p.locator('[data-hoja-marca]').waitFor({ timeout: 5000 });
   ok('nota al coach: la misma franja de marca, con la foto del ejercicio y su nombre', await p.locator('[data-hoja-marca]').evaluate(el =>
-    /Nota al coach/i.test(el.innerText) && /Bench Press/.test(el.querySelector('[data-hoja-nombre]').textContent) && !!el.querySelector('img')),
+    /Nota a tu coach/i.test(el.innerText) && /Bench Press/.test(el.querySelector('[data-hoja-nombre]').textContent) && !!el.querySelector('img')),
     await p.locator('[data-hoja-marca]').innerText().catch(() => 'sin franja'));
   await p.keyboard.press('Escape');
   await espera(300);

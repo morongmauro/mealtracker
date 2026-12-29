@@ -32,7 +32,7 @@ import { lote25, enPrueba } from './vistaApp.js';
 import { vibrar as vibrarL25 } from './vibrar.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle, CaretRight, CaretLeft, ArrowsLeftRight, Plus, Check, Flag, FlagCheckered, CurrencyCircleDollar, CurrencyDollar, PersonSimpleRun, Moon, Info, Wind, Stack, VideoCamera, ArrowsClockwise, House, CalendarBlank, X } from '@phosphor-icons/react';
+import { CheckCircle, CaretRight, CaretLeft, ArrowsLeftRight, Plus, Check, Flag, FlagCheckered, CurrencyCircleDollar, CurrencyDollar, PersonSimpleRun, Moon, Info, Wind, Stack, VideoCamera, ArrowsClockwise, House, CalendarBlank, Heart, X } from '@phosphor-icons/react';
 import { Bascula } from './iconosEntreno.jsx';
 import Respira from './Respira.jsx';
 import { api, hoyLocal, MESES, DIAS_CORTO, fechaLarga, CATALOGO_MINIMO, sumarDias, aFecha, nombreCorto, useAlVolverRed, guardado } from './entrenoDatos.js';
@@ -46,7 +46,7 @@ import { SoccerBall, Footprints, SneakerMove, Heartbeat, Bicycle } from '@phosph
 import { v2Activa, WHATSAPP_COACH } from './v2.js';
 import { SECCION } from './theme.js';
 import { LineaFuerza } from './LineaGraficas.jsx';
-import { Card, Boton, Titulo, Hoja, Cargando, Fallo, Marca, MARCAS,
+import { Card, Boton, Titulo, Hoja, ListaHoja, FilaHoja, pastillaHoja, Cargando, Fallo, Marca, MARCAS,
          ACCENT, ACCENT_DARK, ACCENT_LIGHT, SURFACE, BORDER, BORDER_SOFT,
          TEXT, TEXT_MUTED, TEXT_LIGHT } from './entrenoUI.jsx';
 
@@ -586,18 +586,9 @@ function HojaDia({ dia, P, v2, nombre, catalogo, porFecha, puedeMover, alCerrar,
           ) : (
             <div>
               <div style={{ fontSize: t.chico, color: TEXT_MUTED, marginBottom: 8 }}>¿A qué día? Si ese día ya tiene rutina, eliges si las intercambias o haces las dos.</div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {destinos.map(f => (
-                  <button key={f} onClick={() => alMover(f)} style={{
-                    border: `1px solid ${BORDER}`, background: SURFACE, borderRadius: 12, padding: '7px 10px',
-                    cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
-                  }}>
-                    <div style={{ fontSize: 13.5, fontWeight: 750, color: TEXT }}>{f === hoy ? 'Hoy' : diaCorto(f)}</div>
-                    <div style={{ fontSize: 12, color: TEXT_LIGHT }}>{porFecha[f].rutina ? (v2 ? nombreCorto(porFecha[f].rutina.nombre) : porFecha[f].rutina.nombre) : 'libre'}</div>
-                  </button>
-                ))}
-                {!destinos.length && <div style={{ fontSize: t.chico, color: TEXT_LIGHT }}>{destinosSemana ? 'No quedan otros días libres cerca.' : 'No hay días libres cerca en este mes.'}</div>}
-              </div>
+              {destinos.length > 0
+                ? <ListaHoja>{destinos.map(f => <FilaDia key={f} f={f} hoy={hoy} dia={porFecha[f]} alTocar={() => alMover(f)} />)}</ListaHoja>
+                : <div style={{ fontSize: t.chico, color: TEXT_MUTED }}>{destinosSemana ? 'No quedan otros días libres cerca.' : 'No hay días libres cerca en este mes.'}</div>}
             </div>
           )}
         </div>
@@ -1977,82 +1968,41 @@ function HojaAnadir({ fecha, dia, P, opciones, respaldos = [], alCerrar, alCardi
   const otra = opciones.respaldo || opciones.ciclo;
   const enRutinas = paso === 'rutina' || !opciones.cardio;
   const base = dia?.rutina?.nombre || null;
-  const fila = (extra) => ({
-    display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '14px 14px', borderRadius: 20, border: '1px solid rgba(31,31,31,0.10)',
-    background: '#fff', color: TEXT, fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left',
-    boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', ...extra,
-  });
-  const icono = (I, fondo, color) => (
-    <span style={{ width: 44, height: 44, borderRadius: 12, background: fondo, color, display: 'grid', placeItems: 'center', flex: 'none' }}><I size={21} weight="fill" /></span>
-  );
   const nombresResp = respaldos.slice(0, 2).map(r => r.corto || r.nombre).join(', ');
   return (
     <Hoja abierta alCerrar={alCerrar} titulo={enRutinas ? 'Otra rutina' : `¿Qué vas a añadir${fecha === hoyLocal() ? ' hoy' : ''}?`} alto="72vh">
       {!enRutinas ? (
-        <div data-anadir-menu style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ fontSize: 14.5, color: TEXT_MUTED, marginTop: -4, marginBottom: 2 }}>Elige y te muestro tus opciones.</div>
-          {otra && (
-            <button data-anadir="rutina" onClick={() => (opciones.respaldo ? setPaso('rutina') : alCiclo())} style={fila()}>
-              {icono(ArrowsClockwise, '#EFF0F2', '#454B54')}
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 16.5, fontWeight: 750 }}>Otra rutina</span>
-                <span style={{ display: 'block', fontSize: 13.5, color: TEXT_MUTED, marginTop: 2, lineHeight: 1.35 }}>
-                  {opciones.respaldo
-                    ? `Tu${respaldos.length === 1 ? '' : 's'} rutina${respaldos.length === 1 ? '' : 's'} de respaldo${nombresResp ? ` (${nombresResp}${respaldos.length > 2 ? '…' : ''})` : ''}`
-                    : 'Una de tu ciclo en este día libre'}
-                </span>
-              </span>
-              <CaretRight size={16} weight="bold" color={TEXT_LIGHT} />
-            </button>
-          )}
-          <button data-anadir="actividad" onClick={alCardio} style={fila()}>
-            {icono(Heartbeat, '#E7F1E9', '#46965A')}
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 16.5, fontWeight: 750 }}>Cardio o deporte</span>
-              <span style={{ display: 'block', fontSize: 13.5, color: TEXT_MUTED, marginTop: 2, lineHeight: 1.35 }}>Caminata, running, bici, natación, fútbol…</span>
-            </span>
-            <CaretRight size={16} weight="bold" color={TEXT_LIGHT} />
-          </button>
+        <div data-anadir-menu>
+          <ListaHoja>
+            {otra && (
+              <FilaHoja Icono={ArrowsClockwise} titulo="Otra rutina" data-anadir="rutina" alTocar={() => (opciones.respaldo ? setPaso('rutina') : alCiclo())}
+                sub={opciones.respaldo
+                  ? `Tu${respaldos.length === 1 ? '' : 's'} rutina${respaldos.length === 1 ? '' : 's'} de respaldo${nombresResp ? ` (${nombresResp}${respaldos.length > 2 ? '…' : ''})` : ''}`
+                  : 'Una de tu ciclo en este día libre'} />
+            )}
+            <FilaHoja Icono={Heart} titulo="Cardio o deporte" sub="Caminata, running, bici, natación, fútbol…" data-anadir="actividad" alTocar={alCardio} />
+          </ListaHoja>
         </div>
       ) : (
-        <div data-anadir-rutinas style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {opciones.cardio && (
-            <button onClick={() => setPaso('menu')} style={{ alignSelf: 'flex-start', border: 'none', background: 'none', padding: 0, marginTop: -6, fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: TEXT, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-              <CaretLeft size={14} weight="bold" /> Atrás
-            </button>
-          )}
+        <div data-anadir-rutinas style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {opciones.cardio && <AtrasHoja onClick={() => setPaso('menu')} />}
           {opciones.respaldo && (<>
-            <div style={{ fontSize: 14.5, color: TEXT_MUTED, lineHeight: 1.45 }}>Las que te dejó tu coach para cuando no puedes hacer la de siempre.</div>
-            {respaldos.map(r => (
-              <button key={r.id} data-respaldo={r.id} onClick={() => alRespaldo(r.id)} style={fila()}>
-                {icono(House, '#FFF4D6', '#8A6A10')}
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 16.5, fontWeight: 750 }}>{r.nombre}</span>
-                  {(r.minutos || r.descripcion) && (
-                    <span style={{ display: 'block', fontSize: 13.5, color: TEXT_MUTED, marginTop: 2, lineHeight: 1.35 }}>
-                      {[r.minutos ? `~${r.minutos} min` : null, r.descripcion ? String(r.descripcion).slice(0, 70) : null].filter(Boolean).join(' · ')}
-                    </span>
-                  )}
-                </span>
-                <CaretRight size={16} weight="bold" color={TEXT_LIGHT} />
-              </button>
-            ))}
+            <div style={{ fontSize: 15, color: TEXT_MUTED, lineHeight: 1.4 }}>Las que te dejó tu coach para cuando no puedes hacer la de siempre.</div>
+            <ListaHoja>
+              {respaldos.map(r => (
+                <FilaHoja key={r.id} Icono={House} titulo={r.nombre} data-respaldo={r.id} alTocar={() => alRespaldo(r.id)}
+                  sub={[r.minutos ? `~${r.minutos} min` : null, r.descripcion ? String(r.descripcion).slice(0, 70) : null].filter(Boolean).join(' · ') || null} />
+              ))}
+            </ListaHoja>
             {base && (
-              <div data-respaldo-nota style={{ background: '#FFF4D6', borderRadius: 12, padding: '12px 14px', fontSize: 14, lineHeight: 1.45, color: '#3A3320' }}>
-                Si la haces, cuenta como tu entreno de hoy <b>en lugar de {base}</b>. {base} no se pierde: la puedes mover a otro día.
+              <div data-respaldo-nota style={{ fontSize: 14.5, lineHeight: 1.45, color: TEXT_MUTED, padding: '0 4px' }}>
+                Si la haces, cuenta como tu entreno de hoy <b style={{ color: TEXT }}>en lugar de {base}</b>. {base} no se pierde: la puedes mover a otro día.
               </div>
             )}
           </>)}
           {opciones.ciclo && (<>
-            <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '.06em', color: TEXT_LIGHT, marginTop: opciones.respaldo ? 6 : 0 }}>DEL CICLO</div>
-            <button data-anadir="ciclo" onClick={alCiclo} style={fila()}>
-              {icono(Plus, '#EFF0F2', '#454B54')}
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 16.5, fontWeight: 750 }}>Una rutina de tu ciclo</span>
-                <span style={{ display: 'block', fontSize: 13.5, color: TEXT_MUTED, marginTop: 2 }}>La añades a este día libre</span>
-              </span>
-              <CaretRight size={16} weight="bold" color={TEXT_LIGHT} />
-            </button>
+            {opciones.respaldo && <TituloGrupo>De tu ciclo</TituloGrupo>}
+            <ListaHoja><FilaHoja Icono={Plus} titulo="Una rutina de tu ciclo" sub="La añades a este día libre" data-anadir="ciclo" alTocar={alCiclo} /></ListaHoja>
           </>)}
         </div>
       )}
@@ -2078,29 +2028,8 @@ function HojaCambiar({ fecha, dia, P, hoy, rutinas = [], musculosDe = {}, respal
   const base = dia.rutina;
   const hecha = dia.estado === 'completada';
   const cuando = fecha === hoy ? 'hoy' : pasado ? 'ese día' : `el ${diaDe(fecha)}`;
-  const fila = (extra) => ({
-    display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '13px 14px', borderRadius: 20, border: '1px solid rgba(31,31,31,0.10)',
-    background: '#fff', color: TEXT, fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left',
-    boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', ...extra,
-  });
-  const icono = (I, fondo, color) => (
-    <span style={{ width: 42, height: 42, borderRadius: 12, background: fondo, color, display: 'grid', placeItems: 'center', flex: 'none' }}><I size={20} weight="fill" /></span>
-  );
-  const opcionMenu = (k, I, fondo, color, titulo, sub, onClick) => (
-    <button key={k} data-cambiar={k} onClick={onClick} style={fila()}>
-      {icono(I, fondo, color)}
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 16, fontWeight: 750 }}>{titulo}</span>
-        <span style={{ display: 'block', fontSize: 13.5, color: TEXT_MUTED, marginTop: 2, lineHeight: 1.35 }}>{sub}</span>
-      </span>
-      <CaretRight size={16} weight="bold" color={TEXT_LIGHT} />
-    </button>
-  );
-  const atras = (a) => (
-    <button onClick={() => setPaso(a)} style={{ alignSelf: 'flex-start', border: 'none', background: 'none', padding: 0, marginTop: -6, fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: TEXT, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-      <CaretLeft size={14} weight="bold" /> Atrás
-    </button>
-  );
+  const opcionMenu = (k, I, titulo, sub, onClick) => <FilaHoja key={k} Icono={I} titulo={titulo} sub={sub} data-cambiar={k} alTocar={onClick} />;
+  const atras = (a) => <AtrasHoja onClick={() => setPaso(a)} />;
   // ¿Se complementan o trabajan lo mismo? (2 o más músculos en común)
   const relacion = (r) => {
     const mias = new Set(musculosDe[base.id] || []);
@@ -2117,12 +2046,12 @@ function HojaCambiar({ fecha, dia, P, hoy, rutinas = [], musculosDe = {}, respal
   const radio = (k, titulo, sub, rec = false, deshabilitado = false) => (
     <button key={k} data-opcion={k} disabled={deshabilitado} onClick={() => setOpcion(k)} style={{
       display: 'flex', gap: 10, alignItems: 'flex-start', textAlign: 'left', width: '100%', fontFamily: 'inherit', cursor: deshabilitado ? 'default' : 'pointer',
-      background: '#fff', borderRadius: 20, padding: opcion === k ? 11 : 12, border: opcion === k ? `2px solid ${TEXT}` : '1px solid rgba(31,31,31,0.10)', opacity: deshabilitado ? 0.45 : 1,
+      background: 'none', borderRadius: 0, padding: '14px 0', border: 0, opacity: deshabilitado ? 0.45 : 1,
     }}>
       <span style={{ width: 20, height: 20, borderRadius: '50%', flex: 'none', marginTop: 1, border: opcion === k ? `6px solid ${TEXT}` : '2px solid #C9C6BE' }} />
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 15, fontWeight: 800, color: TEXT }}>{titulo}{rec && <span style={{ fontSize: 10.5, fontWeight: 850, background: AMARILLO_CAL, color: TEXT, borderRadius: 99, padding: '1px 7px', marginLeft: 6, verticalAlign: 1, whiteSpace: 'nowrap' }}>RECOMENDADO</span>}</span>
-        <span style={{ display: 'block', fontSize: 13, color: TEXT_MUTED, lineHeight: 1.38, marginTop: 2 }}>{sub}</span>
+        <span style={{ display: 'block', fontSize: 16.5, fontWeight: 700, color: TEXT }}>{titulo}{rec && <span style={{ fontSize: 14, fontWeight: 700, color: '#2F7A43', marginLeft: 8, whiteSpace: 'nowrap' }}>Recomendado</span>}</span>
+        <span style={{ display: 'block', fontSize: 14.5, color: TEXT_MUTED, lineHeight: 1.35, marginTop: 2 }}>{sub}</span>
       </span>
     </button>
   );
@@ -2134,28 +2063,17 @@ function HojaCambiar({ fecha, dia, P, hoy, rutinas = [], musculosDe = {}, respal
         <div style={{ fontSize: 14.5, color: TEXT_MUTED, lineHeight: 1.45 }}>
           {m === 'sumar' ? `${pasado ? 'Además de' : 'Haces las dos:'} ${corto(base)} + la que elijas.` : `${pasado ? 'La que hiciste' : 'La que haces'} ${cuando} en lugar de ${corto(base)}.`}
         </div>
-        {otras.map(r => {
-          const rel = relacion(r), d = deDia(r);
-          return (
-            <button key={r.id} data-rutina-opcion={r.id} onClick={() => elegir(r, m)} style={fila()}>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 16, fontWeight: 750 }}>{corto(r)}</span>
-                <span style={{ display: 'block', fontSize: 13, color: TEXT_MUTED, marginTop: 2 }}>{d ? `La tienes el ${diaDe(d)} ${Number(d.slice(8))}` : 'No la tienes esta semana'}</span>
-                {rel && <span style={{ display: 'inline-block', marginTop: 5, fontSize: 11.5, fontWeight: 800, borderRadius: 99, padding: '2px 8px', background: rel.f, color: rel.c }}>{rel.t}</span>}
-              </span>
-              <CaretRight size={16} weight="bold" color={TEXT_LIGHT} />
-            </button>
-          );
-        })}
+        <ListaHoja>
+          {otras.map(r => {
+            const rel = relacion(r), d = deDia(r);
+            return <FilaHoja key={r.id} titulo={corto(r)} data-rutina-opcion={r.id} alTocar={() => elegir(r, m)}
+              sub={d ? `La tienes el ${diaDe(d)} ${Number(d.slice(8))}` : 'No la tienes esta semana'}
+              extra={rel && <span style={{ display: 'block', marginTop: 3, fontSize: 14.5, fontWeight: 650, color: rel.c }}>{rel.t}</span>} />;
+          })}
+        </ListaHoja>
         {m === 'cambiar' && pasado && respaldos.length > 0 && (<>
-          <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '.06em', color: TEXT_LIGHT, marginTop: 6 }}>TU PLAN B</div>
-          {respaldos.map(r => (
-            <button key={r.id} data-respaldo={r.id} onClick={() => alRespaldo(r.id)} style={fila()}>
-              {icono(House, '#FFF4D6', '#8A6A10')}
-              <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 750 }}>{r.nombre}</span>
-              <CaretRight size={16} weight="bold" color={TEXT_LIGHT} />
-            </button>
-          ))}
+          <TituloGrupo>Tu Plan B</TituloGrupo>
+          <ListaHoja>{respaldos.map(r => <FilaHoja key={r.id} Icono={House} titulo={r.nombre} data-respaldo={r.id} alTocar={() => alRespaldo(r.id)} />)}</ListaHoja>
         </>)}
       </div>
     );
@@ -2166,24 +2084,22 @@ function HojaCambiar({ fecha, dia, P, hoy, rutinas = [], musculosDe = {}, respal
     : paso === 'planb' ? 'Plan B' : modo === 'sumar' || paso === 'sumar' ? 'Sumar otra rutina' : 'Cambiar por otra rutina';
   const d = elegida ? deDia(elegida) : null;
   return (
-    <Hoja abierta alCerrar={alCerrar} titulo={titulo} alto="80vh">
+    <Hoja abierta alCerrar={alCerrar} titulo={titulo} marca={{ nombre: titulo }} segunda={paso === 'menu' ? `${pasado ? 'Tocaba' : fecha === hoy ? 'Hoy toca' : `El ${diaDe(fecha)} toca`} ${corto(base)}.` : null} alto="84vh">
       <div data-hoja-cambiar={paso} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {paso === 'menu' && (<>
-          <div style={{ fontSize: 14, color: TEXT_MUTED, marginTop: -4 }}>
-            {pasado ? `${fechaLarga(fecha)} · tocaba ${corto(base)}. Puedes corregir hasta 7 días atrás.` : `${fecha === hoy ? 'Hoy' : fechaLarga(fecha)} toca ${corto(base)}.`}
-          </div>
-          {pasado ? [
-            !hecha && opcionMenu('atrasada', CheckCircle, '#E2F1E5', '#2F6B3C', 'La hice, no la marqué', 'Anotas tus series de ese día', alAtrasada),
-            !hecha && !dia.extra && !dia.segunda && opcionMenu('cambiar', ArrowsClockwise, '#EFF0F2', '#454B54', 'Hice otra rutina', `Del ciclo${respaldos.length ? ' o tu Plan B' : ''}, en lugar de ${corto(base)}`, () => setPaso('cambiar')),
-            !dia.segunda && opcionMenu('sumar', Plus, '#E2F1E5', '#2F6B3C', 'Hice otra además', `${corto(base)} + otra rutina ese día`, () => setPaso('sumar')),
-            opcionMenu('cardio', Heartbeat, '#E7F1E9', '#46965A', 'Hice cardio o deporte', 'Lo sumas a ese día', alCardio),
+          {pasado && <div style={{ fontSize: 15, color: TEXT_MUTED, lineHeight: 1.4 }}>{`${fechaLarga(fecha)}. Puedes corregir hasta 7 días atrás.`}</div>}
+          <ListaHoja>{pasado ? [
+            !hecha && opcionMenu('atrasada', CheckCircle, 'La hice, no la marqué', 'Anotas tus series de ese día', alAtrasada),
+            !hecha && !dia.extra && !dia.segunda && opcionMenu('cambiar', ArrowsClockwise, 'Hice otra rutina', `Del ciclo${respaldos.length ? ' o tu Plan B' : ''}, en lugar de ${corto(base)}`, () => setPaso('cambiar')),
+            !dia.segunda && opcionMenu('sumar', Plus, 'Hice otra además', `${corto(base)} + otra rutina ese día`, () => setPaso('sumar')),
+            opcionMenu('cardio', Heart, 'Hice cardio o deporte', 'Lo sumas a ese día', alCardio),
           ] : [
-            !hecha && !dia.extra && !dia.segunda && opcionMenu('cambiar', ArrowsClockwise, '#EFF0F2', '#454B54', 'Cambiar por otra rutina', `${cuando === 'hoy' ? 'Hoy' : 'Ese día'} otra en vez de ${corto(base)}`, () => setPaso('cambiar')),
-            !dia.segunda && opcionMenu('sumar', Plus, '#E2F1E5', '#2F6B3C', 'Sumar otra rutina', `Haces las dos: ${corto(base)} + otra`, () => setPaso('sumar')),
-            fecha === hoy && !hecha && respaldos.length > 0 && opcionMenu('planb', House, '#FFF4D6', '#8A6A10', 'Plan B', `La de casa o de viaje, en lugar de ${corto(base)}`, () => setPaso('planb')),
-            fecha === hoy && opcionMenu('cardio', Heartbeat, '#E7F1E9', '#46965A', 'Cardio o deporte', 'Caminata, running, bici, fútbol…', alCardio),
-            puedeMover && opcionMenu('mover', ArrowsLeftRight, '#EFF0F2', '#454B54', 'Pasarla a otro día', `${cuando === 'hoy' ? 'Hoy no puedes' : 'Ese día no puedes'}: ${corto(base)} se mueve`, () => setPaso('mover')),
-          ].filter(Boolean)}
+            !hecha && !dia.extra && !dia.segunda && opcionMenu('cambiar', ArrowsClockwise, 'Cambiar por otra rutina', `${cuando === 'hoy' ? 'Hoy' : 'Ese día'} otra en vez de ${corto(base)}`, () => setPaso('cambiar')),
+            !dia.segunda && opcionMenu('sumar', Plus, 'Sumar otra rutina', `Haces las dos: ${corto(base)} + otra`, () => setPaso('sumar')),
+            fecha === hoy && !hecha && respaldos.length > 0 && opcionMenu('planb', House, 'Plan B', `La de casa o de viaje, en lugar de ${corto(base)}`, () => setPaso('planb')),
+            fecha === hoy && opcionMenu('cardio', Heart, 'Cardio o deporte', 'Caminata, running, bici, fútbol…', alCardio),
+            puedeMover && opcionMenu('mover', ArrowsLeftRight, 'Pasarla a otro día', `${cuando === 'hoy' ? 'Hoy no puedes' : 'Ese día no puedes'}: ${corto(base)} se mueve`, () => setPaso('mover')),
+          ].filter(Boolean)}</ListaHoja>
         </>)}
 
         {paso === 'cambiar' && lista('cambiar')}
@@ -2192,30 +2108,15 @@ function HojaCambiar({ fecha, dia, P, hoy, rutinas = [], musculosDe = {}, respal
         {paso === 'planb' && (<>
           {atras('menu')}
           <div style={{ fontSize: 14.5, color: TEXT_MUTED, lineHeight: 1.45 }}>Las que te dejó tu coach para cuando no puedes hacer la de siempre. Cuenta como tu entreno de hoy en lugar de {corto(base)}.</div>
-          {respaldos.map(r => (
-            <button key={r.id} data-respaldo={r.id} onClick={() => alRespaldo(r.id)} style={fila()}>
-              {icono(House, '#FFF4D6', '#8A6A10')}
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 16, fontWeight: 750 }}>{r.nombre}</span>
-                {(r.minutos || r.descripcion) && <span style={{ display: 'block', fontSize: 13, color: TEXT_MUTED, marginTop: 2 }}>{[r.minutos ? `~${r.minutos} min` : null, r.descripcion ? String(r.descripcion).slice(0, 70) : null].filter(Boolean).join(' · ')}</span>}
-              </span>
-              <CaretRight size={16} weight="bold" color={TEXT_LIGHT} />
-            </button>
-          ))}
+          <ListaHoja>{respaldos.map(r => <FilaHoja key={r.id} Icono={House} titulo={r.nombre} data-respaldo={r.id} alTocar={() => alRespaldo(r.id)} sub={[r.minutos ? `~${r.minutos} min` : null, r.descripcion ? String(r.descripcion).slice(0, 70) : null].filter(Boolean).join(' · ') || null} />)}</ListaHoja>
         </>)}
 
         {paso === 'mover' && (<>
           {atras('menu')}
           <div style={{ fontSize: 14, color: TEXT_MUTED }}>¿A qué día? Si ese día ya tiene rutina, eliges si las intercambias o haces las dos.</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {destinos.map(f => (
-              <button key={f} data-destino={f} onClick={() => alMover(f)} style={{ border: `1px solid ${BORDER}`, background: SURFACE, borderRadius: 12, padding: '8px 11px', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}>
-                <div style={{ fontSize: 14, fontWeight: 750, color: TEXT }}>{f === hoy ? 'Hoy' : diaCorto(f)}</div>
-                <div style={{ fontSize: 12, color: TEXT_LIGHT }}>{porFecha[f]?.rutina ? nombreCorto(porFecha[f].rutina.nombre) : 'libre'}</div>
-              </button>
-            ))}
-            {!destinos.length && <div style={{ fontSize: 13.5, color: TEXT_LIGHT }}>No quedan otros días cerca.</div>}
-          </div>
+          {destinos.length > 0
+            ? <ListaHoja>{destinos.map(f => <FilaDia key={f} f={f} hoy={hoy} dia={porFecha[f]} data-destino={f} alTocar={() => alMover(f)} />)}</ListaHoja>
+            : <div style={{ fontSize: 15, color: TEXT_MUTED }}>No quedan otros días cerca.</div>}
         </>)}
 
         {paso === 'que' && elegida && (<>
@@ -2227,25 +2128,25 @@ function HojaCambiar({ fecha, dia, P, hoy, rutinas = [], musculosDe = {}, respal
           </div>
           {d && <div style={{ fontSize: 13, fontWeight: 700, color: TEXT_MUTED, textAlign: 'center' }}>{corto(elegida)} estaba el {diaDe(d)} {Number(d.slice(8))}</div>}
           {modo === 'sumar' ? (<>
-            {d && radio('traer', `Traerla del ${diaDe(d)}`, `El ${diaDe(d)} queda libre para descansar. Tu semana sigue con las mismas rutinas.`, true)}
-            {radio('de_mas', 'Hacerla de más', d ? `El ${diaDe(d)} sigue con ${corto(elegida)}. Esta semana harías una más.` : 'Esta semana harías una más.')}
-            {!pasado && <div style={{ background: '#EFEDE7', borderRadius: 12, padding: '10px 12px', fontSize: 13, lineHeight: 1.45, color: '#3A3A3E' }}>Empieza por la que más te exige y descansa 5–10 min entre las dos. Si vas cansado, la segunda la puedes quitar.</div>}
+            <ListaHoja>{d && radio('traer', `Traerla del ${diaDe(d)}`, `El ${diaDe(d)} queda libre para descansar. Tu semana sigue con las mismas rutinas.`, true)}
+            {radio('de_mas', 'Hacerla de más', d ? `El ${diaDe(d)} sigue con ${corto(elegida)}. Esta semana harías una más.` : 'Esta semana harías una más.')}</ListaHoja>
+            {!pasado && <div style={{ fontSize: 14.5, lineHeight: 1.45, color: TEXT_MUTED, padding: '0 4px' }}>Empieza por la que más te exige y descansa 5–10 min entre las dos. Si vas cansado, la segunda la puedes quitar.</div>}
             <button data-confirmar-cambio onClick={() => alSumar(elegida.id, opcion === 'traer')} style={{ ...botonPrimario, background: TEXT, marginTop: 4 }}>
               {pasado ? `Anotar ${corto(elegida)} ese día` : `Sumar ${corto(elegida)} ${fecha === hoy ? 'a hoy' : 'a ese día'}`}
             </button>
           </>) : (<>
-            {radio('intercambiar', 'Intercambiarlas', d ? `${corto(base)} pasa al ${diaDe(d)}. Tu semana queda con las mismas rutinas.` : `${corto(elegida)} no está en esta semana.`, !!d, !d)}
+            <ListaHoja>{radio('intercambiar', 'Intercambiarlas', d ? `${corto(base)} pasa al ${diaDe(d)}. Tu semana queda con las mismas rutinas.` : `${corto(elegida)} no está en esta semana.`, !!d, !d)}
             {radio('otro_dia', `${corto(base)} a otro día`, libres.length ? 'Eliges uno libre de esta semana.' : 'No quedan días libres esta semana.', false, !libres.length)}
+            {radio('quitar', `Esta semana no hago ${corto(base)}`, 'La quitas de esta semana. Tu coach lo ve.')}</ListaHoja>
             {opcion === 'otro_dia' && libres.length > 0 && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: -2 }}>
                 {libres.map(f => (
-                  <button key={f} data-libre={f} onClick={() => setDestino(f)} style={{ border: destino === f ? `2px solid ${TEXT}` : `1px solid ${BORDER}`, background: SURFACE, borderRadius: 12, padding: '7px 11px', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 750, color: TEXT }}>
+                  <button key={f} data-libre={f} onClick={() => setDestino(f)} style={pastillaHoja(destino === f)}>
                     {f === hoy ? 'Hoy' : diaCorto(f)}
                   </button>
                 ))}
               </div>
             )}
-            {radio('quitar', `Esta semana no hago ${corto(base)}`, 'La quitas de esta semana. Tu coach lo ve.')}
             <button data-confirmar-cambio disabled={opcion === 'otro_dia' && !destino} onClick={() => alCambiar(elegida.id, opcion, opcion === 'otro_dia' ? destino : undefined)}
               style={{ ...botonPrimario, background: TEXT, marginTop: 4, opacity: opcion === 'otro_dia' && !destino ? 0.5 : 1 }}>
               {pasado ? `Anotar ${corto(elegida)} ese día` : `Hacer ${corto(elegida)} ${fecha === hoy ? 'hoy' : 'ese día'}`}
@@ -2277,42 +2178,36 @@ function HojaSoltar({ de, P, hoy, porFecha = {}, musculosDe = {}, libres = [], a
   const hecha = dest.estado === 'completada', reemplazo = !!dest.hecho?.reemplazo;
   const mias = new Set(musculosDe[dest.rutina.id] || []);
   const iguales = (musculosDe[origen.rutina.id] || []).filter(m => mias.has(m)).length >= 2;
-  const opcion = (k, I, fondo, color, titulo, sub, onClick, ojo = null) => (
-    <button key={k} data-soltar={k} onClick={onClick} style={{
-      display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '13px 14px', borderRadius: 20, border: '1px solid rgba(31,31,31,0.10)',
-      background: '#fff', color: TEXT, fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)',
-    }}>
-      <span style={{ width: 42, height: 42, borderRadius: 12, background: fondo, color, display: 'grid', placeItems: 'center', flex: 'none' }}><I size={20} weight="bold" /></span>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 16, fontWeight: 750 }}>{titulo}</span>
-        <span style={{ display: 'block', fontSize: 14, color: TEXT_MUTED, marginTop: 2, lineHeight: 1.35 }}>{sub}</span>
-        {ojo && <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: '#8A4B08', marginTop: 4, lineHeight: 1.35 }}>{ojo}</span>}
-      </span>
-      <CaretRight size={16} weight="bold" color={TEXT_LIGHT} />
-    </button>
-  );
+  const opcion = (k, I, titulo, sub, onClick, ojo = null) => <FilaHoja key={k} Icono={I} titulo={titulo} sub={sub} data-soltar={k} alTocar={onClick}
+    extra={ojo && <span style={{ display: 'block', fontSize: 14.5, fontWeight: 650, color: '#8A4B08', marginTop: 3, lineHeight: 1.3 }}>{ojo}</span>} />;
   const c = de.choque;
   return (
     <Hoja abierta alCerrar={alCerrar} titulo={paso === 'otra' ? `¿Qué pasa con la otra? · ${nEsta.replace(' · ', ': ')}` : `${dia} ya ${pasado ? 'tenía' : 'tiene'} · ${nEsta.replace(' · ', ': ')}`} alto="80vh">
       <div data-hoja-soltar={paso} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {paso === 'menu' && (<>
           <div style={{ fontSize: 14.5, color: TEXT_MUTED, marginTop: -4, lineHeight: 1.45 }}>¿Qué hacemos con {nLlega}?</div>
-          {!hecha && opcion('intercambiar', ArrowsLeftRight, '#EFF0F2', '#454B54', 'Intercambiarlas', `${esta} ${aDonde}. Tu semana queda con las mismas rutinas.`, alIntercambiar)}
-          {!dest.segunda && !reemplazo && opcion('las_dos', Plus, '#E2F1E5', '#2F6B3C', 'Hacer las dos', `${dia}: ${esta} + ${llega}. ${deDonde} queda libre.`, alLasDos, iguales ? 'Trabajan los mismos músculos: va a ser pesado.' : null)}
-          {!hecha && !dest.segunda && !reemplazo && opcion('solo', ArrowsClockwise, '#EFF0F2', '#454B54', `Solo ${llega}`, `${esta} pasa a otro día, o no la haces esta semana.`, () => setPaso('otra'))}
+          <ListaHoja>{!hecha && opcion('intercambiar', ArrowsLeftRight, 'Intercambiarlas', `${esta} ${aDonde}. Tu semana queda con las mismas rutinas.`, alIntercambiar)}
+          {!dest.segunda && !reemplazo && opcion('las_dos', Plus, 'Hacer las dos', `${dia}: ${esta} + ${llega}. ${deDonde} queda libre.`, alLasDos, iguales ? 'Trabajan los mismos músculos: va a ser pesado.' : null)}
+          {!hecha && !dest.segunda && !reemplazo && opcion('solo', ArrowsClockwise, `Solo ${llega}`, `${esta} pasa a otro día, o no la haces esta semana.`, () => setPaso('otra'))}</ListaHoja>
           {c && <div data-soltar-ojo style={{ fontSize: 14, color: TEXT_MUTED, lineHeight: 1.45, padding: '2px 4px' }}><b style={{ color: TEXT }}>Ten en cuenta:</b> el {c.dia} haces {c.rutina}, que trabaja lo mismo que {llega}. Lo ideal es dejar un día de descanso entre las dos.</div>}
         </>)}
         {paso === 'otra' && (<>
-          <button onClick={() => setPaso('menu')} style={{ alignSelf: 'flex-start', border: 'none', background: 'none', padding: '6px 0', marginTop: -10, fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: TEXT, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-            <CaretLeft size={14} weight="bold" /> Atrás
-          </button>
-          {libres.map(f => opcion(f, CalendarBlank, '#E2F1E5', '#2F6B3C', `Pasarla ${f === hoy ? 'a hoy' : `al ${diaDe(f)} ${Number(f.slice(8))}`}`, 'Ese día está libre.', () => alSolo(f)))}
-          {opcion('quitar', X, '#EFF0F2', '#454B54', 'Esta semana no la hago', 'La quitas de esta semana. Tu coach lo ve.', () => alSolo(null))}
+          <AtrasHoja onClick={() => setPaso('menu')} />
+          <ListaHoja>{libres.map(f => opcion(f, CalendarBlank, `Pasarla ${f === hoy ? 'a hoy' : `al ${diaDe(f)} ${Number(f.slice(8))}`}`, 'Ese día está libre.', () => alSolo(f)))}
+          {opcion('quitar', X, 'Esta semana no la hago', 'La quitas de esta semana. Tu coach lo ve.', () => alSolo(null))}</ListaHoja>
         </>)}
       </div>
     </Hoja>
   );
 }
+
+const AtrasHoja = ({ onClick }) => (
+  <button type="button" onClick={onClick} style={{ alignSelf: 'flex-start', minHeight: 44, border: 'none', background: 'none', padding: '0 12px 0 0', margin: '-10px 0 -6px', fontFamily: 'inherit', fontSize: 16, fontWeight: 700, color: '#2F6CC4', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+    <CaretLeft size={16} weight="bold" /> Atrás
+  </button>
+);
+const TituloGrupo = ({ children }) => <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: TEXT, marginTop: 8 }}>{children}</div>;
+const FilaDia = ({ f, hoy, dia, ...resto }) => <FilaHoja {...resto} titulo={f === hoy ? 'Hoy' : fechaLarga(f)} sub={dia?.rutina ? `Tiene ${corto(dia.rutina)}` : 'Está libre'} />;
 
 const cajaDia = {
   display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderRadius: 20, background: '#fff', color: TEXT_MUTED,
@@ -2321,25 +2216,21 @@ const cajaDia = {
 
 // Lo que hay que saber antes de mover o añadir, en viñetas que se leen.
 function TenEnCuenta() {
-  const P = paleta(true);
   const items = [
-    ['Mover', 'Mantén el dedo sobre una rutina y arrástrala a otro día. Si ese día ya tiene rutina, eliges: intercambiarlas, hacer las dos o dejar solo una. También la de un día que ya pasó: si lo perdiste, la mueves para compensar.'],
-    ['Añadir', 'Toca un día: en uno libre de esta semana añades una rutina, y en cualquier día que ya llegó, cardio o deporte. Hoy también puedes hacer una de tus rutinas de respaldo en lugar de la del día.'],
-    ['Tu plan no cambia', 'Mover o añadir solo cambia esos días. El plan que armó tu coach sigue igual.'],
-    ['Descanso', 'No repitas los mismos músculos dos días seguidos: deja al menos un día entre rutinas que trabajan lo mismo (por ejemplo, dos días de pierna seguidos). Si pasa, la app te avisa.'],
+    [ArrowsLeftRight, 'Mover', 'Mantén el dedo sobre una rutina y arrástrala a otro día. Si ese día ya tiene una, eliges: intercambiarlas, hacer las dos o dejar solo una. También puedes mover la de un día que ya pasó.'],
+    [Plus, 'Añadir', 'Toca un día. En uno libre añades una rutina; en uno que ya llegó, cardio o deporte. Hoy también puedes hacer una de respaldo.'],
+    [CalendarBlank, 'Tu plan no cambia', 'Solo cambian esos días. El plan que armó tu coach sigue igual.'],
+    [Moon, 'Descanso', 'No repitas los mismos músculos dos días seguidos: deja al menos un día entre medio. Si pasa, la app te avisa.'],
   ];
   return (
-    <div data-ten-en-cuenta style={{ marginTop: 12, background: '#fff', borderRadius: 20, padding: '14px 14px 10px', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
-      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 800, color: P.ink, background: P.tint, borderRadius: 999, padding: '4px 10px' }}>Léelo · ten en cuenta</div>
-      <ul style={{ margin: '10px 0 0', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {items.map(([t, d]) => (
-          <li key={t} style={{ display: 'flex', gap: 9, fontSize: 14, color: TEXT_MUTED, lineHeight: 1.42 }}>
-            <span style={{ width: 6, height: 6, borderRadius: 99, background: P.base, flex: 'none', marginTop: 8 }} />
-            <span><b style={{ color: TEXT }}>{t}.</b> {d}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ListaHoja data-ten-en-cuenta>
+      {items.map(([I, t, d]) => (
+        <div key={t} style={{ display: 'flex', gap: 15, padding: '15px 0', fontSize: 15, color: TEXT_MUTED, lineHeight: 1.42 }}>
+          <I size={23} color={TEXT} style={{ flex: 'none' }} aria-hidden="true" />
+          <span><b style={{ display: 'block', fontSize: 16.5, fontWeight: 700, color: TEXT, marginBottom: 2 }}>{t}</b>{d}</span>
+        </div>
+      ))}
+    </ListaHoja>
   );
 }
 

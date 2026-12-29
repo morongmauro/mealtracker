@@ -10,6 +10,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { MagnifyingGlass, SlidersHorizontal, X } from '@phosphor-icons/react';
+import { CabezaMarcaCompacta, CREMA_HOJA, GrupoHoja, pastillaHoja, botonHoja } from './entrenoUI.jsx';
 
 const TEXT = '#1F1F1F', MUTED = '#6E6E73';
 
@@ -41,35 +42,24 @@ export function BarraBusca({ valor, alCambiar, placeholder = 'Buscar', nFiltros 
 }
 
 // grupos: [{ titulo, valor, ops: [[valor, texto]], alElegir(valor) }]
-export function HojaFiltros({ abierta, titulo = 'Filtros', grupos = [], alCerrar, alLimpiar = null, acento = '#EE8434' }) {
+// `cuantos`: lo que queda con lo elegido → «Ver 16 ejercicios».
+export function HojaFiltros({ abierta, titulo = 'Filtros', grupos = [], alCerrar, alLimpiar = null, listo = 'Listo', tono = 'entreno', ...resto }) {
   if (!abierta) return null;
-  const hay = grupos.some(g => g.valor !== g.ops[0]?.[0]);
+  const hay = grupos.some(g => g.ops && g.valor !== g.ops[0]?.[0]);
   return createPortal(
-    <div data-hoja-filtros onClick={(e) => { if (e.target === e.currentTarget) alCerrar(); }} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(31,31,31,.38)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: 'inherit' }}>
-      <div role="dialog" aria-label={titulo} style={{ width: '100%', maxWidth: 560, maxHeight: '80vh', overflow: 'auto', background: '#F3F1EB', borderRadius: '26px 26px 0 0', padding: '14px 20px calc(112px + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box' }}>
-        <div style={{ width: 40, height: 5, borderRadius: 12, background: '#D6D1C7', margin: '0 auto 12px' }} />
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 18, fontWeight: 800, color: TEXT }}>{titulo}</span>
-          <button type="button" onClick={alCerrar} aria-label="Cerrar" style={{ border: 0, background: 'rgba(118,118,128,.16)', borderRadius: 99, width: 30, height: 30, display: 'grid', placeItems: 'center', cursor: 'pointer' }}><X size={14} /></button>
+    <div data-hoja-filtros {...resto} onClick={(e) => { if (e.target === e.currentTarget) alCerrar(); }} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(31,31,31,.38)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', fontFamily: 'inherit' }}>
+      <div role="dialog" aria-modal="true" aria-label={titulo} style={{ width: '100%', maxWidth: 560, maxHeight: '86vh', overflow: 'hidden', background: CREMA_HOJA, borderRadius: '32px 32px 0 0', display: 'flex', flexDirection: 'column' }}>
+        <CabezaMarcaCompacta nombre={titulo} alCerrar={alCerrar} tono={tono} margen="9px 20px 2px" />
+        <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '0 20px 8px' }}>
+          {grupos.map(g => (
+            <GrupoHoja key={g.titulo} titulo={g.titulo}>
+              {g.ops.map(([v, t]) => <button key={String(v)} type="button" aria-pressed={g.alElegir ? g.valor === v : undefined} onClick={() => g.alElegir ? g.alElegir(v) : g.alIr(v)} style={pastillaHoja(!!g.alElegir && g.valor === v)}>{t}</button>)}
+            </GrupoHoja>
+          ))}
         </div>
-        {grupos.map(g => (
-          <div key={g.titulo} data-grupo-filtro={g.titulo}>
-            <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '.05em', textTransform: 'uppercase', color: MUTED, margin: '16px 0 8px' }}>{g.titulo}</div>
-            <div style={{ display: 'grid', gap: 8 }}>
-              {g.ops.map(([v, t]) => {
-                const on = g.valor === v;
-                return (
-                  <button key={String(v)} type="button" aria-pressed={on} onClick={() => g.alElegir(v)} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left', border: `1.5px solid ${on ? acento : '#DDD6CA'}`, background: '#fff', borderRadius: 20, padding: '13px 14px', fontFamily: 'inherit', fontSize: 16, fontWeight: 650, color: TEXT, cursor: 'pointer' }}>
-                    <i style={{ width: 20, height: 20, borderRadius: '50%', border: `2px solid ${on ? acento : '#C9C2B6'}`, background: on ? acento : 'transparent', boxShadow: on ? 'inset 0 0 0 4px #fff' : 'none', flex: 'none', boxSizing: 'border-box' }} />{t}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 18 }}>
-          {hay && alLimpiar ? <button type="button" onClick={alLimpiar} style={{ border: 0, background: 'none', padding: 0, fontFamily: 'inherit', fontSize: 15, fontWeight: 700, color: TEXT, textDecoration: 'underline', cursor: 'pointer' }}>Quitar filtros</button> : <span />}
-          <button type="button" onClick={alCerrar} style={{ border: 0, background: TEXT, color: '#fff', borderRadius: 999, padding: '12px 22px', fontFamily: 'inherit', fontSize: 15.5, fontWeight: 750, cursor: 'pointer' }}>Listo</button>
+        <div style={{ flex: 'none', padding: '14px 20px calc(24px + env(safe-area-inset-bottom, 0px))' }}>
+          <button type="button" data-filtros-listo onClick={alCerrar} style={botonHoja}>{listo}</button>
+          {hay && alLimpiar && <button type="button" onClick={alLimpiar} style={{ display: 'block', margin: '6px auto -8px', minHeight: 44, border: 0, background: 'none', padding: '0 14px', fontFamily: 'inherit', fontSize: 15.5, fontWeight: 700, color: '#2F6CC4', cursor: 'pointer' }}>Quitar filtros</button>}
         </div>
       </div>
     </div>, document.body,

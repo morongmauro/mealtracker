@@ -17,7 +17,6 @@ import { v2Activa } from './v2.js';
 import { SlidersHorizontal, CalendarBlank, MagnifyingGlass, Star as EstrellaV2 } from '@phosphor-icons/react';
 import { idsFavoritas, marcarFavorita, EVENTO_FAVORITAS } from './recetasFavoritas.js';
 import { lote25 } from './vistaApp.js';
-import { CabezaMarcaCompacta } from './entrenoUI.jsx';
 import { DetalleRecetaV3, CocinarReceta } from './RecetaV3.jsx';
 
 // El acento del Recetario sale de variables CSS: con la visual nueva
@@ -3591,47 +3590,14 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
       </div>
       {/* Por portal: dentro del Recetario (z-38) la barra de secciones
           (z-45) le tapaba los botones de abajo. */}
-      {avanzada && createPortal(
-        <div className="fixed inset-0 z-[60] flex items-end justify-center" style={{ background: 'rgba(31,31,31,0.38)' }} onClick={() => setAvanzada(false)}>
-          <div data-busqueda-avanzada onClick={(e) => e.stopPropagation()} className="w-full max-w-xl" style={{
-            background: lote25() ? '#FFFFFF' : '#F6F4EE', borderRadius: '28px 28px 0 0', padding: '10px 18px calc(24px + env(safe-area-inset-bottom, 0px))', overflowX: 'hidden',
-            boxShadow: '0 -8px 40px rgba(0,0,0,0.16)', maxHeight: '82vh', overflowY: 'auto',
-          }}>
-            {lote25() ? <div style={{ margin: '-10px -18px 4px' }}><CabezaMarcaCompacta tono="comida" etiqueta="Recetario" nombre="Búsqueda avanzada" alCerrar={() => setAvanzada(false)} /></div> : (<>
-            <div style={{ width: 40, height: 4, borderRadius: 99, background: '#DDD8CC', margin: '0 auto 12px' }} />
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div>
-                <div style={{ fontSize: 13, fontWeight: 650, color: ACCENT_DARK }}>Recetario</div>
-                <div style={{ fontSize: 21, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em' }}>Búsqueda avanzada</div>
-              </div>
-              <button onClick={() => setAvanzada(false)} aria-label="Cerrar" style={{ width: 38, height: 38, borderRadius: 99, border: 'none', background: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer' }}><X size={16} style={{ color: TEXT_MUTED }} /></button>
-            </div>
-            </>)}
-            <div style={{ fontSize: 13, fontWeight: 700, color: TEXT_MUTED, margin: '16px 2px 8px' }}>Tipo de comida</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              {SLOT_FILTERS.map(f => (
-                <button key={f.key} onClick={() => { haptic(4); setFilterSlot(f.key); }} aria-pressed={filterSlot === f.key} style={opcionV2(filterSlot === f.key)}>{f.label}</button>
-              ))}
-            </div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: TEXT_MUTED, margin: '16px 2px 8px' }}>Vegetales</div>
-            <div data-filtro-vegetales style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-              {VEG_FILTROS.map(o => (
-                <button key={o.k || 'todas'} onClick={() => { haptic(4); setVeg(o.k); }} aria-pressed={veg === o.k} style={{ ...opcionV2(veg === o.k), fontSize: 13.5 }}>{o.l}</button>
-              ))}
-            </div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: TEXT_MUTED, margin: '16px 2px 8px' }}>Ordenar según</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              {[{ k: 'reco', l: 'Recomendadas' }, { k: 'rapidos', l: 'Rápidas' }, { k: 'economicos', l: 'Económicas' }, { k: 'proteina', l: 'Alta proteína' }].map(o => (
-                <button key={o.k} onClick={() => { haptic(4); setSort(o.k); }} aria-pressed={sort === o.k} style={opcionV2(sort === o.k)}>{o.l}</button>
-              ))}
-            </div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
-              <button onClick={() => { setFilterSlot('todas'); setSort('reco'); setVeg(''); setSoloFav(false); }} style={{ flex: 1, height: 48, borderRadius: 20, border: 'none', background: '#fff', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, color: TEXT, cursor: 'pointer' }}>Limpiar</button>
-              <button onClick={() => setAvanzada(false)} style={{ flex: 2, height: 48, borderRadius: 20, border: 'none', background: TEXT, fontFamily: 'inherit', fontSize: 15, fontWeight: 700, color: '#fff', cursor: 'pointer' }}>Ver {list.length} recetas</button>
-            </div>
-          </div>
-        </div>, document.body
-      )}
+      <HojaFiltros data-busqueda-avanzada abierta={avanzada} titulo="Filtrar recetas" tono="comida" alCerrar={() => setAvanzada(false)}
+        listo={list.length === 1 ? 'Ver 1 receta' : list.length ? `Ver ${list.length} recetas` : 'Ninguna con esos filtros'}
+        alLimpiar={() => { setFilterSlot('todas'); setSort('reco'); setVeg(''); setSoloFav(false); }}
+        grupos={[
+          { titulo: 'Tipo de comida', valor: filterSlot, ops: SLOT_FILTERS.map(f => [f.key, f.label]), alElegir: (k) => { haptic(4); setFilterSlot(k); } },
+          { titulo: 'Vegetales', valor: veg, ops: VEG_FILTROS.map(o => [o.k, o.l]), alElegir: (k) => { haptic(4); setVeg(k); } },
+          { titulo: 'Ordenar según', valor: sort, ops: [['reco', 'Recomendadas'], ['rapidos', 'Rápidas'], ['economicos', 'Económicas'], ['proteina', 'Alta proteína']], alElegir: (k) => { haptic(4); setSort(k); } },
+        ]} />
       {filtrosOverlay}
       {mercadoOverlay}
       {armadorOverlay}

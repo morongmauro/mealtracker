@@ -42,7 +42,7 @@ export default function AprendeHoy({ nombre, alAbrir, arriba }) {
         // pocas piezas vistas el % redondeaba a 0 y parecía que no contaba.
         aro={{ ...(conAro ? { frac: avance.total ? avance.vistas / avance.total : 0, centro: `${avance.vistas}/${avance.total}` } : { frac: 0, centro: '—' }), pie: 'Material visto', alTocar: () => setExplicarAro(true) }} />
       {explicarAro && (
-        <ExplicacionAro titulo="Tu aprendizaje" grande={conAro ? `${avance.vistas}/${avance.total}` : '—'} alCerrar={() => setExplicarAro(false)}
+        <ExplicacionAro color="#EE8434" titulo="Tu aprendizaje" grande={conAro ? `${avance.vistas}/${avance.total}` : '—'} alCerrar={() => setExplicarAro(false)}
           que={conAro ? `del material visto: ${avance.vistas} de ${avance.total} piezas` : 'todavía no tengo tu avance'}
           partes={conAro ? (avance.bloques || []).map(b => ({ nombre: b.titulo || b.k, valor: `${b.vistas}/${b.total}` })) : []}
           nota="Es de todo el programa, no de la semana. Cuenta las cápsulas: lo indispensable. La guía y los videos son sugeridos, para profundizar y no entran en este número." />

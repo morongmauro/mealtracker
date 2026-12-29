@@ -226,7 +226,9 @@ export function Fallo({ motivo, alReintentar }) {
 // Entrenamiento, como las cabeceras, con la foto del ejercicio (o un ícono),
 // qué ventana es y el nombre en grande. Así se siente de la app y no una
 // ventana genérica. { etiqueta, nombre, chico?, foto?, Icono?, colorEtiqueta? }
-export function Hoja({ abierta, alCerrar, titulo, children, alto = '86vh', marca = null, tono = 'entreno' }) {
+// Al pasar de una pregunta a otra dentro de la misma hoja se empieza desde
+// arriba (si no, la lista nueva salía ya corrida).
+export function Hoja({ abierta, alCerrar, titulo, children, alto = '86vh', marca = null, segunda = null, cabeza = null, tono = 'entreno' }) {
   const L25 = lote25();
   // Lote 25: la hoja se cierra arrastrándola hacia abajo desde su cabecera,
   // con inercia: si baja más de 110 px o va rápido, se va; si no, vuelve.
@@ -271,6 +273,7 @@ export function Hoja({ abierta, alCerrar, titulo, children, alto = '86vh', marca
   // cada medio segundo con el descanso en marcha). Si el efecto de abrir
   // dependiera de ella, se repetía —con su vibración— una y otra vez, y en el
   // iPhone esa vibración le quita el foco al campo: el teclado se cerraba solo.
+  useEffect(() => { const sc = panel.current && panel.current.querySelector('[data-hoja-scroll]'); if (sc) sc.scrollTop = 0; }, [titulo]);
   const cerrarRef = useRef(alCerrar);
   cerrarRef.current = alCerrar;
   useEffect(() => {
@@ -385,15 +388,15 @@ export function Hoja({ abierta, alCerrar, titulo, children, alto = '86vh', marca
         onClick={(e) => e.stopPropagation()}
         role="dialog" aria-modal="true" aria-label={titulo || 'Detalle'}
         style={{
-          background: SURFACE, width: '100%', maxWidth: 560,
-          borderRadius: L25 ? '28px 28px var(--mt-hoja-radio-abajo, 0px) var(--mt-hoja-radio-abajo, 0px)' : '22px 22px 0 0', boxShadow: SHADOW_OVERLAY,
+          background: L25 ? CREMA_HOJA : SURFACE, width: '100%', maxWidth: 560,
+          borderRadius: L25 ? '32px 32px var(--mt-hoja-radio-abajo, 0px) var(--mt-hoja-radio-abajo, 0px)' : '22px 22px 0 0', boxShadow: SHADOW_OVERLAY,
           maxHeight: `min(${alto}, calc(100dvh - 24px - var(--mt-reloj-alto, 0px)))`, display: 'flex', flexDirection: 'column', overflow: 'hidden',
         }}>
         {/* La barrita de arrastre va en su propia fila, no superpuesta: al
             posicionarla absoluta sobre la cabecera se cruzaba encima del
             título de los ejercicios con nombre largo. */}
         {L25 ? <div data-hoja-agarre onTouchStart={alEmpezar} onTouchMove={alMover} onTouchEnd={alSoltar} onTouchCancel={alSoltar} style={{ touchAction: 'none' }}>
-            <CabezaMarcaCompacta tono={tono} alCerrar={() => { vibrar('tic'); alCerrar?.(); }} {...(marca || partirTitulo(titulo))} /></div> : marca ? <CabezaMarca marca={marca} alCerrar={alCerrar} /> : (<>
+            {cabeza ? cabeza(() => { vibrar('tic'); alCerrar?.(); }) : <CabezaMarcaCompacta tono={tono} alCerrar={() => { vibrar('tic'); alCerrar?.(); }} {...(marca || partirTitulo(titulo))} segunda={segunda} />}</div> : marca ? <CabezaMarca marca={marca} alCerrar={alCerrar} /> : (<>
         <div style={{ padding: '8px 0 0', flexShrink: 0 }}>
           <div style={{ width: 36, height: 4, borderRadius: 999, background: BORDER, margin: '0 auto' }} />
         </div>
@@ -416,7 +419,7 @@ export function Hoja({ abierta, alCerrar, titulo, children, alto = '86vh', marca
           // Con el reloj del descanso encima (--mt-reloj-alto), lo último de
           // la hoja queda por arriba de la barra negra.
           // (La hoja ya se levanta sobre el reloj; con teclado no hace falta el margen de abajo.)
-          padding: '16px 18px calc(26px + env(safe-area-inset-bottom, 0px))',
+          padding: L25 ? '4px 20px calc(28px + env(safe-area-inset-bottom, 0px))' : '16px 18px calc(26px + env(safe-area-inset-bottom, 0px))',
           overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', touchAction: 'pan-y',
         }}>{children}</div>
       </div>
@@ -426,50 +429,90 @@ export function Hoja({ abierta, alCerrar, titulo, children, alto = '86vh', marca
 }
 
 // La cabecera de marca de la hoja (ver `marca` arriba).
-export const FONDO_TARJETA_HOJA = '#F6F6F8';
+export const FONDO_TARJETA_HOJA = '#fff';
 
-// Lote 25 · la marca arriba en TODAS las hojas, compacta: una franja baja del
-// color del módulo con la barrita, qué ventana es (chico) y el nombre (16 px).
-// Más baja que la de antes para que se sienta sutil.
-export const TONOS_HOJA = {
-  entreno: { fondo: 'linear-gradient(180deg, #D5D8DD 0%, #E7E9EC 100%)', tinta: '#4A5059' },
-  comida:  { fondo: 'linear-gradient(180deg, #CFE4D5 0%, #E5F0E8 100%)', tinta: '#2F6B3E' },
-  dash:    { fondo: 'linear-gradient(180deg, #D3E2F6 0%, #E7EFFA 100%)', tinta: '#2D62B0' },
-  aprende: { fondo: 'linear-gradient(180deg, #F6DBC4 0%, #FBEADC 100%)', tinta: '#B5561A' },
-};
-// «Historial · Bench Press» → etiqueta «Historial» y nombre «Bench Press».
+// ── EL ESTILO ÚNICO DE LAS VENTANAS (dic 2026) ─────────────────────────────
+// Todas las que suben desde abajo son iguales: fondo crema, título grande como
+// el de las páginas (primera línea en negro, segunda en el color de la
+// sección), una X blanca de 42 y lo de adentro en UNA tarjeta blanca con
+// líneas, sin cajas dentro de cajas.
+export const CREMA_HOJA = '#F7F6F2';
+export const SOMBRA_HOJA = '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)';
+export const TINTA_HOJA = { entreno: '#7D5F00', comida: '#2F7A43', dash: '#2F6CC4', aprende: '#A8460B' };
+export const tarjetaLista = { background: '#fff', borderRadius: 24, boxShadow: SOMBRA_HOJA, padding: '2px 18px', overflow: 'hidden' };
+export const Agarre = ({ claro = false }) => <div aria-hidden="true" style={{ width: 38, height: 5, borderRadius: 999, background: claro ? 'rgba(255,255,255,0.8)' : '#D8D4C9', margin: '0 auto' }} />;
+export function EquisHoja({ alCerrar, rapido = false, style }) {
+  return (
+    <button type="button" aria-label="Cerrar"
+      {...(rapido ? { onPointerDown: (e) => { e.preventDefault(); rapido(); }, onClick: (e) => e.preventDefault() } : { onClick: alCerrar })}
+      style={{
+        border: 'none', background: '#fff', width: 42, height: 42, borderRadius: 999, cursor: 'pointer', flex: 'none', display: 'grid', placeItems: 'center', padding: 0,
+        color: TEXT, boxShadow: '0 1px 2px rgba(40,40,30,0.08), 0 6px 16px rgba(60,60,40,0.12)', touchAction: 'manipulation', ...style,
+      }}>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+    </button>
+  );
+}
+// Las líneas de una lista: `<ListaHoja>` con `<FilaHoja>` adentro.
+export function ListaHoja({ children, style, ...resto }) {
+  return <div data-lista-hoja {...resto} style={{ ...tarjetaLista, ...style }}><style>{'[data-lista-hoja]>*+*{border-top:1px solid #EFECE5!important}'}</style>{children}</div>;
+}
+export function FilaHoja({ Icono, titulo, sub, extra, alTocar, final, ...resto }) {
+  return (
+    <button type="button" onClick={alTocar} {...resto} style={{
+      display: 'flex', alignItems: 'center', gap: 15, width: '100%', minHeight: 62, padding: '12px 0', border: 0, borderRadius: 0, background: 'none',
+      color: TEXT, fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer',
+    }}>
+      {Icono && <Icono size={23} style={{ flex: 'none' }} aria-hidden="true" />}
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: 16.5, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.25 }}>{titulo}</span>
+        {sub && <span style={{ display: 'block', fontSize: 14.5, color: TEXT_MUTED, lineHeight: 1.3, marginTop: 2 }}>{sub}</span>}
+        {extra}
+      </span>
+      {final !== undefined ? final : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#A8A49A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>}
+    </button>
+  );
+}
+// Las pastillas de elegir (filtros): blanca, y negra la que está puesta.
+export const pastillaHoja = (on) => ({
+  minHeight: 44, padding: '0 17px', borderRadius: 999, border: 0, background: on ? TEXT : '#fff', color: on ? '#fff' : TEXT, boxShadow: on ? 'none' : '0 1px 2px rgba(40,40,30,0.08)',
+  fontFamily: 'inherit', fontSize: 15.5, fontWeight: 650, cursor: 'pointer', textAlign: 'left',
+});
+export const botonHoja = { width: '100%', minHeight: 54, border: 0, borderRadius: 999, background: TEXT, color: '#fff', fontFamily: 'inherit', fontSize: 17, fontWeight: 700, cursor: 'pointer' };
+export function GrupoHoja({ titulo, children }) {
+  return <div data-grupo-filtro={titulo}><div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: TEXT, margin: '18px 0 10px' }}>{titulo}</div><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{children}</div></div>;
+}
+
+// «Historial · Bench Press» → «Historial» y «Bench Press».
 export function partirTitulo(titulo) {
   const t = String(titulo || '');
   const i = t.indexOf(' · ');
   return i > 0 ? { etiqueta: t.slice(0, i), nombre: t.slice(i + 3) } : { etiqueta: null, nombre: t };
 }
-export function CabezaMarcaCompacta({ etiqueta, nombre, chico, foto, Icono, alCerrar, tono = 'entreno', colorEtiqueta = null }) {
-  const T = TONOS_HOJA[tono] || TONOS_HOJA.entreno;
+// Lo que solo dice dónde estás no va en el título: ya se sabe.
+const DE_SITIO = /^(configuraci[oó]n|ajustes|registro|recetario|calendario|fotos|qu[eé] mide)$/i;
+export function CabezaMarcaCompacta({ etiqueta, nombre, segunda, chico, foto, alCerrar, rapido, tono = 'entreno', margen = '9px 20px 14px' }) {
+  const t = etiqueta && !DE_SITIO.test(etiqueta) ? [etiqueta, foto ? null : nombre] : [nombre, null];
+  const dos = segunda || t[1];
   return (
-    <div data-hoja-marca data-hoja-compacta style={{ background: T.fondo, padding: '6px 16px 10px', flexShrink: 0 }}>
-      <div style={{ width: 32, height: 4, borderRadius: 999, background: 'rgba(255,255,255,0.75)', margin: '0 auto 6px' }} />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        {(foto || Icono) && (
-          <span aria-hidden="true" style={{
-            width: foto ? 40 : 30, height: 30, borderRadius: 12, overflow: 'hidden', flex: 'none',
-            background: foto ? '#9AA08F' : 'rgba(255,255,255,0.75)', display: 'grid', placeItems: 'center',
-          }}>
-            {foto ? <img src={foto} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-              : <Icono size={17} color="#1D1D1F" />}
-          </span>
-        )}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          {etiqueta && <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: colorEtiqueta || T.tinta, lineHeight: 1.2 }}>{etiqueta}</div>}
-          <div data-hoja-nombre style={{ fontSize: 17, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.2, color: '#1D1D1F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nombre}</div>
-          {chico && <div style={{ fontSize: 13, color: '#5F6670', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{chico}</div>}
+    <div data-hoja-marca data-hoja-compacta style={{ background: CREMA_HOJA, padding: margen, flexShrink: 0 }}>
+      <div style={{ marginBottom: 14 }}><Agarre /></div>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
+        <div style={{ flex: 1, minWidth: 0, fontSize: 26, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1, color: TEXT, paddingTop: 5, overflowWrap: 'anywhere' }}>
+          <span {...(foto || dos === nombre ? {} : { 'data-hoja-nombre': '' })}>{t[0]}</span>
+          {dos && <span {...(dos === nombre ? { 'data-hoja-nombre': '' } : {})} style={{ display: 'block', color: TINTA_HOJA[tono] || TINTA_HOJA.entreno }}>{dos}</span>}
         </div>
-        <button onClick={alCerrar} aria-label="Cerrar" style={{
-          border: 'none', background: 'rgba(255,255,255,0.75)', width: 28, height: 28, borderRadius: 999,
-          cursor: 'pointer', flexShrink: 0, display: 'grid', placeItems: 'center', padding: 0,
-        }}>
-          <svg viewBox="0 0 256 256" width="12" height="12" fill="#3A3A3C" aria-hidden="true"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z" /></svg>
-        </button>
+        <EquisHoja alCerrar={alCerrar} rapido={rapido} />
       </div>
+      {foto && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 13, marginTop: 14 }}>
+          <img src={foto} alt="" style={{ width: 62, height: 62, borderRadius: 16, objectFit: 'cover', display: 'block', flex: 'none', background: '#E7E4DC' }} />
+          <div style={{ minWidth: 0 }}>
+            <div data-hoja-nombre style={{ fontSize: 18, fontWeight: 750, letterSpacing: '-0.01em', lineHeight: 1.2, color: TEXT }}>{nombre}</div>
+            {chico && <div style={{ fontSize: 15, color: TEXT_MUTED, marginTop: 2 }}>{chico}</div>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
