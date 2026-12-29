@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { build as empacar } from 'esbuild';
@@ -56,12 +55,6 @@ function muestraPlugin() {
       return { code: `const __env = { CRM_SUPABASE_URL: 'https://muestra.local', CRM_SUPABASE_SERVICE_KEY: 'muestra', ENCUESTA_DESDE: '2999-01-01' };\n${codigo.replace(/\bprocess\.env\b/g, '__env')}`, map: null };
     },
   };
-}
-
-// La capa «siempre clara» (src/claro-fijo.js) va dentro del HTML: tiene que
-// correr antes de que se pinte nada y funcionar sin señal.
-function claroFijoPlugin() {
-  return { name: 'claro-fijo', transformIndexHtml: { order: 'pre', handler: (html) => html.replace('<!-- claro-fijo -->', () => `<script>${readFileSync(new URL('./src/claro-fijo.js', import.meta.url), 'utf8')}</script>`) } };
 }
 
 function buildVersionPlugin() {
@@ -129,7 +122,7 @@ function entradaSinTrabasPlugin() {
 }
 
 export default defineConfig({
-  plugins: [react(), claroFijoPlugin(), muestraPlugin(), manifestAppPlugin(), estiloAppPlugin(), buildVersionPlugin(), entradaSinTrabasPlugin()],
+  plugins: [react(), muestraPlugin(), manifestAppPlugin(), estiloAppPlugin(), buildVersionPlugin(), entradaSinTrabasPlugin()],
   define: {
     __BUILD_VERSION__: JSON.stringify(buildVersion),
   },

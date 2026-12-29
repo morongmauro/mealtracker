@@ -44,7 +44,7 @@ await Promise.all([
     const UA = 'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36', fotos = {};
     const ver = (cual, args, colorScheme) => con(args, { userAgent: UA, colorScheme, reducedMotion: 'reduce' }, '?muestra=1', async p => {
       await p.locator('[data-barra-v2]').waitFor({ timeout: 40000 }); await p.waitForTimeout(2500);
-      if (colorScheme === 'dark') ok('Samsung: la página dice que ya maneja el oscuro', await p.evaluate(() => (window.__claroFijo ? getComputedStyle(document.documentElement).filter === 'invert(1)' : getComputedStyle(document.documentElement).colorScheme === 'light dark') && matchMedia('(prefers-color-scheme: dark)').matches));
+      if (colorScheme === 'dark') ok('Samsung: la página dice que ya maneja el oscuro', await p.evaluate(() => getComputedStyle(document.documentElement).colorScheme === 'light dark' && matchMedia('(prefers-color-scheme: dark)').matches));
       fotos[cual] = [await p.screenshot()];
       for (const s of ['entreno', 'comida']) { const b = p.locator(`[data-seccion-boton="${s}"]`); await b.tap(); await p.waitForTimeout(1500); fotos[cual].push(await p.screenshot()); if (D && cual !== 'claro') await p.screenshot({ path: `${D}/sam-${cual}-${s}.png` }); }
     });
