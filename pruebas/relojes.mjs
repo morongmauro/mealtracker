@@ -1,5 +1,5 @@
 // Prueba api/relojes.js contra un Supabase en memoria y unas marcas de
-// mentira (Oura y Fitbit): conectar, volver con el permiso, traer los días,
+// mentira (Oura y Google Health): conectar, volver con el permiso, traer los días,
 // renovar la llave vencida, desconectar, y que una marca sin llaves del coach
 // salga como «Pronto».
 //   node pruebas/relojes.mjs
@@ -9,7 +9,7 @@ process.env.CRM_SUPABASE_URL = 'https://crm.test';
 process.env.CRM_SUPABASE_SERVICE_KEY = 'k';
 process.env.APP_URL = 'https://app.test';
 process.env.OURA_CLIENT_ID = 'oura-id'; process.env.OURA_CLIENT_SECRET = 'oura-secreto';
-process.env.FITBIT_CLIENT_ID = 'fb-id'; process.env.FITBIT_CLIENT_SECRET = 'fb-secreto';
+process.env.GOOGLE_HEALTH_CLIENT_ID = 'g-id'; process.env.GOOGLE_HEALTH_CLIENT_SECRET = 'g-secreto';
 delete process.env.WHOOP_CLIENT_ID; delete process.env.POLAR_CLIENT_ID;
 
 const { firmarEstado, leerEstado } = await import('../api/_relojes.js');
@@ -17,6 +17,8 @@ const { firmarEstado, leerEstado } = await import('../api/_relojes.js');
 const { default: training } = await import('../api/training.js');
 const handler = (req, res) => training({ ...req, query: { ...(req.query || {}), modulo: 'relojes' } }, res);
 
+// Ayer: la app solo pide y muestra los últimos 7 días.
+const DIA = new Date(Date.now() - 29 * 3600 * 1000).toISOString().slice(0, 10);
 let casos = 0, fallos = 0;
 const igual = (a, b, q) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${q}: esperaba ${JSON.stringify(b)}, salió ${JSON.stringify(a)}`); };
 async function caso(n, fn) { casos++; try { await fn(); console.log('  ok   ' + n); } catch (e) { fallos++; console.log('  MAL  ' + n + '\n         ' + e.message); } }
@@ -48,9 +50,26 @@ function base() {
       if (b.get('grant_type') === 'authorization_code') return json({ access_token: 'oura-1', refresh_token: 'oura-r1', expires_in: 3600, user_id: 'u-oura' });
       if (b.get('grant_type') === 'refresh_token') return json({ access_token: 'oura-2', refresh_token: 'oura-r2', expires_in: 3600 });
     }
-    if (url.startsWith('https://api.ouraring.com/v2/usercollection/daily_activity')) return json({ data: [{ day: '2026-10-03', steps: 9120, active_calories: 410 }] });
-    if (url.startsWith('https://api.ouraring.com/v2/usercollection/sleep')) return json({ data: [{ day: '2026-10-03', type: 'long_sleep', total_sleep_duration: 26100, lowest_heart_rate: 52, average_hrv: 61 }] });
-    if (url.startsWith('https://api.ouraring.com/v2/usercollection/daily_readiness')) return json({ data: [{ day: '2026-10-03', score: 84 }] });
+    if (url.startsWith('https://api.ouraring.com/v2/usercollection/daily_activity')) return json({ data: [{ day: DIA, steps: 9120, active_calories: 410 }] });
+    if (url.startsWith('https://api.ouraring.com/v2/usercollection/sleep')) return json({ data: [{ day: DIA, type: 'long_sleep', total_sleep_duration: 26100, lowest_heart_rate: 52, average_hrv: 61 }] });
+    if (url.startsWith('https://api.ouraring.com/v2/usercollection/daily_readiness')) return json({ data: [{ day: DIA, score: 84 }] });
+    // Google Health, con la forma exacta de su definición oficial (v4).
+    if (url === 'https://oauth2.googleapis.com/token') {
+      const b = new URLSearchParams(o.body);
+      if (b.get('refresh_token') === 'quitado') return json({ error: 'invalid_grant' }, 400);
+      return json({ access_token: 'g-1', refresh_token: 'g-r1', expires_in: 3600 });
+    }
+    const G = 'https://health.googleapis.com/v4/users/me/dataTypes/';
+    const F = { year: +DIA.slice(0, 4), month: +DIA.slice(5, 7), day: +DIA.slice(8) }, ventana = { civilStartTime: { date: F } };
+    if (url === G + 'steps/dataPoints:dailyRollUp') return json({ rollupDataPoints: [{ ...ventana, steps: { countSum: '8421' } }] });
+    if (url === G + 'active-energy-burned/dataPoints:dailyRollUp') return json({ rollupDataPoints: [{ ...ventana, activeEnergyBurned: { kcalSum: 512.6 } }] });
+    if (url.startsWith(G + 'daily-resting-heart-rate/dataPoints:reconcile')) return json({ dataPoints: [{ dailyRestingHeartRate: { date: F, beatsPerMinute: '57' } }] });
+    if (url.startsWith(G + 'daily-heart-rate-variability/dataPoints:reconcile')) return json({ dataPoints: [{ dailyHeartRateVariability: { date: F, averageHeartRateVariabilityMilliseconds: 48.4 } }] });
+    if (url.startsWith(G + 'sleep/dataPoints:reconcile')) { const n = (ini, fin, extra) => ({ sleep: { interval: { startTime: ini, endTime: fin, civilEndTime: { date: F } }, ...extra } });
+      return json({ dataPoints: [
+        n(DIA + 'T04:00:00Z', DIA + 'T11:00:00Z', { summary: { minutesAsleep: '398' }, metadata: { mainSleep: true } }),
+        n(DIA + 'T19:00:00Z', DIA + 'T20:00:00Z', { summary: { minutesAsleep: '50' }, metadata: { nap: true } }),
+      ] }); }
     return sb.fetch(u, o);
   };
   globalThis.fetch = marcas;
@@ -95,7 +114,7 @@ await caso('volver de Oura: guarda la conexión, trae los días y vuelve a la ap
   const con = sb.db.relojes_conexiones[0];
   igual([con.cliente_id, con.user_id, con.proveedor, con.access_token, con.estado], ['c1', 'coach', 'oura', 'oura-1', 'conectado'], 'conexión');
   await new Promise(res => setTimeout(res, 50));
-  const d = sb.db.relojes_dias.find(x => x.fecha === '2026-10-03');
+  const d = sb.db.relojes_dias.find(x => x.fecha === DIA);
   igual([d.pasos, d.sueno_min, d.fc_reposo, d.hrv, d.recuperacion, d.calorias_activas], [9120, 435, 52, 61, 84, 410], 'el día');
   const e = await llamar({ accion: 'estado', name: 'Mauro Morón' }, { metodo: 'GET' });
   igual([e.conectados.oura.estado, e.dias.length >= 1], ['conectado', true], 'estado con días');
@@ -124,6 +143,31 @@ await caso('desconectar: se borran las llaves', async () => {
   sb.db.relojes_conexiones.push({ id: 'x3', cliente_id: 'c1', user_id: 'coach', proveedor: 'oura', estado: 'conectado', access_token: 't' });
   igual((await llamar({ accion: 'desconectar', name: 'Mauro Morón', proveedor: 'oura' })).ok, true, 'ok');
   igual(sb.db.relojes_conexiones.length, 0, 'sin llaves');
+});
+
+await caso('conectar Fitbit, Samsung o Apple: lleva a Google y pide la llave que dura', async () => {
+  base();
+  const r = await llamar({ accion: 'conectar', proveedor: 'fitbit', name: 'Mauro Morón' }, { metodo: 'GET', origen: false });
+  const u = new URL(r.cab.Location), g = (k) => u.searchParams.get(k);
+  igual([u.origin + u.pathname, g('client_id'), g('access_type'), g('prompt')], ['https://accounts.google.com/o/oauth2/v2/auth', 'g-id', 'offline', 'consent'], 'a dónde');
+  igual(g('scope').split(' ').map(x => x.split('googlehealth.')[1]), ['activity_and_fitness.readonly', 'health_metrics_and_measurements.readonly', 'sleep.readonly'], 'solo lectura de lo necesario');
+});
+
+await caso('volver de Google: trae pasos, sueño (sin la siesta), pulso, calorías y HRV', async () => {
+  const { sb, pedidos } = base();
+  await llamar({ code: 'abc', state: firmarEstado('c1', 'fitbit') }, { metodo: 'GET', origen: false });
+  await new Promise(res => setTimeout(res, 60));
+  const d = sb.db.relojes_dias.find(x => x.fecha === DIA);
+  igual([d.pasos, d.sueno_min, d.fc_reposo, d.calorias_activas, d.hrv], [8421, 398, 57, 513, 48], 'el día');
+  const p = JSON.parse(pedidos.find(x => x.url.includes('steps/')).o.body);
+  igual([p.windowSizeDays, Object.keys(p.range.start.date)], [1, ['year', 'month', 'day']], 'pide por día, en la hora del cliente');
+});
+
+await caso('si quitó el permiso en Google, queda para volver a conectar', async () => {
+  const { sb } = base();
+  sb.db.relojes_conexiones.push({ id: 'g1', cliente_id: 'c1', user_id: 'coach', proveedor: 'fitbit', estado: 'conectado', access_token: 'v', refresh_token: 'quitado', expira_en: new Date(Date.now() - 1000).toISOString(), ultima_sync: null });
+  await llamar({ accion: 'sincronizar', name: 'Mauro Morón' });
+  igual(sb.db.relojes_conexiones[0].estado, 'vencido', 'vencido');
 });
 
 console.log(`\n${casos - fallos}/${casos} bien`);

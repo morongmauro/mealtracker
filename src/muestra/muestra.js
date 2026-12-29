@@ -52,7 +52,7 @@ export async function prepararMuestra({ novedades = [] } = {}) {
     if (ruta === '/api/uso') return json({ ok: true, visto: true });   // sin ventanas que se abran solas
     if (ruta === '/api/payment-status') return json({ due: false });
     if (ruta === '/api/authorize') return json({ ok: true, authorized: true, status: 'activo' });
-    if (ruta === '/api/relojes') return json({ ok: true, relojes: [], conectados: [] });
+    if (ruta === '/api/relojes') return json({ ok: true, disponibles: {}, conectados: {}, dias: [] });
     return json({ ok: true });
   };
   window.fetch = async (url, init) => {

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────
-// /api/relojes · Relojes y anillos (Fitbit, Oura, Whoop, Polar)
+// /api/relojes · Relojes y anillos (Google Health, Oura, Whoop, Polar)
 //
 // No es una función aparte: el plan de Vercel permite 12 y ya estaban todas.
 // vercel.json lleva /api/relojes a /api/training?modulo=relojes y training.js
@@ -18,7 +18,7 @@
 //                                              reloj (como mucho cada 3 horas)
 //
 // Cada marca necesita su app de desarrollador: <MARCA>_CLIENT_ID y
-// <MARCA>_CLIENT_SECRET en Vercel (FITBIT_, OURA_, WHOOP_, POLAR_). Sin
+// <MARCA>_CLIENT_SECRET en Vercel (GOOGLE_HEALTH_, OURA_, WHOOP_, POLAR_). Sin
 // ellas esa marca sale como «Pronto» en la app y nada se rompe.
 // La dirección de regreso que se registra en cada marca es la misma para
 // todas: https://<dominio>/api/relojes
@@ -41,14 +41,16 @@ const sb = async (path, opts = {}) => {
 };
 
 // ── Las marcas ────────────────────────────────────────────────────────────
-// `basic`: el canje del código va con usuario:clave en la cabecera (Fitbit,
-// Polar); las demás los mandan en el cuerpo.
+// `basic`: el canje del código va con usuario:clave en la cabecera
+// (Polar); las demás los mandan en el cuerpo.
 export const PROVEEDORES = {
   fitbit: {
-    autorizar: 'https://www.fitbit.com/oauth2/authorize',
-    token: 'https://api.fitbit.com/oauth2/token',
-    alcance: 'activity heartrate sleep',
-    basic: true,
+    autorizar: 'https://accounts.google.com/o/oauth2/v2/auth',
+    token: 'https://oauth2.googleapis.com/token',
+    alcance: ['activity_and_fitness', 'health_metrics_and_measurements', 'sleep'].map(a => `https://www.googleapis.com/auth/googlehealth.${a}.readonly`).join(' '),
+    llaves: 'GOOGLE_HEALTH',
+    // Sin esto Google no entrega la llave que permite seguir leyendo mañana.
+    extra: { access_type: 'offline', prompt: 'consent' },
   },
   oura: {
     autorizar: 'https://cloud.ouraring.com/oauth/authorize',
@@ -68,7 +70,7 @@ export const PROVEEDORES = {
   },
 };
 const credenciales = (p) => {
-  const K = p.toUpperCase();
+  const K = PROVEEDORES[p].llaves || p.toUpperCase();
   const id = process.env[`${K}_CLIENT_ID`], secreto = process.env[`${K}_CLIENT_SECRET`];
   return id && secreto ? { id, secreto } : null;
 };
@@ -109,7 +111,8 @@ async function pedirToken(proveedor, campos) {
   if (P.basic) headers.Authorization = 'Basic ' + Buffer.from(`${c.id}:${c.secreto}`).toString('base64');
   else { cuerpo.set('client_id', c.id); cuerpo.set('client_secret', c.secreto); }
   const r = await fetch(P.token, { method: 'POST', headers, body: cuerpo.toString() });
-  if (!r.ok) throw new Error(`token ${r.status}`);
+  // 400/401: la persona quitó el permiso o la llave caducó; toca reconectar.
+  if (!r.ok) { const e = new Error(`token ${r.status}`); e.vencido = r.status === 400 || r.status === 401; throw e; }
   return r.json();
 }
 const vence = (t) => (t.expires_in ? new Date(Date.now() + Number(t.expires_in) * 1000).toISOString() : null);
@@ -136,17 +139,39 @@ const dia = (m, f) => (m[f] = m[f] || { fecha: f });
 const num = (x) => (x == null || x === '' || !Number.isFinite(Number(x)) ? null : Number(x));
 
 export const LEER = {
+  // Google Health (v4): reemplazó a la API de Fitbit, que Google apagó en
+  // noviembre de 2026. Trae lo de Fitbit y Pixel Watch, y también lo que la
+  // app Google Health recibe de Health Connect (Samsung, Xiaomi) y de Apple
+  // Salud. «reconcile» junta las fuentes: no cuenta dos veces la misma noche.
   async fitbit(llave, desde, hasta) {
     const m = {};
-    const base = 'https://api.fitbit.com';
-    const pasos = await getJSON(`${base}/1/user/-/activities/steps/date/${desde}/${hasta}.json`, llave);
-    (pasos?.['activities-steps'] || []).forEach(x => { dia(m, x.dateTime).pasos = num(x.value); });
-    const cal = await getJSON(`${base}/1/user/-/activities/activityCalories/date/${desde}/${hasta}.json`, llave).catch(() => null);
-    (cal?.['activities-activityCalories'] || []).forEach(x => { dia(m, x.dateTime).calorias_activas = num(x.value); });
-    const fc = await getJSON(`${base}/1/user/-/activities/heart/date/${desde}/${hasta}.json`, llave).catch(() => null);
-    (fc?.['activities-heart'] || []).forEach(x => { if (x.value && x.value.restingHeartRate) dia(m, x.dateTime).fc_reposo = num(x.value.restingHeartRate); });
-    const sueno = await getJSON(`${base}/1.2/user/-/sleep/date/${desde}/${hasta}.json`, llave).catch(() => null);
-    (sueno?.sleep || []).forEach(x => { if (x.isMainSleep !== false) { const d = dia(m, x.dateOfSleep); d.sueno_min = (d.sueno_min || 0) + (num(x.minutesAsleep) || 0); } });
+    const base = 'https://health.googleapis.com/v4/users/me/dataTypes';
+    const f = (iso) => { const [year, month, day] = iso.split('-').map(Number); return { date: { year, month, day } }; };
+    const iso = (d) => (d && d.year ? `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}` : null);
+    const fin = sumarDiasISO(hasta, 1);
+    const porDia = (tipo) => getJSON(`${base}/${tipo}/dataPoints:dailyRollUp`, llave, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ range: { start: f(desde), end: f(fin) }, windowSizeDays: 1 }),
+    });
+    const lista = (tipo, campo) => getJSON(`${base}/${tipo}/dataPoints:reconcile?filter=${encodeURIComponent(`${campo} >= "${desde}" AND ${campo} < "${fin}"`)}`, llave).catch(() => null);
+    const pasos = await porDia('steps');
+    (pasos?.rollupDataPoints || []).forEach(x => { const d = iso(x.civilStartTime?.date); if (d && x.steps) dia(m, d).pasos = num(x.steps.countSum); });
+    const [cal, fc, hrv, sueno] = await Promise.all([
+      porDia('active-energy-burned').catch(() => null),
+      lista('daily-resting-heart-rate', 'daily_resting_heart_rate.date'),
+      lista('daily-heart-rate-variability', 'daily_heart_rate_variability.date'),
+      lista('sleep', 'sleep.interval.civil_end_time'),
+    ]);
+    (cal?.rollupDataPoints || []).forEach(x => { const d = iso(x.civilStartTime?.date), k = num(x.activeEnergyBurned?.kcalSum); if (d && k != null) dia(m, d).calorias_activas = Math.round(k); });
+    (fc?.dataPoints || []).forEach(x => { const v = x.dailyRestingHeartRate, d = iso(v?.date); if (d) dia(m, d).fc_reposo = num(v.beatsPerMinute); });
+    (hrv?.dataPoints || []).forEach(x => { const v = x.dailyHeartRateVariability, d = iso(v?.date), n = num(v?.averageHeartRateVariabilityMilliseconds); if (d && n != null) dia(m, d).hrv = Math.round(n); });
+    // La noche es del día en que se despertó; si hay varias, la más larga (las siestas no cuentan).
+    (sueno?.dataPoints || []).forEach(x => {
+      const v = x.sleep, d = iso(v?.interval?.civilEndTime?.date);
+      if (!d || v.metadata?.nap) return;
+      const min = num(v.summary?.minutesAsleep) ?? Math.round((Date.parse(v.interval.endTime) - Date.parse(v.interval.startTime)) / 60000);
+      if (min > 0) { const r = dia(m, d); r.sueno_min = Math.max(r.sueno_min || 0, min); }
+    });
     return Object.values(m);
   },
   async oura(llave, desde, hasta) {
@@ -292,6 +317,7 @@ export default async function manejarRelojes(req, res) {
       url.searchParams.set('client_id', c.id);
       url.searchParams.set('redirect_uri', regreso(req));
       url.searchParams.set('scope', PROVEEDORES[p].alcance);
+      Object.entries(PROVEEDORES[p].extra || {}).forEach(([k, v]) => url.searchParams.set(k, v));
       url.searchParams.set('state', firmarEstado(cliente.id, p));
       res.setHeader('Location', url.toString());
       return res.status(302).end();

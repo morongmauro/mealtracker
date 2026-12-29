@@ -40,20 +40,37 @@ function textoVersion() {
   return `Versión del ${f} · ${h}`;
 }
 
-// Los relojes, en el orden en que más se usan aquí. `listo`: ya hay
-// integración; los demás dicen «Pronto» (Garmin pide aprobación de su
-// programa de desarrolladores; Apple Watch solo se lee desde una app nativa).
+// Los relojes, en el orden en que más se usan aquí. `con`: por qué conexión
+// llegan sus datos. Google Health trae lo de Fitbit y Pixel, y también lo que
+// esa app (gratis) recibe de Apple Salud y de Samsung: una sola conexión para
+// todos. `pasos`: lo que la persona hace antes, una sola vez.
+// Garmin espera la aprobación de su programa para negocios.
 export const RELOJES = [
-  { id: 'fitbit', nombre: 'Fitbit', detalle: 'Pasos, sueño y pulso', listo: true },
-  { id: 'oura', nombre: 'Oura Ring', detalle: 'Sueño, recuperación y actividad', listo: true },
-  { id: 'whoop', nombre: 'Whoop', detalle: 'Recuperación, sueño y esfuerzo', listo: true },
-  { id: 'polar', nombre: 'Polar', detalle: 'Entrenos y actividad diaria', listo: true },
-  { id: 'garmin', nombre: 'Garmin', detalle: 'Pronto', listo: false },
-  { id: 'apple', nombre: 'Apple Watch', detalle: 'Pronto', listo: false },
+  { id: 'garmin', con: 'garmin', nombre: 'Garmin' },
+  { id: 'fitbit', con: 'fitbit', nombre: 'Fitbit o Pixel Watch', detalle: 'Pasos, sueño y pulso' },
+  { id: 'apple', con: 'fitbit', nombre: 'Apple Watch', detalle: 'Con la app gratis Google Health',
+    pasos: ['Instala Google Health desde la App Store.', 'Ábrela y acepta que lea Apple Salud.', 'Vuelve aquí y toca «Conectar».'] },
+  { id: 'samsung', con: 'fitbit', nombre: 'Samsung Galaxy Watch', detalle: 'Con la app gratis Google Health',
+    pasos: ['Instala Google Health desde Play Store.', 'Ábrela y acepta que lea los datos de Samsung Health.', 'Vuelve aquí y toca «Conectar».'] },
+  { id: 'whoop', con: 'whoop', nombre: 'Whoop', detalle: 'Recuperación, sueño y esfuerzo' },
+  { id: 'oura', con: 'oura', nombre: 'Oura Ring', detalle: 'Sueño, recuperación y actividad' },
+  { id: 'polar', con: 'polar', nombre: 'Polar', detalle: 'Entrenos y actividad diaria' },
 ];
+// Fitbit, Apple y Samsung comparten conexión: se recuerda cuál eligió.
+const MARCA = 'mt_reloj_marca';
+const marcaElegida = () => { try { return localStorage.getItem(MARCA) || 'fitbit'; } catch (e) { return 'fitbit'; } };
 
 export default function Configuracion({ name, arriba = 0, alRecorrido, alPrograma, whatsapp, alActivarPush, alCerrarSesion, vistaApp = null }) {
   const [vista, setVista] = useState('inicio');
+  // La fila de relojes sale sola cuando hay al menos una marca lista en el
+  // servidor (sus llaves y la tabla). Mientras tanto no se promete nada.
+  const [hayRelojes, setHayRelojes] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    fetch(`/api/relojes?accion=estado&name=${encodeURIComponent(name || '')}`).then(r => r.json())
+      .then(r => { if (vivo) setHayRelojes(!!(r && r.ok && Object.values(r.disponibles || {}).some(Boolean))); }).catch(() => {});
+    return () => { vivo = false; };
+  }, [name]);
   const [unidadesAbierta, setUnidadesAbierta] = useState(false);
   const [respira, setRespira] = useState(false);
   const [instalar, setInstalar] = useState(false);
@@ -76,6 +93,7 @@ export default function Configuracion({ name, arriba = 0, alRecorrido, alProgram
         : permiso === 'default' && alActivarPush ? async () => { await alActivarPush(); try { setPermiso(Notification.permission); } catch (e) { /* nada */ } } : null },
     // Mi ciclo (a prueba): se activa aquí y se registra en el Dash.
     ...(cicloPrueba() ? [{ id: 'ciclo', Icono: Drop, titulo: 'Mi ciclo', detalle: ciclo.activo ? 'Activado · registra cómo te sientes cada día' : 'Registra tu período, tu energía y tus molestias', alTocar: () => setCicloAbierto(true) }] : []),
+    ...(hayRelojes ? [{ id: 'relojes', Icono: Watch, titulo: 'Relojes y anillos', detalle: 'Pasos, sueño y pulso en tu Dash', alTocar: () => setVista('relojes') }] : []),
     { id: 'respira', Icono: Wind, titulo: 'Respira', detalle: 'Uno, tres o cinco minutos para bajar pulsaciones', alTocar: () => setRespira(true) },
     { id: 'recorrido', Icono: Compass, titulo: 'Recorrido de la app', detalle: 'Qué hay en cada sección', alTocar: alRecorrido },
     { id: 'programa', Icono: BookOpenText, titulo: 'Acerca del programa', detalle: 'El método, tu trayecto y las dudas', alTocar: alPrograma },
@@ -189,6 +207,8 @@ export function HojaAvisos({ abierta, alCerrar, permiso, alActivar }) {
 // sueño, pulso, recuperación) le llega al coach y a tu Dash.
 export function RelojesLista({ name, arriba = 0, alVolver }) {
   const [estado, setEstado] = useState(null);   // { conectados: { fitbit: {...} } }
+  const [abierto, setAbierto] = useState(null);   // la marca con sus pasos a la vista
+  const elegir = (id) => { try { localStorage.setItem(MARCA, id); } catch (e) { /* nada */ } };
   const cargar = () => fetch(`/api/relojes?accion=estado&name=${encodeURIComponent(name || '')}`)
     .then(r => r.json()).then(setEstado).catch(() => setEstado({ ok: false }));
   useEffect(() => { cargar(); }, [name]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -202,17 +222,18 @@ export function RelojesLista({ name, arriba = 0, alVolver }) {
 
   return (
     <div data-relojes style={{ paddingTop: arriba }}>
-      <button onClick={alVolver} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, border: 0, background: '#FFFFFF', boxShadow: SOMBRA, borderRadius: 99, padding: '8px 14px 8px 10px', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: TEXT, cursor: 'pointer', marginTop: 8 }}>
+      <CabeceraHoy tema="dash" fondo={false} voz={{ etiqueta: 'Relojes y anillos', a: 'Conecta tu reloj', b: 'y suma tus datos.', sub: 'Pasos, sueño, pulso y recuperación llegan solos a tu Dash y a tu coach.' }} />
+      <button onClick={alVolver} style={{ marginBottom: 12, display: 'inline-flex', alignItems: 'center', gap: 4, border: 0, background: '#FFFFFF', boxShadow: SOMBRA, borderRadius: 99, padding: '8px 14px 8px 10px', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: TEXT, cursor: 'pointer', marginTop: 8 }}>
         <CaretLeft size={16} /> Configuración
       </button>
-      <CabeceraHoy tema="dash" fondo={false} voz={{ etiqueta: 'Relojes y anillos', a: 'Conecta tu reloj', b: 'y suma tus datos.', sub: 'Pasos, sueño, pulso y recuperación llegan solos a tu Dash y a tu coach.' }} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {RELOJES.map(r => {
-          const c = conectados[r.id];
-          // Listo en la app y con la llave del coach puesta en el servidor.
-          const sePuede = r.listo && disponibles[r.id] !== false;
+          const c = r.con === 'fitbit' && marcaElegida() !== r.id ? null : conectados[r.con];
+          const sePuede = disponibles[r.con] === true;
+          const ir = `/api/relojes?accion=conectar&proveedor=${r.con}&name=${encodeURIComponent(name || '')}`;
           return (
-            <div key={r.id} data-reloj={r.id} style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#FFFFFF', borderRadius: 20, padding: '14px 14px', boxShadow: SOMBRA }}>
+            <div key={r.id} data-reloj={r.id} style={{ background: '#FFFFFF', borderRadius: 20, padding: '14px 14px', boxShadow: SOMBRA }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <span style={{ width: 40, height: 40, borderRadius: 99, background: c ? 'rgba(70,150,90,0.15)' : '#F1EFE9', color: c ? '#2A6A3A' : TEXT, display: 'grid', placeItems: 'center', flex: 'none' }}>
                 {c ? <CheckCircle size={22} weight="fill" /> : <Watch size={21} />}
               </span>
@@ -221,11 +242,21 @@ export function RelojesLista({ name, arriba = 0, alVolver }) {
                 <span style={{ display: 'block', fontSize: 13, color: TEXT_MUTED }}>{c ? (c.estado === 'vencido' ? 'Hay que volver a conectarlo' : 'Conectado') : sePuede ? r.detalle : 'Pronto'}</span>
               </span>
               {c && c.estado !== 'vencido' ? (
-                <button onClick={() => desconectar(r.id)} style={botonSuave}>Quitar</button>
+                <button onClick={() => desconectar(r.con)} style={botonSuave}>Quitar</button>
               ) : sePuede ? (
-                <a href={`/api/relojes?accion=conectar&proveedor=${r.id}&name=${encodeURIComponent(name || '')}`} style={botonFuerte}>Conectar</a>
+                r.pasos ? <button data-reloj-pasos aria-expanded={abierto === r.id} onClick={() => setAbierto(abierto === r.id ? null : r.id)} style={botonSuave}>Cómo</button>
+                  : <a href={ir} onClick={() => elegir(r.id)} style={botonFuerte}>Conectar</a>
               ) : (
                 <span style={{ fontSize: 12.5, fontWeight: 700, color: TEXT_LIGHT, padding: '0 6px' }}>Pronto</span>
+              )}
+            </div>
+              {abierto === r.id && sePuede && (
+                <div style={{ padding: '12px 0 2px 52px' }}>
+                  <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 8 }}>
+                    {r.pasos.map((t, n) => <li key={t} style={{ display: 'flex', gap: 9, fontSize: 15, lineHeight: 1.35, color: TEXT }}><b style={{ color: '#2F6CC4' }}>{n + 1}</b>{t}</li>)}
+                  </ol>
+                  <a href={ir} onClick={() => elegir(r.id)} style={{ ...botonFuerte, marginTop: 14 }}>Conectar</a>
+                </div>
               )}
             </div>
           );
