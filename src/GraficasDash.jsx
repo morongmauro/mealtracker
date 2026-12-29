@@ -9,7 +9,7 @@
 // Los títulos no inventan: si no subió, si bajó masa magra o si hay pocos
 // datos, lo dicen tal cual y sin regaño.
 // ─────────────────────────────────────────────────────────────────────────
-import { IDEAS } from './capsulasIdeas.js';
+import { IDEAS, portada } from './capsulasIdeas.js';
 import React, { useMemo, useRef, useState, useId, useEffect, createContext, useContext } from 'react';
 import { CarProfile, Motorcycle, CaretDown, BookOpenText } from '@phosphor-icons/react';
 import { aFecha, sumarDias } from './entrenoDatos.js';
@@ -323,9 +323,6 @@ export function Cambio({ medidas, accion, pie }) {
 }
 
 // ── DASH · Aprendizaje: la pesa que se llena, los temas y lo próximo ──────
-const PORTADAS = 'https://centrorecursosentrenametodo.vercel.app/capsulas/portadas/mini/';
-const CON_HOMBRE = ['bie-11-muevete-fuera', 'ent-01-capacidades', 'ent-02-crece-musculo', 'ent-12-fases-repeticion', 'ent-13-dolor-bueno-malo', 'ent-14-respirar-al-levantar', 'ent-15-graba-tu-video', 'ent-17-calentamiento', 'ent-18-descanso-series', 'nut-08-grasa-y-musculo'];
-const portada = (id) => { let sx = null; try { sx = localStorage.getItem('mt:sexo'); } catch (e) {} return `${PORTADAS}${id}${sx === 'M' && CON_HOMBRE.includes(id) ? '-h' : ''}.jpg?v=20261202b`; };
 // La pesa del ícono de la app, maciza: se llena de abajo hacia arriba.
 function PesaLlena({ n, total }) {
   const id = `pesa${useId().replace(/[^a-z0-9]/gi, '')}`, [ya, setYa] = useState(false);

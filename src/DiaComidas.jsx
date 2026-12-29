@@ -7,9 +7,9 @@
 // aparece debajo de su momento con sus alimentos, calorías y macros. Al
 // final, el atajo para dictar todo el día de una vez.
 // ─────────────────────────────────────────────────────────────────────────
-import { Total, Corta } from './ComidaUI.jsx';
-import React from 'react';
-import { Sun, SunHorizon, Moon, Cookie, Plus, Microphone, PencilSimple, ArrowCounterClockwise } from '@phosphor-icons/react';
+import { Total, Corta, entero } from './ComidaUI.jsx';
+import React, { useState } from 'react';
+import { CaretDown, Sun, SunHorizon, Moon, Cookie, Plus, Microphone, PencilSimple, ArrowCounterClockwise } from '@phosphor-icons/react';
 import { TEXT, TEXT_MUTED, TEXT_LIGHT } from './theme.js';
 import { enPrueba } from './vistaApp.js';
 
@@ -132,6 +132,94 @@ function ListaDelDia({ momentosLista, por, otras, primeroVacio, alAgregar }) {
   );
 }
 
+// ── «Lo que llevas hoy»: cada comida en dos líneas ──
+// Cerrada dice cuál fue, cuánto sumó y qué comió; se abre al tocarla, con sus
+// alimentos y sus macros. La última queda abierta: es la que acaba de anotar.
+const hora12 = (t) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim());
+  if (!m) return t || '';
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+};
+const enMinutos = (t) => {
+  const m = /(\d{1,2}):(\d{2})\s*([ap])?/i.exec(String(t || ''));
+  if (!m) return 9999;
+  const h = Number(m[1]);
+  return ((m[3] ? (h % 12) + (/p/i.test(m[3]) ? 12 : 0) : h) * 60) + Number(m[2]);
+};
+const minuscula = (s) => (/^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+const enFrase = (n) => {
+  const l = n.filter(Boolean).map((x, i) => (i ? minuscula(String(x)) : String(x)));
+  return l.length < 2 ? l[0] || '' : `${l.slice(0, -1).join(', ')} ${/^h?i(?![aeo])/i.test(l[l.length - 1]) ? 'e' : 'y'} ${l[l.length - 1]}`;
+};
+const suma = (l, k) => l.reduce((a, e) => a + (Number(e[k]) || 0), 0);
+const RAYA = '1px solid #EAE6DC';
+
+function Lineas({ items = [] }) {
+  return items.map((it, i) => (
+    <div key={i} data-alimento style={{ display: 'flex', alignItems: 'baseline', gap: 10, fontSize: 15.5, lineHeight: 1.3, color: TEXT, padding: '4.5px 0' }}>
+      <span style={{ flex: 1, minWidth: 0, fontWeight: 500, overflowWrap: 'anywhere' }}>{it.name}{it.amount ? <span style={{ fontSize: 14.5, color: TEXT_MUTED }}> {it.amount}</span> : null}</span>
+      <span style={{ flex: 'none', fontSize: 15, color: TEXT_MUTED }}>{entero(it.kcal)}</span>
+    </div>
+  ));
+}
+
+function ComidaPlegable({ m, lista, abierta, alAbrir, alAgregar, primera }) {
+  const varias = lista.length > 1;
+  const AL = { desayuno: 'al desayuno', almuerzo: 'al almuerzo', cena: 'a la cena', snack: 'a los snacks' };
+  return (
+    <div data-momento={m.k} data-registrado="1" data-abierta={abierta ? '1' : undefined} style={{ borderTop: primera ? 0 : RAYA }}>
+      <button type="button" data-comida-plegar={m.k} aria-expanded={abierta} onClick={alAbrir} style={{ width: '100%', border: 0, background: 'none', padding: abierta ? '15px 0 8px' : '15px 0', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', color: TEXT }}>
+        <span style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.2 }}>{m.nombre}</span>
+          <Total kcal={suma(lista, 'kcal')} chico />
+          <CaretDown aria-hidden="true" size={16} weight="bold" color="#8A8781" style={{ flex: 'none', alignSelf: 'center', transform: abierta ? 'rotate(180deg)' : 'none', transition: 'transform .2s ease' }} />
+        </span>
+        <span data-comida-resumen style={{ display: 'block', fontSize: 15, lineHeight: 1.35, color: TEXT_MUTED, marginTop: 3, paddingRight: 24, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {abierta ? (varias ? `${lista.length} registros` : hora12(lista[0].time)) : enFrase(lista.flatMap(e => (e.items || []).map(it => it.name))) || hora12(lista[0].time)}
+        </span>
+      </button>
+      {abierta && (
+        <div>
+          {lista.map((e, i) => (
+            <div key={e.id} data-comida-hoy style={{ marginTop: varias && i ? 10 : 0 }}>
+              {varias && <div style={{ fontSize: 14, fontWeight: 600, color: TEXT_MUTED, padding: '2px 0 1px' }}>{hora12(e.time)}</div>}
+              <Lineas items={e.items} />
+            </div>
+          ))}
+          <div data-macros-comida style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 10, paddingTop: 12, borderTop: RAYA }}>
+            {[['p', 'Proteína'], ['c', 'Carbos'], ['g', 'Grasas']].map(([k, t]) => (
+              <span key={k} style={{ fontSize: 14, lineHeight: 1.3, color: TEXT_MUTED }}><b style={{ display: 'block', fontSize: 17, fontWeight: 750, letterSpacing: '-0.02em', color: TEXT }}>{entero(suma(lista, k))} g</b>{t}</span>
+            ))}
+          </div>
+          <button type="button" data-agregar-momento={m.k} onClick={() => alAgregar && alAgregar(m)} style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 48, padding: 0, marginTop: 4, border: 0, background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 15.5, fontWeight: 700, color: '#2F6CC4' }}>
+            <Plus size={15} weight="bold" />Añadir {AL[m.k]}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ListaPlegable({ momentosLista, por, otras, alAgregar }) {
+  const orden = [...momentosLista].sort((a, b) => Math.min(...por[a.k].map(e => enMinutos(e.time))) - Math.min(...por[b.k].map(e => enMinutos(e.time))));
+  const ultima = [...momentosLista].sort((a, b) => Math.max(...por[b.k].map(e => enMinutos(e.time))) - Math.max(...por[a.k].map(e => enMinutos(e.time))))[0];
+  // undefined: nadie ha tocado, manda la última; null: las cerró todas.
+  const [abierta, setAbierta] = useState(undefined);
+  const cual = abierta === undefined ? ultima && ultima.k : abierta;
+  return (
+    <div data-lista-plegable style={{ ...TARJETA, borderRadius: 26, padding: '2px 18px' }}>
+      {orden.map((m, i) => <ComidaPlegable key={m.k} m={m} lista={por[m.k]} primera={!i} abierta={cual === m.k} alAbrir={() => setAbierta(cual === m.k ? null : m.k)} alAgregar={alAgregar} />)}
+      {otras.length > 0 && (
+        <div data-momento="otras" style={{ borderTop: orden.length ? RAYA : 0, padding: '14px 0 8px' }}>
+          <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.02em', color: TEXT }}>Otras comidas</div>
+          {otras.map(e => <Registro key={e.id} e={e} varias />)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function DiaComidas({ entries = [], alAgregar, alDictar, debajo = null, ayer = [], alRepetir = null }) {
   const por = { desayuno: [], almuerzo: [], cena: [], snack: [] };
   const otras = [];
@@ -162,6 +250,8 @@ export default function DiaComidas({ entries = [], alAgregar, alDictar, debajo =
   const soloRegistrado = enPrueba();
   const momentosLista = soloRegistrado ? MOMENTOS.filter(m => por[m.k].length) : MOMENTOS;
   const hayLista = momentosLista.length > 0 || otras.length > 0;
+  const lista = soloRegistrado ? <ListaPlegable momentosLista={momentosLista} por={por} otras={otras} alAgregar={alAgregar} />
+    : <ListaDelDia momentosLista={momentosLista} por={por} otras={otras} primeroVacio={primeroVacio} alAgregar={alAgregar} />;
   const PREGUNTA = { desayuno: '¿Qué desayunaste?', almuerzo: '¿Qué almorzaste?', cena: '¿Qué cenaste?', snack: '¿Comiste algo entre comidas?' };
   // A la hora del almuerzo o de la cena (y sin registrarla), una sola tarjeta
   // de esa comida: «¿Ya almorzaste?» para anotarla y, debajo, las recetas que
@@ -188,7 +278,7 @@ export default function DiaComidas({ entries = [], alAgregar, alDictar, debajo =
           {debajo && React.isValidElement(debajo) ? React.cloneElement(debajo, { dentro: true }) : debajo}
         </div>
         {hayLista && <h2 data-titulo-comidas style={{ fontSize: 22, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em', margin: '18px 2px 10px' }}>Lo que llevas hoy</h2>}
-        {hayLista && <ListaDelDia momentosLista={momentosLista} por={por} otras={otras} primeroVacio={primeroVacio} alAgregar={alAgregar} />}
+        {hayLista && lista}
       </div>
     );
   }
@@ -213,7 +303,7 @@ export default function DiaComidas({ entries = [], alAgregar, alDictar, debajo =
       {/* Lo que va justo debajo de la pregunta (la invitación al recetario). */}
       {debajo}
       {hayLista && <h2 data-titulo-comidas style={{ fontSize: 22, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em', margin: '18px 2px 10px' }}>{soloRegistrado ? 'Lo que llevas hoy' : 'Lo que comiste hoy'}</h2>}
-      {hayLista && <ListaDelDia momentosLista={momentosLista} por={por} otras={otras} primeroVacio={primeroVacio} alAgregar={alAgregar} />}
+      {hayLista && lista}
       {!prota && <button type="button" data-dictar-dia onClick={alDictar} style={{ ...TARJETA, width: '100%', marginTop: 10, border: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
         display: 'flex', alignItems: 'center', gap: 12, padding: '12px 12px 12px 16px' }}>
         <span style={{ flex: 1 }}>

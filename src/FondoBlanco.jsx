@@ -77,17 +77,19 @@ const CSS_PRUEBA = [
   `[style*="background: rgb(235, 230, 220)"]{background:#fff!important;box-shadow:0 1px 2px rgba(20,20,30,.04),0 6px 16px rgba(20,30,60,.07)!important}`,
   // Campos de la rutina: se quedan en su gris suave (se pidió volver a él).
   // Atajos (Avisos, Coach, Ajustes…): iguales en Dash, Entreno y Comida, y en
-  // Aprende (centro de recursos). Son ayuda, no lo principal: ícono y nombre
-  // en gris, sin caja. El rojo sale solo si hay algo nuevo.
-  `[data-cabecera-hoy]~[data-fila-cristal],[data-cabecera-hoy] [data-fila-cristal],[data-fila-cristal]{display:flex!important;justify-content:space-around!important;margin:8px 0 12px!important;gap:0!important;padding:0!important;position:relative;background:transparent!important;box-shadow:none!important}`,
+  // Aprende (centro de recursos). Son ayuda, no lo principal: una sola línea a
+  // la izquierda, ícono chico y su nombre al lado, en gris. El rojo sale solo
+  // si hay algo nuevo, y toca apenas el ícono. Se tocan en 44 px aunque se vean de 20.
+  `[data-cabecera-hoy]~[data-fila-cristal],[data-cabecera-hoy] [data-fila-cristal],[data-fila-cristal]{display:flex!important;flex-wrap:wrap;justify-content:flex-start!important;align-items:center!important;margin:0 0 2px!important;gap:0 20px!important;padding:0!important;position:relative;background:transparent!important;box-shadow:none!important;border-radius:0!important}`,
+  `[data-fila-cristal]:has(>:nth-child(4)){justify-content:space-between!important;gap:0 6px!important}`,
+  `[data-fila-cristal]:has(>:nth-child(5)){justify-content:flex-start!important;gap:0 16px!important}`,
   `[data-fila-cristal] [data-brillo]{display:none}`,
-  `[data-fila-cristal] [data-boton-cristal]{position:relative;flex:1 1 0!important;width:auto!important;min-width:0;gap:2px!important;min-height:50px}`,
-  `[data-fila-cristal] [data-boton-cristal]>span:last-child{font-size:13px!important;letter-spacing:-.01em;color:#5F5F64!important}`,
-  `[data-fila-cristal] [data-circulo]{width:28px!important;height:28px!important;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}`,
-  `[data-fila-cristal] [data-circulo] svg{width:22px;height:22px;fill:#5F5F64!important}`,
-  // El número va al lado del ícono y apenas le toca la esquina (tapaba medio
-  // dibujo). Anclado a la izquierda: con dos cifras crece hacia afuera.
-  `[data-fila-cristal] [data-badge]{top:-4px!important;left:17px!important;right:auto!important;min-width:16px!important;height:16px!important;font-size: 12px!important}`,
+  `[data-fila-cristal] [data-boton-cristal]{position:relative;flex:0 0 auto!important;width:auto!important;min-width:0;flex-direction:row!important;align-items:center!important;gap:5px!important;min-height:44px}`,
+  `[data-fila-cristal] [data-boton-cristal]>span:last-child{order:1;font-size:14px!important;font-weight:600!important;letter-spacing:-.01em;color:#5F5F64!important}`,
+  `[data-fila-cristal] [data-circulo]{display:grid!important;place-items:center;position:relative;width:17px!important;height:17px!important;flex:none;background:none!important;box-shadow:none!important;border:0!important}`,
+  `[data-fila-cristal] [data-boton-cristal]:has([data-badge]){gap:10px!important}`,
+  `[data-fila-cristal] [data-circulo] svg{width:17px;height:17px;flex:none;fill:#5F5F64!important}`,
+  `[data-fila-cristal] [data-badge]{position:absolute!important;inset:auto!important;left:9px!important;bottom:8px!important;min-width:16px!important;height:16px!important;padding:0 4px!important;font-size:12px!important;line-height:1;box-shadow:0 0 0 1.5px #fff!important}`,
   // La franja curva cubre siempre todo el ancho de la pantalla, sea cual sea
   // el teléfono (centrada en la pantalla, no en la columna del contenido).
   `[data-cabecera-hoy]>[data-banda]{left:calc(50% - 50vw)!important;right:auto!important;width:100vw!important}`,
@@ -107,11 +109,20 @@ const CSS_PRUEBA = [
   `[data-cabecera-hoy="entreno"]{--deg-p:${COLORES_MODULO.entreno.p};--deg-q:${COLORES_MODULO.entreno.q}}`,
   `[data-cabecera-hoy="comida"]{--deg-p:${COLORES_MODULO.comida.p};--deg-q:${COLORES_MODULO.comida.q}}`,
   `[data-cabecera-hoy="aprende"]{--deg-p:${COLORES_MODULO.aprende.p};--deg-q:${COLORES_MODULO.aprende.q}}`,
-  // Entreno: «Hoy te toca» más grande, con el botón de ancho completo.
-  `[data-hoy-rutina]{padding:20px!important;border-radius:28px!important}`,
-  `[data-hoy-rutina]>div:nth-child(2){font-size:30px!important;letter-spacing:-0.03em!important}`,
-  `[data-hoy-empezar]{display:flex!important;justify-content:center;height:50px;margin-top:16px!important}`,
+  // Entreno: «Hoy te toca» con el botón de ancho completo y la foto baja, para
+  // que debajo se vea la semana entera y asome lo que sigue.
+  `[data-hoy-rutina]{padding:16px 18px!important;border-radius:28px!important}`,
+  `[data-hoy-rutina]>div:nth-child(2){font-size:21px!important;letter-spacing:-0.025em!important;text-wrap:balance}`,
+  `[data-hoy-empezar]{display:flex!important;justify-content:center;height:46px!important;margin-top:12px!important}`,
 ].map(r => r.replace(/(^|\})\s*([^{}]+)\{/g, (m, a, sel) => `${a}${sel.split(',').map(x => `html[data-vista-prueba] ${x.trim()}`).join(',')}{`)).join('\n');
+
+// Los cuatro del Dash en un teléfono angosto: primero más juntos y, en los de
+// 320, sin el dibujo (el nombre es lo que se entiende). Va aparte porque el
+// prefijo de arriba no entiende de @media.
+const CUATRO = 'html[data-vista-prueba] [data-fila-cristal]:has(>:nth-child(4))';
+const CSS_ANGOSTO = `
+@media (max-width:379px){${CUATRO} [data-boton-cristal]:not(:has([data-badge])){gap:3px!important}${CUATRO} [data-boton-cristal]>span:last-child{font-size:13px!important}${CUATRO} [data-circulo] svg{width:15px;height:15px}}
+@media (max-width:345px){${CUATRO} [data-circulo]:not(:has([data-badge])){display:none!important}${CUATRO} [data-boton-cristal]:has([data-badge]){gap:7px!important}${CUATRO} [data-circulo] svg{width:14px;height:14px}}`;
 
 // Cambio de sección (vista en prueba): la franja curva y la cabecera quedan
 // en el mismo sitio en todas, así que el cambio es directo, en el mismo
@@ -164,5 +175,5 @@ export default function EstiloFondoBlanco({ activo, prueba = false, l25 = false 
     if (prueba && l25) h.setAttribute('data-lote25', ''); else h.removeAttribute('data-lote25');
     return () => { h.removeAttribute('data-fondo-blanco'); h.removeAttribute('data-vista-prueba'); h.removeAttribute('data-lote25'); };
   }, [activo, prueba, l25]);
-  return activo ? <style data-estilo-fondo-blanco>{CSS}{prueba ? '\n' + CSS_PRUEBA + CSS_CAMBIO + (l25 ? CSS_L25 : '') : ''}{cabecerasPrueba() ? '\n' + CSS_CABECERAS : ''}</style> : null;
+  return activo ? <style data-estilo-fondo-blanco>{CSS}{prueba ? '\n' + CSS_PRUEBA + CSS_ANGOSTO + CSS_CAMBIO + (l25 ? CSS_L25 : '') : ''}{cabecerasPrueba() ? '\n' + CSS_CABECERAS : ''}</style> : null;
 }

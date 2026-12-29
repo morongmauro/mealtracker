@@ -39,7 +39,14 @@ const sinComerHoy = armarSemana({ semanas: [semanas[0], { ...semanas[1], hechos:
 ok('rutinas completas pero sin comida hoy → «registra lo que comas hoy»', sinComerHoy.sumar && sinComerHoy.sumar.ir === 'comida', JSON.stringify(sinComerHoy.sumar));
 
 console.log('\notros casos');
-ok('cliente nuevo (nada la semana pasada) → no sale', armarSemana({ semanas: [{ desde: '2026-11-09', hechos: 1, planeados: 3 }], history: {}, goals, hoy: '2026-11-11' }) === null);
+{
+  const plan = [0, 1, 2, 3, 4, 5, 6].map(i => ({ plan: [2, 4, 5].includes(i), hecho: false }));
+  const nuevo = armarSemana({ semanas: [{ desde: '2026-11-09', hechos: 0, planeados: 3, dias_fuerza: plan }], history: {}, goals, hoy: '2026-11-11' });
+  ok('cliente nuevo: ve su semana desde el primer día', nuevo && nuevo.modo === 'corta' && nuevo.titularActual === 'Esta semana tienes 3 rutinas', nuevo && nuevo.titularActual);
+  ok('los días antes de empezar van en blanco, no como «no se hizo»', nuevo.filas.comida.join() === 'antes,antes,hoy,futuro,futuro,futuro,futuro', nuevo.filas.comida.join());
+  ok('aunque entre un lunes o un domingo, no se le habla de una semana pasada que no tuvo', ['2026-11-09', '2026-11-15'].every(hoy => armarSemana({ semanas: [{ desde: '2026-11-09', hechos: 0, planeados: 3, dias_fuerza: plan }], history: {}, goals, hoy }).modo === 'corta'));
+  ok('sin nada en ninguna de las dos semanas, no sale', armarSemana({ semanas: [], history: {}, goals, hoy: '2026-11-11' }) === null);
+}
 const poca = armarSemana({ semanas: [{ ...semanas[0], hechos: 1 }], history: { '2026-11-03': { kcal: 1500, p: 90 } }, goals, hoy: '2026-11-11' });
 ok('pocos días de comida → titular y foco de registro', /Hiciste 1 de 3 rutinas\. Registraste comida 1 de 7 días\./.test(poca.titular) && poca.foco.que === 'registro', poca.titular + ' / ' + poca.foco.que);
 const sinEntreno = armarSemana({ semanas: [], history, goals: { kcal: 2100, p: 100 }, hoy: '2026-11-11' });

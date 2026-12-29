@@ -1,0 +1,36 @@
+// La cápsula que llega con la duda (src/capsulaMomento.js).
+//   node pruebas/capsula-momento.mjs
+import { motivosEntreno, motivosComida, elegirCapsula, anotarSalida, resultadoDe } from '../src/capsulaMomento.js';
+import { IDEAS } from '../src/capsulasIdeas.js';
+let mal = 0; const ok = (n, c, x = '') => { if (!c) mal++; console.log(`  ${c ? 'ok ' : 'MAL'}  ${n}${c ? '' : '  ' + JSON.stringify(x)}`); };
+const hoy = '2026-11-11', rut = { rutina: { id: 'r' }, eventos: [], complementarias: [] };
+const ids = (l) => l.map(x => x[0]);
+ok('día de rutina: descanso entre series', ids(motivosEntreno({ dia: rut }))[0] === 'ent-18-descanso-series');
+ok('con cardio, primero cardio y pesas', ids(motivosEntreno({ dia: { ...rut, eventos: [{ tipo: 'actividad' }] } }))[0] === 'ent-20-cardio-y-pesas');
+ok('si se le quedó una rutina, lo dice sin regañar', motivosEntreno({ dia: rut, quedo: 1 })[0][1] === 'Te quedó una rutina esta semana');
+ok('día libre: moverse fuera', ids(motivosEntreno({ dia: { eventos: [] } }))[0] === 'bie-11-muevete-fuera');
+ok('de vacaciones no sale nada', !motivosEntreno({ dia: { ausencia: true } }).length);
+ok('ya entrenó: tampoco lo de antes de entrenar', !motivosEntreno({ dia: { ...rut, hecha: true } }).length);
+const h = {}; ['04', '05', '06', '07', '08', '09', '10'].forEach((d, i) => { h[`2026-11-${d}`] = { kcal: 2000, p: i < 4 ? 80 : 150 }; });
+const mc = motivosComida({ history: h, goals: { kcal: 2000, p: 140 }, hoy });
+ok('proteína baja 4 de 7 días, con su cuenta real', mc[0][0] === 'nut-07-cada-macro' && mc[0][1] === 'Tu proteína quedó baja 4 de 7 días', mc);
+ok('sin registros no se inventa un motivo', !motivosComida({ history: {}, goals: { kcal: 2000 }, hoy }).length);
+ok('el día de hoy, a medias, no cuenta', !/8/.test(motivosComida({ history: { ...h, [hoy]: { kcal: 300, p: 10 } }, goals: { kcal: 2000, p: 140 }, hoy })[0][1]));
+const M = motivosEntreno({ dia: rut }), nada = new Set();
+let c = elegirCapsula({ seccion: 'entreno', motivos: M, leidas: nada, hoy }), e = anotarSalida({}, { seccion: 'entreno', ...c }, hoy);
+ok('una al día: si salió en Entreno, en Comida no sale otra', !elegirCapsula({ seccion: 'comida', motivos: mc, leidas: nada, hoy, e }));
+ok('y en Entreno sigue la misma', elegirCapsula({ seccion: 'entreno', motivos: [], leidas: nada, hoy, e })?.id === c.id);
+ok('al leerla, desaparece (y no sale otra ese día)', elegirCapsula({ seccion: 'entreno', motivos: M, leidas: new Set([c.id]), hoy, e }) === null);
+ok('la que ya leyó no se repite', elegirCapsula({ seccion: 'entreno', motivos: M, leidas: new Set([c.id]), hoy }).id !== c.id);
+['2026-11-12', '2026-11-13'].forEach(f => { e = anotarSalida(e, { seccion: 'entreno', ...c }, f); });
+ok('tres días sin abrirla: descansa', elegirCapsula({ seccion: 'entreno', motivos: M, leidas: nada, hoy: '2026-11-14', e }).id !== c.id);
+ok('y vuelve a las tres semanas', elegirCapsula({ seccion: 'entreno', motivos: M, leidas: nada, hoy: '2026-12-05', e }).id === c.id);
+ok('sin saber qué ha leído, no sale', elegirCapsula({ seccion: 'entreno', motivos: M, leidas: null, hoy }) === null);
+ok('todas existen en las cápsulas', [...motivosEntreno({ dia: { ...rut, eventos: [{ tipo: 'actividad' }] }, quedo: 2 }), ...motivosEntreno({ dia: {} }), ...mc].every(([id]) => IDEAS[id]));
+const pesos = [{ id: 1, puntos: [{ fecha: '2026-10-10', kg: 20 }, { fecha: '2026-10-22', kg: 22.5 }, { fecha: '2026-11-08', kg: 27.5 }] }, { id: 2, puntos: [{ fecha: '2026-10-10', kg: 50 }, { fecha: '2026-11-08', kg: 50 }] }];
+const r = resultadoDe({ lecturas: [{ id: 'ent-04-subir-peso', fecha: '2026-10-25' }], pesos, hoy });
+ok('resultado: lo que subió desde que la leyó (22,5 a 27,5)', r && r.sube === 5 && r.ejercicio.id === 1 && r.semanas === 2, r);
+ok('recién leída no muestra resultado', !resultadoDe({ lecturas: [{ id: 'ent-04-subir-peso', fecha: '2026-11-05' }], pesos, hoy }));
+ok('sale una semana y se va', !resultadoDe({ lecturas: [{ id: 'ent-04-subir-peso', fecha: '2026-10-15' }], pesos, hoy }));
+ok('si nada subió, no sale', !resultadoDe({ lecturas: [{ id: 'ent-04-subir-peso', fecha: '2026-10-25' }], pesos: [pesos[1]], hoy }));
+console.log(mal ? `\n${mal} MAL` : '\ntodo bien'); process.exit(mal ? 1 : 0);

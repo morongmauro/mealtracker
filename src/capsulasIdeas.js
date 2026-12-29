@@ -30,3 +30,8 @@ export const IDEAS = {
   'bie-26-ciclo-menstrual': ['¿Puedes entrenar con el periodo?', 'Puedes entrenar en todas las fases de tu ciclo.'],
   'bie-27-semana-mala': ['¿Una semana mala borra tu progreso?', 'Una semana mala no borra meses de trabajo; un mes sí.'],
 };
+
+// La portada de cada una (la del hombre, donde la hay, si su ficha dice M).
+const PORTADAS = 'https://centrorecursosentrenametodo.vercel.app/capsulas/portadas/mini/';
+const CON_HOMBRE = ['bie-11-muevete-fuera', 'ent-01-capacidades', 'ent-02-crece-musculo', 'ent-12-fases-repeticion', 'ent-13-dolor-bueno-malo', 'ent-14-respirar-al-levantar', 'ent-15-graba-tu-video', 'ent-17-calentamiento', 'ent-18-descanso-series', 'nut-08-grasa-y-musculo'];
+export const portada = (id) => { let sx = null; try { sx = localStorage.getItem('mt:sexo'); } catch (e) {} return `${PORTADAS}${id}${sx === 'M' && CON_HOMBRE.includes(id) ? '-h' : ''}.jpg?v=20261202b`; };

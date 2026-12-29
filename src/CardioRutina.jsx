@@ -57,7 +57,7 @@ export function EsquemaRutina({ partes }) {
   if (!partes || partes.length < 2) return null;
   return (
     <div data-esquema-rutina role="img" aria-label={`Tu rutina: ${partes.map(p => p.texto + (p.hecha ? ' (ya hecho)' : '')).join(', ')}`}
-      style={{ display: 'grid', gridTemplateColumns: `repeat(${partes.length}, minmax(0, 1fr))`, margin: '16px -6px 2px' }}>
+      style={{ display: 'grid', gridTemplateColumns: `repeat(${partes.length}, minmax(0, 1fr))`, margin: '12px -6px 0' }}>
       {partes.map((p, i) => {
         const I = p.hecha ? Check : ICONO[p.k] || Barbell;
         return (

@@ -1,4 +1,5 @@
 import CabeceraHoy from './CabeceraHoy.jsx';
+import OrganizaDia, { PaginaMercado, PaginaArmar } from './OrganizaDia.jsx';
 import { BarraBusca, HojaFiltros } from './BuscaFiltro.jsx';
 import React, { useState, useMemo, useRef, useEffect, startTransition } from 'react';
 import { usoReceta } from './usoApp.js';
@@ -2047,51 +2048,7 @@ function MenuComida({ c, onAbrir, onCambiar, onRegistrar, onQuitar, registrada }
   );
 }
 
-// ── Organiza tu día · visual nueva (la de la lista de recetas) ─────────
-// Los macros en los mismos chips de la lista; el plato con su foto.
-function ChipsMacros({ t, sinCG = false }) {
-  return (
-    <span className="num" style={{ display: 'flex', gap: 5, alignItems: 'center', flexWrap: 'wrap' }}>
-      <i style={{ ...CHIP_MACRO, color: TEXT }}>{r0(t.kcal)} kcal</i>
-      <i style={{ ...CHIP_MACRO, color: '#A8460B' }}>P {r0(t.p)}</i>
-      {!sinCG && <i style={{ ...CHIP_MACRO, color: '#8A6A0C' }}>C {r0(t.c)}</i>}
-      {!sinCG && <i style={{ ...CHIP_MACRO, color: '#4F6E22' }}>G {r0(t.g)}</i>}
-    </span>
-  );
-}
-// Qué tan cerca de la meta queda el día, en una frase corta.
-function NivelDia({ dia }) {
-  const d = dia.desvio, col = NIVEL_COLOR[d.nivel];
-  return <span style={{ fontSize: 12.5, fontWeight: 700, color: col }}>{NIVEL_TEXTO[d.nivel]} · {d.kcal > 0 ? '+' : ''}{d.kcal}%</span>;
-}
-const ETIQUETA_V2 = { fontSize: 12, fontWeight: 800, letterSpacing: '0.01em', color: '#2A6A3A' };
-const botonMenuV2 = (oscuro) => ({ width: '100%', height: 48, borderRadius: 999, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 15, fontWeight: 700,
-  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: oscuro ? '#1F1F1F' : '#F1F0EB', color: oscuro ? '#FFFFFF' : TEXT });
-const redondoV2 = (on) => ({ width: 38, height: 38, borderRadius: 999, border: 'none', display: 'grid', placeItems: 'center', cursor: 'pointer', flex: 'none',
-  background: on ? VERDE_V2 : '#FFFFFF', color: on ? '#FFFFFF' : TEXT_MUTED, boxShadow: on ? 'none' : '0 1px 2px rgba(40,40,30,0.08)' });
-
-function MenuComidaV2({ c, onAbrir, onCambiar, onRegistrar, onQuitar, registrada }) {
-  return (
-    <div data-menu-comida={c.slot} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, background: '#F7F6F1', borderRadius: 20, padding: 8 }}>
-      <button onClick={() => onAbrir?.(c.recipe.id)} className="active:scale-[0.99] transition"
-        style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0, border: 'none', background: 'none', padding: 0, textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer' }}>
-        <FotoReceta id={c.recipe.id} zoom={1.3} style={{ width: 62, borderRadius: 12 }} />
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ ...ETIQUETA_V2, display: 'block', fontSize: 12 }}>{SLOT_LABELS[c.slot]}</span>
-          <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 15, fontWeight: 750, color: TEXT, letterSpacing: '-0.01em', lineHeight: 1.22, marginTop: 1 }}>{c.recipe.name}</span>
-          <span className="num" style={{ display: 'block', fontSize: 12.5, color: TEXT_MUTED, marginTop: 3 }}>
-            <b style={{ color: TEXT, fontWeight: 750 }}>{r0(c.sc.totals.kcal)} kcal</b> · P {r0(c.sc.totals.p)} · {c.recipe.time}
-          </span>
-        </span>
-      </button>
-      <div style={{ display: 'flex', gap: 6, flex: 'none', paddingRight: 2 }}>
-        {onCambiar && <button onClick={() => onCambiar(c.slot)} title="Cambiar este plato" aria-label="Cambiar este plato" style={redondoV2(false)}><RotateCcw size={16} /></button>}
-        {onQuitar && <button onClick={() => onQuitar(c.slot)} title="Quitar" aria-label="Quitar" style={redondoV2(false)}><X size={16} /></button>}
-        {onRegistrar && <button onClick={() => onRegistrar(c)} title="Registrar esta comida" aria-label="Registrar esta comida" style={redondoV2(registrada)}><Check size={17} /></button>}
-      </div>
-    </div>
-  );
-}
+const ETIQUETA_V2 = { fontSize: 14, fontWeight: 600, color: TEXT_MUTED };
 
 // Elegir receta para un hueco concreto del día (armador manual).
 function SlotPicker({ slot, g, opts, onElegir, onCerrar }) {
@@ -2918,178 +2875,17 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
   // Visual nueva: la misma sección con la letra, las tarjetas y las fotos de
   // la lista de recetas. Lo que hace es idéntico a vistaMenus.
   const abrirDeMenu = (id) => { haptic(8); setOpenId(id); setManualK(null); setFitRemaining(false); };
-  const pasoV2 = (n, txt) => (
-    <div key={n} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13.5, color: TEXT_MUTED, lineHeight: 1.35 }}>
-      <span style={{ width: 22, height: 22, borderRadius: 999, flex: 'none', display: 'grid', placeItems: 'center', background: ACCENT_PASTEL, color: ACCENT_DARK, fontSize: 12, fontWeight: 800 }}>{n}</span>
-      <span style={{ paddingTop: 1 }}>{txt}</span>
-    </div>
-  );
-  const vistaMenusV2 = (
-    <div data-menus-v2 style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 14 }}>
-      <div style={tarjetaV2}>
-        <div style={{ fontSize: 17, fontWeight: 800, color: TEXT, letterSpacing: '-0.01em' }}>Cómo funciona</div>
-        <div style={{ fontSize: 14, color: TEXT_MUTED, marginTop: 4, lineHeight: 1.45 }}>
-          Las mismas recetas, repartidas en desayuno, almuerzo y cena para que sumadas cuadren con tu meta. Es una guía: no tienes que seguirla al pie de la letra.
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8, marginTop: 12 }}>
-          {pasoV2('1', 'Elige un día suelto o la semana completa')}
-          {pasoV2('2', 'Cambia los platos que no te convenzan, o arma el tuyo')}
-          {pasoV2('3', 'Llévate la lista de mercado con todo lo que hay que comprar')}
-        </div>
-      </div>
-
-      <div className="flex items-center px-1">
-        <div className="flex items-center flex-wrap" style={{ rowGap: 6 }}>
-          {[['dia', 'Un día'], ['semana', 'La semana'], ['mios', `Mis menús${misMenus.length ? ` (${misMenus.length})` : ''}`]].map(([k, l], i) => (
-            <React.Fragment key={k}>
-              {i > 0 && <span style={{ width: 1, height: 14, background: BORDER, margin: '0 11px', flexShrink: 0 }} />}
-              <button onClick={() => { haptic(4); setMenuTab(k); }} className="whitespace-nowrap transition active:scale-95"
-                style={{ border: 'none', background: 'none', padding: '0 0 2px', fontFamily: 'inherit', fontSize: 15, cursor: 'pointer',
-                  color: menuTab === k ? TEXT : TEXT_MUTED, fontWeight: menuTab === k ? 750 : 500, borderBottom: menuTab === k ? `2px solid ${ACCENT}` : '2px solid transparent' }}>{l}</button>
-            </React.Fragment>
-          ))}
-        </div>
-        {menuTab !== 'mios' && <div className="ml-auto flex-shrink-0">{barraFiltros}</div>}
-      </div>
-
-      {menuTab === 'dia' && (
-        <div style={{ ...tarjetaV2, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }} data-menu-dia>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-              <div style={ETIQUETA_V2}>Propuesta del día</div>
-              <button onClick={otraPropuesta} className="active:scale-95 transition"
-                style={{ display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 14px', borderRadius: 999, border: 'none', background: '#F1F0EB', color: TEXT, fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700, flex: 'none', cursor: 'pointer' }}>
-                <RotateCcw size={15} /> Otro día
-              </button>
-            </div>
-            <div style={{ marginTop: 6 }}><ChipsMacros t={diaActivo.totals} /></div>
-            <div style={{ marginTop: 7 }}><NivelDia dia={diaActivo} /></div>
-            <div className="num" style={{ fontSize: 12.5, color: TEXT_LIGHT, marginTop: 3 }}>Tu meta: {g.kcal} kcal · P {g.p} · C {g.c} · G {g.g}</div>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8 }}>
-            {diaActivo.comidas.map(c => (
-              <MenuComidaV2 key={c.slot} c={c} onAbrir={abrirDeMenu} onCambiar={cambiarPlato} onRegistrar={registrarComida}
-                registrada={!!registradas[`${c.slot}:${c.recipe.id}`]} />
-            ))}
-            {diaActivo.comidas.length === 0 && (
-              <div style={{ textAlign: 'center', padding: '28px 0', fontSize: 14, color: TEXT_LIGHT }}>Con esos filtros no queda ninguna receta. Quita alguno para volver a ver propuestas.</div>
-            )}
-          </div>
-          {diaActivo.comidas.length > 0 && (
-            <>
-              <button onClick={() => abrirMercado('Mercado del día', [diaActivo])} style={botonMenuV2(true)} className="active:scale-[0.98] transition">
-                <ShoppingCart size={17} /> Ver lista de mercado
-              </button>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => guardarEsteMenu(diaActivo)} style={botonMenuV2(false)} className="active:scale-[0.98] transition">Guardar este menú</button>
-                <button onClick={() => abrirArmador(diaActivo)} style={botonMenuV2(false)} className="active:scale-[0.98] transition">Ajustarlo yo</button>
-              </div>
-              <div style={{ fontSize: 12.5, color: TEXT_LIGHT, lineHeight: 1.5, borderTop: `1px solid ${BORDER}`, paddingTop: 10 }}>
-                Toca un plato para ver la receta completa · <RotateCcw size={11} style={{ display: 'inline', verticalAlign: '-1px' }} /> cambia solo ese plato.
-                <br /><span style={{ color: TEXT_MUTED }}>¿Ya te lo comiste? El <Check size={11} style={{ display: 'inline', verticalAlign: '-1px' }} /> de cada comida la suma a tu día.</span>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      {menuTab === 'semana' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10 }} data-menu-semana>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '0 2px' }}>
-            <div style={{ fontSize: 13.5, color: TEXT_MUTED }}>Siete días sin repetir plato de un día para otro.</div>
-            <button onClick={otraPropuesta} className="active:scale-95 transition"
-              style={{ display: 'flex', alignItems: 'center', gap: 6, height: 38, padding: '0 14px', borderRadius: 999, border: 'none', background: '#FFFFFF', boxShadow: SOMBRA_V2, color: TEXT, fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700, flex: 'none', cursor: 'pointer' }}>
-              <RotateCcw size={15} /> Otra semana
-            </button>
-          </div>
-          <button onClick={() => abrirMercado('Mercado de la semana', semana)} style={botonMenuV2(true)} className="active:scale-[0.98] transition">
-            <ShoppingCart size={17} /> Lista de mercado de los 7 días
-          </button>
-          {semana.map((d, i) => {
-            const abierto = diaSemana === i;
-            return (
-              <div key={i} style={{ background: '#FFFFFF', borderRadius: 20, boxShadow: SOMBRA_V2, overflow: 'hidden' }} data-dia-semana={i}>
-                <button onClick={() => { haptic(5); setDiaSemana(abierto ? -1 : i); }} className="active:scale-[0.995] transition"
-                  style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', border: 'none', background: 'none', textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer' }}>
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: 15.5, fontWeight: 750, color: TEXT }}>{DIAS_SEM[i]}</span>
-                    <span className="num" style={{ display: 'block', fontSize: 12.5, color: TEXT_MUTED, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      <b style={{ color: TEXT, fontWeight: 750 }}>{r0(d.totals.kcal)} kcal</b> · {d.comidas.map(c => c.recipe.name).join(' · ')}
-                    </span>
-                  </span>
-                  {/* Los platos del día, en fotos chiquitas una sobre otra. */}
-                  <span style={{ display: 'flex', flex: 'none' }}>
-                    {d.comidas.slice(0, 3).map((c, k) => (
-                      <span key={c.slot} style={{ width: 34, height: 34, borderRadius: 999, overflow: 'hidden', border: '2px solid #FFFFFF', marginLeft: k ? -10 : 0, background: '#EFE9DF', position: 'relative' }}>
-                        <img src={fotoReceta(c.recipe.id)} alt="" loading="lazy" decoding="async" onError={sinFoto} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.4)' }} />
-                      </span>
-                    ))}
-                  </span>
-                </button>
-                {abierto && (
-                  <div style={{ padding: '0 10px 12px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8 }}>
-                    <div style={{ padding: '0 4px' }}><NivelDia dia={d} /></div>
-                    {d.comidas.map(c => (
-                      <MenuComidaV2 key={c.slot} c={c} onAbrir={abrirDeMenu} onRegistrar={registrarComida} registrada={!!registradas[`${c.slot}:${c.recipe.id}`]} />
-                    ))}
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <button onClick={() => guardarEsteMenu(d)} style={botonMenuV2(true)} className="active:scale-[0.98] transition">Guardar el {DIAS_SEM[i].toLowerCase()}</button>
-                      <button onClick={() => abrirArmador(d)} style={{ ...botonMenuV2(false), width: 'auto', padding: '0 18px' }} className="active:scale-[0.98] transition">Ajustarlo</button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {menuTab === 'mios' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10 }} data-menu-mios>
-          <button onClick={() => abrirArmador(null)} style={botonMenuV2(true)} className="active:scale-[0.98] transition">+ Armar un menú desde cero</button>
-          {misMenus.length === 0 && (
-            <div style={{ textAlign: 'center', padding: '24px 18px', fontSize: 14, color: TEXT_LIGHT, lineHeight: 1.45 }}>
-              Todavía no has guardado ninguno. Puedes armarlo tú desde cero, o guardar una propuesta de «Un día» y ajustarla a tu gusto.
-            </div>
-          )}
-          {misMenus.map(m => {
-            const d = menuADia(m, g);
-            return (
-              <div key={m.id} style={{ ...tarjetaV2, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10 }}>
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 16.5, fontWeight: 800, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.nombre}</div>
-                    <div style={{ marginTop: 7 }}><ChipsMacros t={d.totals} /></div>
-                  </div>
-                  <button onClick={() => eliminarMenu(m.id, m.nombre)} aria-label="Borrar menú" title="Borrar menú" style={{ ...redondoV2(false), background: '#F1F0EB', boxShadow: 'none' }}><X size={16} /></button>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8 }}>
-                  {d.comidas.map(c => (
-                    <MenuComidaV2 key={c.slot} c={c} onAbrir={abrirDeMenu} onRegistrar={registrarComida} registrada={!!registradas[`${c.slot}:${c.recipe.id}`]} />
-                  ))}
-                </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button onClick={() => abrirMercado(`Mercado · ${m.nombre}`, [d])} style={botonMenuV2(true)} className="active:scale-[0.98] transition"><ShoppingCart size={16} /> Mercado</button>
-                  <button onClick={() => abrirArmador(d)} style={botonMenuV2(false)} className="active:scale-[0.98] transition">Editar</button>
-                </div>
-              </div>
-            );
-          })}
-          {misMenus.length > 0 && (
-            <div style={{ fontSize: 12.5, textAlign: 'center', padding: '0 16px', color: TEXT_LIGHT, lineHeight: 1.45 }}>
-              Se guardan en este teléfono. Las porciones se recalculan solas si tu coach cambia tu meta.
-            </div>
-          )}
-        </div>
-      )}
-
-      {avisoIngredientes}
-    </div>
-  );
+  const vistaMenusV2 = vista === 'menus' ? (
+    <OrganizaDia tab={menuTab} alTab={(k) => { haptic(4); setMenuTab(k); }} g={g} dia={diaActivo} semana={semana} diaSemana={diaSemana}
+      alDiaSemana={(i) => { haptic(5); setDiaSemana(i); }} mios={misMenus.map(m => ({ m, d: menuADia(m, g) }))} nFiltros={nFiltros}
+      alFiltros={() => { haptic(5); setFiltrosAbiertos(true); }} registradas={registradas}
+      acc={{ abrir: abrirDeMenu, cambiar: cambiarPlato, registrar: registrarComida, otra: otraPropuesta, guardar: guardarEsteMenu, armar: abrirArmador, mercado: abrirMercado, borrar: eliminarMenu }} />
+  ) : null;
 
   // ── Lista de mercado (overlay) ──
   const mercadoOverlay = mercado ? (() => {
     const L = listaMercado(mercado.dias);
+    if (v2 && lote25()) return <PaginaMercado titulo={mercado.titulo} items={L.items} despensa={L.despensa} unidad={(i) => unidadTexto(i.q, i.u)} copiado={copiado} alCopiar={copiarMercado} alCerrar={() => setMercado(null)} />;
     return (
       <div className="fixed inset-0 z-[42] overflow-y-auto rec-slide-in" style={{ background: BG, fontFamily: FONT_UI }}>
         <div className="fixed inset-0 pointer-events-none" style={{ zIndex: 0, background: BG_STAINS }} />
@@ -3145,7 +2941,13 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
   })() : null;
 
   // ── Armador manual (overlay) ──
-  const armadorOverlay = armando ? (
+  const armadorOverlay = armando && v2 && lote25() ? (<>
+    <PaginaArmar dia={armando} g={g} orden={SLOT_ORDER} alAbrir={(id) => { haptic(8); setOpenId(id); setManualK(null); setFitRemaining(false); }} alElegir={setPickerSlot}
+      alQuitar={(sl) => { haptic(6); setArmando(quitarComida(armando, sl, g)); }} alGuardar={() => { guardarEsteMenu(armando); setArmando(null); }} alCerrar={() => setArmando(null)} />
+    {pickerSlot && (
+      <SlotPicker slot={pickerSlot} g={g} opts={menuOpts} onElegir={(id) => { setArmando(ponerComida(armando, pickerSlot, id, g)); setPickerSlot(null); }} onCerrar={() => setPickerSlot(null)} />
+    )}
+  </>) : armando ? (
     <div className="fixed inset-0 z-[40] overflow-y-auto rec-slide-in" style={{ background: BG, fontFamily: FONT_UI }}>
       <div className="fixed inset-0 pointer-events-none" style={{ zIndex: 0, background: BG_STAINS }} />
       <div className="relative max-w-xl mx-auto px-4 space-y-3" style={{
@@ -3250,7 +3052,7 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
         <div className="relative max-w-xl mx-auto px-4" style={{ zIndex: 3, paddingTop: 'calc(env(safe-area-inset-top, 0px) + 70px)' }}>
           {/* La voz de la sección, con la letra de la marca y sin curva */}
           <CabeceraHoy tema="comida" fondo={false} voz={vista === 'menus'
-            ? { etiqueta: 'Organiza tu día', a: 'Tu día,', b: 'resuelto.', sub: 'Las recetas repartidas en tu día o tu semana, con su lista de mercado.' }
+            ? { etiqueta: 'Organiza tu día', a: 'Tu día,', b: 'resuelto.', enLinea: true }
             : { etiqueta: null, a: 'Comer bien', b: 'también es rico.' }} />
         </div>
       ) : (
@@ -3323,7 +3125,7 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
         {/* Meta nutricional — píldora compacta de UNA fila (la meta la
             administra el coach desde el CRM; aquí solo se consulta). */}
         {v2 ? (
-        <div data-meta-v2 style={vista === 'recetas' && lote25() ? { display: 'none' } : vista === 'recetas'
+        <div data-meta-v2 style={lote25() ? { display: 'none' } : vista === 'recetas'
           // En Recetas la meta es una línea, sin tarjeta: las recetas empiezan más arriba.
           ? { padding: '0 4px', display: 'flex', alignItems: 'baseline', gap: 10 }
           : { background: '#FFFFFF', boxShadow: SOMBRA_V2, borderRadius: 20, padding: '11px 16px', display: 'flex', alignItems: 'baseline', gap: 10 }}>

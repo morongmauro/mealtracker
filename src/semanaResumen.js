@@ -34,8 +34,10 @@ export function armarSemana({ semanas = [], history = {}, goals = {}, hoy }) {
     cardio: wa ? (wa.cardio_dias ?? null) : null, rpe: wa ? (wa.rpe_prom ?? null) : null,
     comida: ca.dias, proteina: ca.proteina,
   };
-  // Nada que contar de la semana pasada: no sale.
-  if (!(pasada.planeados > 0) && !pasada.comida && !(pasada.hechos > 0)) return null;
+  // Sin semana pasada (cliente nuevo): desde el primer día ve la de ahora. Si
+  // tampoco hay nada en esta, no sale.
+  const nuevo = !(pasada.planeados > 0) && !pasada.comida && !(pasada.hechos > 0);
+  if (nuevo && !(actual.planeados > 0) && !actual.comida && !(actual.hechos > 0)) return null;
 
   // El titular: la fuerza y lo de la comida que más falló.
   const partes = [];
@@ -93,10 +95,13 @@ export function armarSemana({ semanas = [], history = {}, goals = {}, hoy }) {
   // Las dos filas de la semana: rutinas y comida, con la misma lectura.
   const filas = {
     rutinas: diasF ? diasF.map((d, i) => { const f = sumarDias(lunes, i); return d.hecho ? 'ok' : !d.plan ? 'libre' : f === hoy ? 'hoy' : f < hoy ? 'nada' : 'futuro'; }) : null,
-    comida: Array.from({ length: 7 }, (_, i) => { const f = sumarDias(lunes, i); return deComida(f) ? 'ok' : f === hoy ? 'hoy' : f < hoy ? 'nada' : 'futuro'; }),
+    // `antes`: los días previos a su primer registro (cliente nuevo) van en
+    // blanco. Todavía no estaba: no es algo que no hizo.
+    comida: Array.from({ length: 7 }, (_, i) => { const f = sumarDias(lunes, i); return deComida(f) ? 'ok' : f === hoy ? 'hoy' : f > hoy ? 'futuro' : nuevo && !Array.from({ length: i }, (_x, k) => k).some(k => deComida(sumarDias(lunes, k))) ? 'antes' : 'nada'; }),
   };
   const planA = actual.planeados || 0, hechoA = actual.hechos || 0, faltanA = Math.max(0, planA - hechoA);
-  const titularActual = planA ? (faltanA ? `Te falta${faltanA === 1 ? '' : 'n'} ${faltanA} rutina${faltanA === 1 ? '' : 's'}` : `Cumpliste tus ${planA} rutinas`)
+  // Al que apenas empieza no se le dice lo que le falta: se le dice qué trae la semana.
+  const titularActual = nuevo && planA && !hechoA ? `Esta semana tienes ${planA} rutina${planA === 1 ? '' : 's'}` : planA ? (faltanA ? `Te falta${faltanA === 1 ? '' : 'n'} ${faltanA} rutina${faltanA === 1 ? '' : 's'}` : `Cumpliste tus ${planA} rutinas`)
     : actual.comida ? `Llevas ${actual.comida} ${actual.comida === 1 ? 'día' : 'días'} de comida` : 'Tu semana empieza hoy';
   const cifraActual = planA ? { num: String(hechoA), de: `/ ${planA}` } : { num: String(actual.comida), de: '/ 7' };
 
@@ -154,7 +159,7 @@ export function armarSemana({ semanas = [], history = {}, goals = {}, hoy }) {
       : { texto: `Registra lo de hoy y cierras con ${actual.comida + 1} de 7 días de comida.`, boton: sumar.boton, ir: sumar.ir };
   }
 
-  return { modo: dow === 0 ? 'completa' : dow === 6 ? 'comparativo' : 'corta', dow, hoy, lunes, lunesPasado, domingoPasado, pasada, actual, metaP, titular, foco, sumar, protCorta,
+  return { modo: nuevo ? 'corta' : dow === 0 ? 'completa' : dow === 6 ? 'comparativo' : 'corta', nuevo, dow, hoy, lunes, lunesPasado, domingoPasado, pasada, actual, metaP, titular, foco, sumar, protCorta,
     dias, filas, titularActual, cifraActual, frase, cifra, nombreFoco, logro, fichasPasada: fichasDe(pasada, null), fichasActual: fichasDe(actual, pasada), tipLunes, paso };
 }
 

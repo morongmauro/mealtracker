@@ -19,14 +19,15 @@
 // ─────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowsLeftRight, PauseCircle, SignOut, Briefcase, Presentation, Bell, CaretDown, Barbell, Stack, ForkKnife, Mountains, WhatsappLogo, ChatCircle, CaretRight, CaretLeft, CalendarBlank, Heartbeat, CalendarCheck, Sparkle, CheckCircle, BookOpenText, UsersThree, GearSix, Gauge, VideoCamera, CaretUp, Check, Sun } from '@phosphor-icons/react';
+import { ArrowsLeftRight, PauseCircle, SignOut, Briefcase, Presentation, Bell, CaretDown, Barbell, Stack, ForkKnife, Mountains, WhatsappLogo, ChatCircle, CaretRight, CaretLeft, CalendarBlank, Heartbeat, CheckCircle, BookOpenText, UsersThree, GearSix, Gauge, VideoCamera, CaretUp, Check, Sun } from '@phosphor-icons/react';
 import Comunidad, { leerComunidad, firmaComunidad } from './Comunidad.jsx';
 import RespuestaCoach from './RespuestaCoach.jsx';
 import { publicarAvisos, useAvisosCoach } from './avisosCoach.js';
 import Configuracion from './Configuracion.jsx';
 import { leerAprendizaje, marcadaLocal, recomendarAprendizaje, vistaAhora, capsulaReciente, alVerAhora } from './aprendizaje.js';
 import { api, hoyLocal, sumarDias, aFecha, nombreCorto, useAlVolverRed, guardadoDeEstaSemana } from './entrenoDatos.js';
-import { aroSemana, partesSemana, progresoEntreno } from './aros.js';
+import { LoQueLeiste } from './CapsulaMomento.jsx';
+import { aroSemana, partesSemana } from './aros.js';
 import ExplicacionAro from './ExplicacionAro.jsx';
 import AvisoInstalar from './InstalarApp.jsx';
 import { precargar as planDe } from './Entrenamiento.jsx';
@@ -34,7 +35,7 @@ import { Hoja, CargandoModulo } from './entrenoUI.jsx';
 import { IconoEvento } from './iconosEntreno.jsx';
 import { HojaMedida } from './EntrenoMedidas.jsx';
 import { encuestaEnVerTodo, abrirEncuesta } from './encuestaLuego.js';
-import { WHATSAPP_COACH } from './v2.js';
+import { WHATSAPP_COACH, nombresEj } from './v2.js';
 import { Pastilla, BotonCristal, TONO_ATAJOS, FilaCristal } from './PastillaV2.jsx';
 import { esCoach, abrirVistaCoach } from './vistaCoach.js';
 import VentanaMarca, { BotonVentana } from './VentanaMarca.jsx';
@@ -275,20 +276,6 @@ function BarraPct({ etiqueta, pct, valor, meta, unidad = 'g', color }) {
   );
 }
 
-// Una fila de la semana de entrenamiento: ícono, qué es y cuánto.
-function FilaSemana({ Icono, etiqueta, valor }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '7px 0', borderBottom: `1px solid ${CREMA}` }}>
-      {/* Ícono de línea, sin círculo: con círculo parecía un botón. */}
-      <span data-icono-fila style={{ width: 24, height: 24, color: DASH_AZUL.ink, display: 'grid', placeItems: 'center', flex: 'none' }}>
-        <Icono size={19} weight="regular" />
-      </span>
-      <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, color: TEXT_MUTED, lineHeight: 1.25 }}>{etiqueta}</span>
-      <span style={{ fontSize: 15, fontWeight: 750, color: TEXT, fontVariantNumeric: 'normal', whiteSpace: 'nowrap' }}>{valor}</span>
-    </div>
-  );
-}
-
 // La línea de una tendencia: con sus picos (tramos rectos, no suavizada), un
 // punto por medición con su valor encima y el degradado debajo. Sin ejes:
 // los números van sobre los puntos. Si no caben todos, se escriben cada
@@ -420,11 +407,8 @@ const Cambio = ({ desde, hasta, unidad, bueno = 'sube', dec = 1 }) => {
 // espacios entre bloques y filas se acortan cerca de un tercio. Solo espacio
 // vertical: tamaños, colores y contenido no cambian. Las páginas de adentro
 // (gráficas, composición, configuración) quedan como estaban.
-// Los atajos llevan el mismo estilo en toda la app (FondoBlanco.jsx); aquí, solo
-// el margen y el ancho cuando son cinco o más (coach y muestra).
+// Los atajos llevan el mismo estilo en toda la app (FondoBlanco.jsx).
 const CSS_DASH_COMPACTO = `
-html[data-fondo-blanco] [data-dash-inicio] [data-fila-cristal][data-atajos]{margin:8px 0 4px!important}
-html[data-fondo-blanco] [data-dash-inicio] [data-atajos]:has(>:nth-child(5)) [data-boton-cristal]{width:auto!important;flex:1 1 auto!important}
 [data-dash-inicio]{line-height:1.3}
 [data-dash-inicio] h2{line-height:1.15!important}
 [data-dash-inicio] h3{line-height:1.2!important}
@@ -689,6 +673,7 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
       {/* Bienestar cada 15 días (sueño, energía, estrés): solo cuando le toca. */}
       {entrenoOn && <TarjetaBienestar name={name} />}
       {entrenoOn && <TarjetaCiclo name={name} />}
+      {entrenoOn && !falloEnt && <LoQueLeiste name={name} pesos={ent?.pesos} hoy={hoy} nombreDe={(e) => nombresEj(e).grande} />}
       <Seccion>Tu semana</Seccion>
       {/* La semana pasada (lunes completa, de martes a sábado corta) y, el
           domingo, esta semana contra la pasada (TarjetaSemana.jsx). */}
@@ -699,48 +684,19 @@ export default function Dash({ name, history, detalle = {}, goals, goalsHistory 
         <LineaPeso pesos={ent.pesos} accion={<VerMas que="entreno" onClick={() => setVista('entreno')} />} />
       )}
       {entrenoOn && !(avance && !falloEnt) && (
-        <Tarjeta titulo="Entrenamiento" accion={<VerMas que="entreno" onClick={() => setVista('entreno')} />}
-          detalle={ent?.semana ? `Esta semana · ${fechaCorta(ent.semana.desde)} al ${fechaCorta(ent.semana.hasta)}` : 'Esta semana'}>
+        <Tarjeta titulo="Entrenamiento" accion={<VerMas que="entreno" onClick={() => setVista('entreno')} />}>
           {falloEnt ? (
             <div style={{ fontSize: 14, color: TEXT_MUTED, marginTop: 12 }}>
               No pude traer tus datos. <button onClick={cargar} style={{ border: 'none', background: 'none', color: AZUL, fontWeight: 700, fontFamily: 'inherit', fontSize: 14, padding: 0, cursor: 'pointer' }}>Reintentar</button>
             </div>
           ) : (
-            <div style={{ display: 'flex', gap: 16, alignItems: 'center', marginTop: 14 }}>
-              {/* El progreso de la semana: rutinas hechas de las planeadas.
-                  Tocarlo explica cuántas ya tocaban y se quedaron sin hacer. */}
-              {(() => {
-                const pe = progresoEntreno(semana);
-                return <Anillo valor={pe ? pe.hechas : 0} total={pe ? pe.planeadas : 0} color={AZUL}
-                  centro={pe ? `${pe.hechas}/${pe.planeadas}` : '—'} pie={pe ? 'rutinas' : 'fuerza'}
-                  alTocar={() => setExplicarAro({
-                    titulo: 'Entrenamiento de la semana', grande: pe ? `${pe.hechas} de ${pe.planeadas}` : '—',
-                    que: pe ? 'rutinas de fuerza hechas esta semana' : 'sin rutinas planeadas esta semana',
-                    partes: pe ? [
-                      { nombre: 'Al día', valor: pe.pendientes ? `${pe.pendientes} sin hacer` : 'Sí', detalle: pe.pendientes ? `${pe.pendientes} rutina${pe.pendientes === 1 ? '' : 's'} que ya tocaba${pe.pendientes === 1 ? '' : 'n'} y no está${pe.pendientes === 1 ? '' : 'n'} hecha${pe.pendientes === 1 ? '' : 's'}.` : 'Todo lo que ya tocaba está hecho. Lo que viene después no te resta nada.' },
-                      ...(Number(semana.bono) > 0 ? [{ nombre: 'Cardio y deportes', valor: `+${semana.bono}`, detalle: 'Suman a tu adherencia en el CRM de tu coach.' }] : []),
-                      // Antes iba suelto en la tarjeta («−3 por lo de tu coach sin marcar») y no se entendía: aquí se explica.
-                      ...(Number(ent?.semana?.penal) > 0 ? [{ nombre: 'Lo de tu coach', valor: `−${String(ent.semana.penal).replace('.', ',')}`, detalle: 'Lo que tu coach te asignó (cardio, actividades, registros) y no marcaste como hecho resta un poco a tu cumplimiento. Márcalo cuando lo hagas.' }] : []),
-                    ] : [],
-                  })} />;
-              })()}
-              <div data-semana-entreno style={{ flex: 1, minWidth: 0 }}>
-                {/* Lo que está en cero o vacío no sale: una fila aparece cuando hay algo que contar. */}
-                {ent?.semana?.cardio?.dias > 0 && <FilaSemana Icono={Heartbeat} etiqueta="Días de cardio" valor={ent.semana.cardio.dias} />}
-                {ent?.semana?.coach?.total > 0 && <FilaSemana Icono={CalendarCheck} etiqueta="De tu coach" valor={`${ent.semana.coach.hechos}/${ent.semana.coach.total}`} />}
-                {ent?.semana?.extra?.dias > 0 && <FilaSemana Icono={Sparkle} etiqueta="Actividad extra" valor={`${ent.semana.extra.dias} ${ent.semana.extra.dias === 1 ? 'día' : 'días'}`} />}
-                {ent?.semana?.intensidad?.prom != null && <FilaSemana Icono={Gauge} etiqueta="Intensidad promedio" valor={`${fmt(ent.semana.intensidad.prom, 1)}/10`} />}
-                {(() => { const pe = progresoEntreno(semana); return pe && pe.pendientes > 0 && (
-                  <div data-sin-hacer style={{ fontSize: 12.5, color: '#B4541D', fontWeight: 600, paddingTop: 7, lineHeight: 1.25 }}>{pe.pendientes} rutina{pe.pendientes === 1 ? '' : 's'} pendiente{pe.pendientes === 1 ? '' : 's'}</div>
-                ); })()}
-
-              </div>
-            </div>
+            // Aún sin un peso que haya subido (cliente nuevo o que apenas vuelve):
+            // qué va a ver aquí. La cuenta de la semana ya está arriba, en «Tu
+            // semana»; repetirla con un aro en cero solo desanimaba.
+            <p data-entreno-empieza style={{ margin: '8px 0 0', fontSize: 15.5, lineHeight: 1.45, color: TEXT_MUTED }}>{(ent?.pesos || []).length
+              ? 'Ya tienes tus primeros pesos. Cuando subas uno, aquí ves cuánto.'
+              : 'Con tu primera rutina queda tu punto de partida. Desde ahí, aquí ves cuánto sube cada peso.'}</p>
           )}
-          {/* Lo que movió su performance aparte de la fuerza: el cardio y los
-              deportes suman; lo del coach sin marcar resta poquito. */}
-          {/* El «+1 por cardio y deportes» ya no va suelto (no se entendía): se
-              explica al tocar el aro. Lo del coach sin marcar sí se dice. */}
           {/* Misma forma que la tarjeta de alimentación: anillo y cifras
               arriba, la línea de tendencia a lo ancho debajo. */}
           {!falloEnt && ochoSemanas.length >= 2 && (

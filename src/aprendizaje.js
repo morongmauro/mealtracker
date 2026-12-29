@@ -158,6 +158,18 @@ export async function leerAprendizaje(nombre) {
   }
 }
 
+// Cuándo leyó cada cápsula (para «Lo que leíste, en tu entreno»). Si falla, null.
+export async function leerLecturas(nombre) {
+  if (!nombre) return null;
+  try {
+    const r = await fetch(`${CENTRO_URL}/rest/v1/reading_events?select=client_name,section_key,created_at&source=eq.capsula&client_name=ilike.${encodeURIComponent(nombre)}&order=created_at.desc&limit=300`,
+      { headers: { apikey: CENTRO_KEY, Authorization: `Bearer ${CENTRO_KEY}` } });
+    if (!r.ok) return null;
+    const yo = normal(nombre), l = await r.json();
+    return (Array.isArray(l) ? l : []).filter(f => normal(f.client_name) === yo && f.created_at).map(f => ({ id: String(f.section_key || '').replace(/^cap:/, ''), fecha: String(f.created_at).slice(0, 10) }));
+  } catch (e) { return null; }
+}
+
 // ── Lo próximo por leer, ver o escuchar ──────────────────────────────────
 // Puro. Del avance a una lista ordenada de recomendaciones:
 //   1. lo que falte del onboarding, en su orden: es la base;

@@ -46,6 +46,8 @@ import { SoccerBall, Footprints, SneakerMove, Heartbeat, Bicycle } from '@phosph
 import { v2Activa, WHATSAPP_COACH } from './v2.js';
 import { SECCION } from './theme.js';
 import { LineaFuerza } from './LineaGraficas.jsx';
+import CapsulaMomento from './CapsulaMomento.jsx';
+import { motivosEntreno } from './capsulaMomento.js';
 import { Card, Boton, Titulo, Hoja, ListaHoja, FilaHoja, pastillaHoja, Cargando, Fallo, Marca, MARCAS,
          ACCENT, ACCENT_DARK, ACCENT_LIGHT, SURFACE, BORDER, BORDER_SOFT,
          TEXT, TEXT_MUTED, TEXT_LIGHT } from './entrenoUI.jsx';
@@ -1423,7 +1425,7 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
         <>
           {/* Sin línea: lo separa el título y el espacio, como en el Dash. */}
           <div ref={semanaRef}>
-          <h2 style={{ fontSize: 22, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em', margin: '18px 2px 12px' }}>Tu semana</h2>
+          <h2 style={{ fontSize: 22, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em', margin: '16px 2px 10px' }}>Tu semana</h2>
           {enPrueba() && <SemanaEnFila name={nombre} semana={semana} porFecha={porFecha} hoy={hoy} elegido={diaSemana} alElegir={(f) => setDiaSemana(x => (x === f ? null : f))}
             abierta={verSemana} alAbrir={() => { setVerSemana(v => !v); setDiaSemana(null); }} />}
           <div data-vista="semana" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: enPrueba() ? 8 : 0 }}>
@@ -1437,6 +1439,9 @@ function MesV2({ nombre, alEntrenar, modo = 'mes', ejerciciosDe = {}, videosHoy 
             })}
           </div>
           </div>
+          {/* La cápsula del día va después de la semana: así la semana entera se ve sin bajar. */}
+          {enPrueba() && dHoy && <CapsulaMomento name={nombre} seccion="entreno" hoy={hoy} motivos={motivosEntreno({ dia: dHoy,
+            quedo: semana.filter(x => x < hoy && porFecha[x]?.rutina && !porFecha[x].hecha && !porFecha[x].ausencia).length })} />}
         </>
       )}
 
@@ -1687,7 +1692,7 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, partesDe = {}, videosHoy = []
   const partesHoy = (conCardio(partesR, cardioR.length > 0) || []).map(p => (p.k === 'cardio' && cardioR.every(ev => ev.hecho) ? { ...p, hecha: true } : p));
   return (
     <div data-hoy-te-toca>
-      <h2 style={{ fontSize: 22, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em', margin: '4px 2px 12px' }}>Hoy te toca</h2>
+      <h2 style={{ fontSize: 22, fontWeight: 750, color: TEXT, letterSpacing: '-0.02em', margin: '2px 2px 10px' }}>Hoy te toca</h2>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {r && dia.hecho?.reemplazo ? (
           // Plan B: hoy hizo la de respaldo en lugar de la del día.
@@ -1710,8 +1715,8 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, partesDe = {}, videosHoy = []
             boxShadow: '0 8px 22px color-mix(in srgb, var(--ent-accent, #5F6670) 28%, transparent)',
             // La foto de su tipo de rutina (Upper, Lower, Push, Pull, Leg): se
             // elige sola por el nombre. Sin tipo, queda en su color.
-            ...(foto ? { backgroundColor: '#24262A', backgroundImage: `linear-gradient(180deg, rgba(15,15,17,0.12) 0%, rgba(15,15,17,0.55) 38%, rgba(15,15,17,0.90) 100%), url(${foto})`, backgroundSize: 'cover', backgroundPosition: 'center 28%',
-              borderRadius: 28, minHeight: hecha ? 190 : 248, padding: 18, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' } : {}),
+            ...(foto ? { backgroundColor: '#24262A', backgroundImage: `linear-gradient(180deg, rgba(15,15,17,0.34) 0%, rgba(15,15,17,0.58) 42%, rgba(15,15,17,0.90) 100%), url(${foto})`, backgroundSize: 'cover', backgroundPosition: 'center 28%',
+              borderRadius: 28, minHeight: hecha ? 150 : 200, padding: 18, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' } : {}),
           }} data-foto={foto || undefined}>
             <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.85, display: foto && !hecha && dia.estado !== 'en_curso' && !dia.extra ? 'none' : undefined }}>
               {hecha ? 'Ya la hiciste' : dia.estado === 'en_curso' ? 'A medias' : dia.extra ? 'La añadiste tú' : 'Fuerza'}
@@ -1869,7 +1874,7 @@ function HoyTeToca({ dia, P, nombre, ejerciciosDe, partesDe = {}, videosHoy = []
 
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {textoAnadir && (
-            <button onClick={alRegistrarActividad} data-hoy-actividad data-hoy-anadir style={{ ...botonSuave, flex: '1 1 auto', justifyContent: 'center', height: 46, background: '#fff', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
+            <button onClick={alRegistrarActividad} data-hoy-actividad data-hoy-anadir style={{ ...botonSuave, flex: '1 1 auto', justifyContent: 'center', height: 44, background: '#fff', boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)' }}>
               <Plus size={16} weight="bold" /> {textoAnadir}
             </button>
           )}

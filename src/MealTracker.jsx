@@ -85,6 +85,8 @@ import { leerAprendizajeConCache } from './aprendizaje.js';
 import { fijarHistoriaComida } from './resumenMes.js';
 import { usoSeccion, usoAvisoCiclo } from './usoApp.js';
 import { LineaComida, verGraficas } from './LineaGraficas.jsx';
+import CapsulaMomento from './CapsulaMomento.jsx';
+import { motivosComida } from './capsulaMomento.js';
 
 // Lo que abre en la app, para el coach (Enganche en el CRM): una vez por día y
 // sección, y solo si se queda en ella 2 s (al abrir, la app pasa un instante
@@ -3406,6 +3408,12 @@ export default function MealTracker() {
     if (view !== 'main' || !learningUrl) return;
     const ir = irPedido.current;
     if (ir && (ir.indexOf('cap:') === 0 || ir.indexOf('guia:') === 0)) { irPedido.current = null; setTimeout(() => openLearning(ir), 250); }
+  });
+  // Una cápsula desde Entreno o Comida (CapsulaMomento.jsx).
+  useEffect(() => {
+    const f = (ev) => openLearning(ev.detail);
+    window.addEventListener('mt:abrirLectura', f);
+    return () => window.removeEventListener('mt:abrirLectura', f);
   });
   // «Tomar foto de hoy» en el recordatorio de fotos (Hoy, calendario o el
   // aviso al abrir): lleva a Fotos de progreso dentro de Entrenamiento.
@@ -6947,6 +6955,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
             {/* Comidas de hoy. Visual nueva: el día por comidas (Desayuno,
                 Almuerzo, Cena, Snacks), cada una con su «+» que abre el chat
                 con la comida ya puesta, y el atajo para dictar todo el día. */}
+            {v2 && lote25() && <CapsulaMomento name={name} seccion="comida" hoy={today} motivos={motivosComida({ history, goals, hoy: today })} estilo={{ marginBottom: 12 }} />}
             {v2 ? (
               <DiaComidas entries={entries}
                 alAgregar={(m) => {
@@ -8568,8 +8577,8 @@ function PaymentNotice({ info, style, v2 = false, donde = '' }) {
   // ámbar (el acento de la marca), el monto grande en grafito.
   if (v2) {
     const totalV2 = info.monto_total || info.monto;
-    // Corte: «15 de septiembre» (sin el «Tu fecha de corte fue el…»).
-    const corte = textoCorte(info).replace(/^Tu fecha de corte fue el /, '').replace(/\.$/, '');
+    // Corte: «15 sep» (corto, para que quepa al lado del monto y de «hace N días»).
+    const corte = textoCorte(info).replace(/^Tu fecha de corte fue el /, '').replace(/\.$/, '').replace(/ de ([a-z]{3})[a-z]*/i, ' $1');
     const fila = (
       <div data-aviso-pago className="fade-up" style={{
         display: 'flex', alignItems: 'center', gap: 11, padding: '10px 14px', borderRadius: 20, background: '#FFFFFF',

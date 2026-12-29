@@ -33,7 +33,7 @@ const Visto = ({ color = TXT, n = 15 }) => (
   <svg width={n} height={n} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
 );
 const LETRAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-const LEIDO = { ok: 'cumplido', hoy: 'hoy', corto: 'no llegó', nada: 'sin registro', futuro: 'aún no', libre: 'no toca' };
+const LEIDO = { ok: 'cumplido', hoy: 'hoy', corto: 'no llegó', nada: 'sin registro', futuro: 'aún no', libre: 'no toca', antes: 'antes de empezar' };
 
 // Los 7 días: amarillo con visto = cumplido; anillo = hoy; vacío = no (nunca rojo).
 const Dias = ({ dias, hoyIdx = -1 }) => (
