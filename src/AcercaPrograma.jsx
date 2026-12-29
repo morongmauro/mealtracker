@@ -12,17 +12,15 @@
 // los pilares, el trayecto y las preguntas se marca en el centro con las
 // mismas claves que usaba el onboarding (programa, journey, faq).
 // ─────────────────────────────────────────────────────────────────────────
-import { BarraBusca, HojaFiltros } from './BuscaFiltro.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, CaretDown, CaretRight, CaretLeft, Compass, ArrowRight, X } from '@phosphor-icons/react';
+import { Check, CaretDown, CaretRight, CaretLeft, Compass } from '@phosphor-icons/react';
 import CabeceraHoy from './CabeceraHoy.jsx';
 import FotoCoach from './FotoCoach.jsx';
 import { registrarLectura } from './aprendizaje.js';
 import { api } from './entrenoDatos.js';
-import { TEXT, TEXT_MUTED, TEXT_LIGHT, SECCION } from './theme.js';
+import { TEXT, TEXT_MUTED } from './theme.js';
 
-const N = SECCION.aprende;
 const SOMBRA = '0 1px 2px rgba(40,40,30,0.04), 0 6px 16px rgba(60,60,40,0.06)';
 
 const PILARES = [
@@ -86,7 +84,6 @@ const ACLARACIONES = [
   'El acceso a la app y al contenido es personal e intransferible.',
 ];
 
-const INDICE = [['metodo', 'El método'], ['trayecto', 'Tu trayecto'], ['pilares', 'Pilares'], ['preguntas', 'Preguntas'], ['recorrido', 'La app'], ['aclaraciones', 'Aclaraciones']];
 // De la pieza que pide el resto de la app (hub:programa…) a su parte aquí.
 const PARTE_DE = { programa: 'pilares', journey: 'trayecto', faq: 'preguntas', recorrido: 'recorrido' };
 
@@ -103,12 +100,7 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, alSeccion, 
     return () => { vivo = false; };
   }, [nombre]);
   const fase = mira != null ? mira : voy != null ? voy : 0;
-  const [filtro, setFiltro] = useState('Todas');
   const [abierta, setAbierta] = useState(null);
-  // Buscador + filtros (como en Recetas): en vez de la fila de botoncitos.
-  const [busca, setBusca] = useState('');
-  const [hojaFiltros, setHojaFiltros] = useState(false);
-
   // Ir a la parte pedida (desde «Hoy» de Aprendizaje o desde el Dash).
   useEffect(() => {
     const id = PARTE_DE[parte] || parte;
@@ -133,16 +125,7 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, alSeccion, 
     return () => obs.disconnect();
   }, [nombre]);
 
-  const ir = (id) => {
-    const el = raiz.current && raiz.current.querySelector(`[data-parte="${id}"]`);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-  const preguntas = PREGUNTAS.filter(p => filtro === 'Todas' || p[0] === filtro);
-  const aLaVista = todas || filtro !== 'Todas' ? preguntas : preguntas.slice(0, 3);
-  const llano = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const q = llano(busca).trim();
-  const halladas = q ? PREGUNTAS.filter(([, pq, r]) => llano(pq).includes(q) || llano(r).includes(q)) : [];
-  const partesHalladas = q ? INDICE.filter(([, t]) => llano(t).includes(q)) : [];
+  const aLaVista = todas ? PREGUNTAS : PREGUNTAS.slice(0, 3);
 
   return (
     <div ref={raiz} data-acerca-programa style={{ maxWidth: 560, margin: '0 auto', padding: '0 20px', paddingTop: arriba, paddingBottom: 'calc(110px + env(safe-area-inset-bottom, 0px))' }}>
@@ -151,37 +134,6 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, alSeccion, 
         etiqueta: 'Acerca del programa', a: 'Tu progreso,', b: 'con método.',
         sub: 'Cómo funciona tu proceso: qué hacemos, en qué orden y qué te toca a ti.',
       }} />
-
-      {/* Buscador y filtros (antes, una fila de botoncitos para saltar a cada parte). */}
-      <BarraBusca data-busca-programa valor={busca} alCambiar={setBusca} placeholder="Buscar" nFiltros={filtro !== 'Todas' ? 1 : 0}
-        alFiltros={() => setHojaFiltros(true)} acento={N.base} estilo={{ margin: '4px 0 6px' }} />
-      {q && (
-        <div data-resultados-programa style={{ ...tarjeta, marginTop: 8 }}>
-          {!halladas.length && !partesHalladas.length && <div style={{ fontSize: 15, color: TEXT_MUTED }}>Nada con «{busca.trim()}».</div>}
-          {partesHalladas.map(([id, t]) => (
-            <button key={id} onClick={() => { setBusca(''); ir(id); }} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, border: 0, background: 'transparent', padding: '10px 0', fontFamily: 'inherit', fontSize: 15.5, fontWeight: 700, color: TEXT, cursor: 'pointer', textAlign: 'left' }}>
-              <span style={{ flex: 1 }}>{t}</span><ArrowRight size={16} color={TEXT_LIGHT} />
-            </button>
-          ))}
-          {halladas.map(([, pq, r]) => (
-            <div key={pq} style={{ padding: '10px 0', borderTop: '1px solid #EFEBE3' }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: TEXT, lineHeight: 1.35 }}>{pq}</div>
-              <p style={{ fontSize: 14.5, lineHeight: 1.5, color: TEXT_MUTED, margin: '6px 0 0' }}>{r}</p>
-            </div>
-          ))}
-        </div>
-      )}
-      {filtro !== 'Todas' && !q && (
-        <div style={{ margin: '8px 2px 0', fontSize: 14, color: TEXT_MUTED }}>Preguntas: <b style={{ color: TEXT }}>{filtro}</b>{' '}
-          <button onClick={() => setFiltro('Todas')} style={{ border: 0, background: 'none', padding: '0 0 0 6px', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: N.ink, textDecoration: 'underline', cursor: 'pointer' }}>Quitar</button>
-        </div>
-      )}
-      {/* Por encima de todo (también de la barra de abajo): va directo al body. */}
-      <HojaFiltros data-hoja-filtros-programa abierta={hojaFiltros} titulo="Ir a y filtrar" tono="aprende" alCerrar={() => setHojaFiltros(false)}
-        grupos={[
-          { titulo: 'Ir a una parte', ops: INDICE, alIr: (id) => { setHojaFiltros(false); setTimeout(() => ir(id), 60); } },
-          { titulo: 'Preguntas frecuentes', valor: filtro, ops: ['Todas', 'Proceso', 'Entrenamiento', 'Alimentación'].map(f => [f, f]), alElegir: (f) => { setFiltro(f); setAbierta(null); } },
-        ]} />
 
       {/* 1 · La idea: la foto con el lema y la frase del método */}
       <section data-parte="metodo" style={{ marginTop: 16, scrollMarginTop: 80 }}>
@@ -248,8 +200,8 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, alSeccion, 
       {/* 4 · Preguntas frecuentes */}
       <section data-parte="preguntas" data-lectura="faq" style={parteSt}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, marginBottom: 6 }}>
-          <h2 style={{ ...titulo, margin: '0 2px' }}>Preguntas frecuentes{filtro !== 'Todas' ? `: ${filtro}` : ''}</h2>
-          {filtro === 'Todas' && <button type="button" data-preguntas-todas onClick={() => setTodas(!todas)} style={{ border: 0, background: 'none', padding: '0 2px', minHeight: 44, fontFamily: 'inherit', fontSize: 15, fontWeight: 650, color: '#2F6CC4', cursor: 'pointer', whiteSpace: 'nowrap' }}>{todas ? 'Ver menos' : 'Ver todas'}</button>}
+          <h2 style={{ ...titulo, margin: '0 2px' }}>Preguntas frecuentes</h2>
+          <button type="button" data-preguntas-todas onClick={() => setTodas(!todas)} style={{ border: 0, background: 'none', padding: '0 2px', minHeight: 44, fontFamily: 'inherit', fontSize: 15, fontWeight: 650, color: '#2F6CC4', cursor: 'pointer', whiteSpace: 'nowrap' }}>{todas ? 'Ver menos' : 'Ver todas'}</button>
         </div>
         <div style={{ ...tarjeta, padding: '2px 16px' }}>
           {aLaVista.map(([cat, q, r], i) => <Pliegue key={q} q={q} on={abierta === q} ultimo={i === aLaVista.length - 1} alTocar={() => setAbierta(abierta === q ? null : q)}><p style={{ fontSize: 16, lineHeight: 1.5, color: '#3A3A3C', margin: 0 }}>{r}</p></Pliegue>)}

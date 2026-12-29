@@ -910,9 +910,6 @@ try {
     await fr().evaluate(() => window.podFiltros && window.podFiltros()); await espera(700); await foto2('videos-hoja');
     await fr().evaluate(() => { const l = document.querySelector('.v2-fil-listo'); if (l) l.click(); });
     await q.getByRole('button', { name: 'Acerca del programa' }).last().click(); await espera(1800); await foto2('programa');
-    await q.locator('[data-busca-programa] [data-boton-filtros]').click(); await espera(600); await foto2('programa-hoja');
-    await q.getByRole('button', { name: 'Listo' }).last().click(); await espera(300);
-    await q.locator('[data-busca-programa] input').fill('cuanto'); await espera(500); await foto2('programa-busca');
     console.log('errores', lp.errores.slice(0, 3));
     await lp.ctx.close(); await b.close(); await vite.close(); process.exit(0);
   }
@@ -3222,6 +3219,7 @@ try {
   ok('Programa: solo lo que está en la app (sin «Meal Tracker», «dos apps» ni Instagram)', !/Meal Track|dos apps|app de entrenamiento|app de gesti|instagram/i.test(textoProg), (textoProg.match(/.{0,40}(Meal Track|dos apps|app de entrenamiento|app de gesti|instagram).{0,40}/i) || [''])[0]);
   ok('Programa: el lema, la fase en la que va y la frase sin curva (como Videos)', /Moverse bien,\s*verse bien\./.test(textoProg) && (await prog.locator('[data-aqui]').count()) === 1 && /Vas en (Diagnóstico|Activación|Aprendizaje|Ejecución|Criterio|Sostenibilidad)/.test(textoProg)
     && (await prog.locator('[data-cabecera-hoy] [data-banda]').count()) === 0 && /Tu progreso/.test(await prog.locator('[data-cabecera-hoy] [data-frase]').innerText()));
+  ok('Programa: sin buscador ni filtros', (await prog.locator('input[type="search"], [data-boton-filtros]').count()) === 0 && (await prog.locator('[data-preguntas-todas]').count()) === 1);
   ok('Programa: el centro queda escondido detrás', await p.locator('iframe[title="Centro de aprendizaje"]').evaluate(el => getComputedStyle(el).visibility === 'hidden'));
   await foto(p, '10-programa');
   await prog.locator('button[data-fase]').nth(2).click();
