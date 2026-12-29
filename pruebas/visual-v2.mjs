@@ -2226,7 +2226,7 @@ try {
   const pp = p.locator('[data-progreso-pesos-dash]');
   const verPesos = p.locator('[data-pesos-ver-mas]'); if (await verPesos.count()) await verPesos.click();
   if (await pp.count()) await pp.locator('[data-peso-ej="Barbell Bench Press"]').click();
-  ok('Profundiza entrenamiento: «Progreso de pesos» por cada ejercicio de su programa, con sus discos; al tocarlo, la última vez y el récord',
+  ok('Profundiza entrenamiento: «Progreso de pesos» por cada ejercicio de su programa, con su línea; al tocarlo, la última vez y el récord',
     (await pp.count()) === 1 && (await pp.locator('[data-peso-ej="Barbell Bench Press"]').count()) === 1
     && (await pp.locator('[data-peso-ej="Barbell Bench Press"] svg').count()) >= 1
     && /kg × 8/.test(await pp.locator('[data-peso-ej="Barbell Bench Press"]').innerText()),
@@ -2235,16 +2235,16 @@ try {
   await foto(p, '03b-profundiza-entreno');
   await p.getByRole('button', { name: /Dash/ }).first().click();
   await p.locator('[data-ver-mas="comida"]').click();
-  await p.getByText('Días registrados', { exact: true }).waitFor({ timeout: 10000 });
+  await p.locator('[data-graficas-comida]').waitFor({ timeout: 10000 });
   for (const f of await p.locator('[data-fila-grafica]').all()) await f.click();
   await espera(400);
   await foto(p, '03c-profundiza-comida');
-  ok('profundiza comida: cercanía a cada meta y carbos y grasas día a día', (await p.locator('[data-cercania] [data-recipiente]').count()) === 4
-    && (await p.locator('[data-plato] svg').count()) === 1 && (await p.locator('[data-calorias] [data-barra]').count()) === 7);
-  const primero = async (chip) => { await p.locator('[data-tarjeta="Tus alimentos"] [data-chips] button', { hasText: chip }).click(); await espera(120); return p.locator('[data-tus-alimentos] [data-alimento]').first().innerText(); };
-  ok('profundiza comida: «Tus alimentos», el que más aporta va primero en cada grupo', /Pechuga/.test(await primero('Proteína')) && /Huevo/.test(await primero('Más repetidos')));
-  ok('profundiza comida: «Tus alimentos» no ofrece fibra ni azúcar', !/Fibra|Azúcar/i.test(await p.locator('[data-tarjeta="Tus alimentos"] [data-chips]').innerText()));
-  await p.locator('[data-tus-alimentos]').scrollIntoViewIfNeeded();
+  ok('profundiza comida: cuatro figuras, día por día y de dónde salió, todo en un sitio', (await p.locator('[data-graficas-comida] [data-figura]').count()) === 4
+    && (await p.locator('[data-graficas-comida] [data-barra]').count()) === 7 && (await p.locator('[data-fuentes="kcal"]').count()) === 1);
+  await p.locator('[data-graficas-comida] [data-macro="p"]').click(); await espera(200);
+  ok('profundiza comida: al tocar la proteína, sus días y sus alimentos (el que más aporta, primero)', (await p.locator('[data-fuentes="p"]').count()) === 1 && /Pechuga/.test(await p.locator('[data-fuentes="p"] [data-fuente]').first().innerText()), await p.locator('[data-graficas-comida]').innerText());
+  ok('profundiza comida: sin fibra ni azúcar', !/Fibra|Azúcar/i.test(await p.locator('[data-graficas-comida]').innerText()));
+  await p.locator('[data-fuentes]').scrollIntoViewIfNeeded();
   await espera(300);
   await foto(p, '03c2-tus-alimentos');
   await p.getByRole('button', { name: /calendario de comidas/ }).click();
@@ -3019,9 +3019,11 @@ try {
   ok('calendario de comidas: selector estilo Apple (como el de entreno): la activa en píldora blanca con texto verde', await p.locator('[data-pestanas-comida] button').first().evaluate(el => {
     const cs = getComputedStyle(el); return cs.backgroundColor === 'rgb(255, 255, 255)' && cs.color === 'rgb(42, 106, 58)' && el.getAttribute('aria-pressed') === 'true';
   }));
-  ok('calendario de comidas: los macros en una sola tarjeta, con sus tres figuras', (await p.locator('[data-tarjeta="Tus macros"] [data-figura]').count()) === 3 && (await p.locator('[data-tarjeta="Tus macros"] [data-macro] > b').allInnerTexts()).join() === 'Proteína,Carbos,Grasas');
-  await p.locator('[data-tarjeta="Tus macros"] [data-ver-dias]').click(); await espera(300);
-  ok('calendario de comidas: «Ver día por día» abre las barras del mes', (await p.locator('[data-macros-periodo]').count()) === 1 && (await p.locator('[data-macros-periodo] [data-barra]').count()) > 10);
+  ok('calendario de comidas: los macros en una sola tarjeta, con sus cuatro figuras', (await p.locator('[data-tarjeta="Tus macros"] [data-figura]').count()) === 4 && (await p.locator('[data-tarjeta="Tus macros"] [data-macro] > b').allInnerTexts()).join() === 'Calorías,Proteína,Carbos,Grasas');
+  await p.locator('[data-tarjeta="Tus macros"] [data-ver-graficas]').click(); await p.locator('[data-graficas-comida]').waitFor({ timeout: 5000 }); await espera(300);
+  ok('calendario de comidas: «Ver tus gráficas» abre la misma página, en «Este mes»', (await p.locator('[data-graficas-comida] [data-barra]').count()) > 10);
+  await p.locator('[data-volver-dash]').first().click(); await p.locator('[data-pagina-calendario-comida]').waitFor({ timeout: 5000 }); await espera(500);
+  ok('y al volver, queda en el calendario', (await p.locator('[data-view="calendario-comida"]').count()) === 1);
   ok('calendario de comidas: sin oliva', await p.evaluate(() => {
     const oliva = /rgb\((1[2-4]\d), (1[4-5]\d), (8\d|9\d)\)|rgb\(212, 218, 184\)|rgb\(74, 82, 56\)/;
     const caja = document.querySelector('[data-view="calendario-comida"]');

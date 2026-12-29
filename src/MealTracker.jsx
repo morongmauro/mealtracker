@@ -37,7 +37,7 @@ import { CapaActiva } from './capaActiva.js';
 import { recibirMudanza, enDireccionVieja, urlDeLlegada, enDireccionNueva } from './mudanza.js';
 import { Pastilla, BotonCristal, TONO_ATAJOS, FilaCristal } from './PastillaV2.jsx';
 import { Columnas, Leyenda as LeyendaV2, Tarjeta as TarjetaV2, useDesdeCero, ArcoApple, rielDe } from './GraficasV2.jsx';
-import { MesComida, MacrosPeriodo } from './GraficasDash.jsx';
+import { MesComida, MacrosPeriodo, periodoGraf } from './GraficasDash.jsx';
 import { Total, Macros, Alimentos, VaElDia, entero } from './ComidaUI.jsx';
 import CabeceraHoy, { TEMAS as TEMAS_CABECERA } from './CabeceraHoy.jsx';
 import EstiloFondoBlanco, { entrarContenido } from './FondoBlanco.jsx';
@@ -83,7 +83,7 @@ import { pedirInstalarPrimero } from './instalarPrimeroEstado.js';
 import { leerAprendizajeConCache } from './aprendizaje.js';
 import { fijarHistoriaComida } from './resumenMes.js';
 import { usoSeccion, usoAvisoCiclo } from './usoApp.js';
-import { LineaComida } from './LineaGraficas.jsx';
+import { LineaComida, verGraficas } from './LineaGraficas.jsx';
 
 // Lo que abre en la app, para el coach (Enganche en el CRM): una vez por día y
 // sección, y solo si se queda en ella 2 s (al abrir, la app pasa un instante
@@ -6093,7 +6093,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
   };
   irSubV2Ref.current = irSubV2;
   // La línea de Entreno y de Comida: abre sus gráficas del Dash.
-  verGraficasRef.current = (que) => { irSubV2('dash'); setDashPedido({ v: que, desde: que, n: Date.now() }); };
+  verGraficasRef.current = (que) => { irSubV2('dash'); const [v] = String(que).split('/'); setDashPedido({ v, desde: que, n: Date.now() }); };
   const irSeccionV2 = (sec) => {
     if (sec === 'dash') return irSubV2('dash');
     if (sec === 'entreno') return irSubV2('entreno', 'hoy');
@@ -10692,7 +10692,7 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
   // El día que se está mirando en la pestaña "Día". Arranca en hoy.
   // Dentro de Alimentación: ventana de tiempo. "Tendencia" se quitó — a 12
   // semanas casi nadie la entendía y el mes ya cuenta esa historia.
-  const [alimTab, setAlimTab] = useState(ventanaInicial || 'mes'); // mes | semana | dia
+  const [alimTab, setAlimTab] = useState(() => { const v = periodoGraf.ventana; periodoGraf.ventana = null; return v || ventanaInicial || 'mes'; }); // mes | semana | dia
   const [diaSel, setDiaSel] = useState(today);
   // Qué mes se está viendo en la pestaña Mes. 0 = el actual, 1 = el anterior…
   const [mesAtras, setMesAtras] = useState(0);
@@ -11349,7 +11349,7 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
               {week[0].jsDate.toLocaleDateString('es', { day: 'numeric', month: 'short' })} a {week[6].jsDate.toLocaleDateString('es', { day: 'numeric', month: 'short' })}
             </span> · lunes a domingo
           </div>
-          {v2p ? <div style={{ marginTop: -12, marginBottom: 18 }}><MacrosPeriodo dias={week} metas={goals} hoy={today} detalle={combinedDetail} cuales={['kcal', 'p', 'c', 'g']} /></div> : <>
+          {v2p ? <div style={{ marginTop: -12, marginBottom: 18 }}><MacrosPeriodo dias={week} metas={goals} hoy={today} detalle={combinedDetail} modo="corto" cuando="Tu promedio de esta semana" onVer={() => { haptic(6); periodoGraf.v = 0; periodoGraf.vuelve = 'semana'; verGraficas('comida/calendario'); }} /></div> : <>
           <StatBlock label="Calorías" goal={goals.kcal} unit="" data={week} statKey="kcal" />
           <StatBlock label="Proteína" goal={goals.p} unit="g" data={week} statKey="p" />
           <StatBlock label="Carbohidratos" goal={goals.c} unit="g" data={week} statKey="c" />
@@ -11431,13 +11431,14 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
                 Sobre {alimentosSemana.diasConDetalle} {alimentosSemana.diasConDetalle === 1 ? 'día' : 'días'} en que registraste qué comiste, no solo el total.
               </div>
 
-              <ListaAlimentos
+              {/* De dónde salieron las calorías y cada macro está en «Tus gráficas». */}
+              {!v2p && <ListaAlimentos
                 titulo="De aquí salieron tus calorías"
                 nota="Los cinco que más aportaron. Suelen explicar la semana entera."
                 items={alimentosSemana.topKcal}
                 valor={(f) => f.kcal}
                 unidad=" kcal"
-                sufijo={(f) => `${f.pct}% de lo que registraste`} />
+                sufijo={(f) => `${f.pct}% de lo que registraste`} />}
 
               <ListaAlimentos
                 titulo="Lo que más repites"
@@ -11447,13 +11448,13 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
                 unidad="×"
                 sufijo={(f) => `${f.kcal} kcal en total`} />
 
-              <ListaAlimentos
+              {!v2p && <ListaAlimentos
                 titulo="De dónde sale tu proteína"
                 nota="Si tu proteína queda corta, es acá donde se arregla."
                 items={alimentosSemana.topProte}
                 valor={(f) => f.p}
                 unidad=" g"
-                sufijo={(f) => `${f.kcal} kcal`} />
+                sufijo={(f) => `${f.kcal} kcal`} />}
 
             </div>
           )}
@@ -11478,7 +11479,7 @@ function PerformanceModal({ history, historyDetail, entries, goals, today, name,
               <MesComida nombre={mesGrid.nombre} celdas={mesGrid.celdas} hoy={today} metaHoy={goals?.kcal || 0}
                 metaDe={(f) => (goalsVigentes(goalsHistory, goals, f) || goals)?.kcal}
                 mesAtras={mesAtras} alMes={(n) => { haptic(6); setMesAtras(m => (n ? Math.max(0, m + n) : 0)); }} alTocar={irAlDia} />
-              <MacrosPeriodo dias={diasDelMes} metas={goals} hoy={today} detalle={combinedDetail} />
+              <MacrosPeriodo dias={diasDelMes} metas={goals} hoy={today} detalle={combinedDetail} modo="corto" cuando={mesAtras ? 'Tu promedio de ese mes' : 'Tu promedio del mes'} onVer={() => { haptic(6); periodoGraf.v = mesAtras ? 0 : 1; periodoGraf.vuelve = null; verGraficas('comida/calendario'); }} />
               <div style={{ height: 24 }} />
             </> : <Calendario />}
             {!v2p && <StatBlock label="Proteína" goal={goals.p} unit="g" data={diasDelMes} statKey="p" />}

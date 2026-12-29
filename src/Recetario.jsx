@@ -18,6 +18,7 @@ import { SlidersHorizontal, CalendarBlank, MagnifyingGlass, Star as EstrellaV2 }
 import { idsFavoritas, marcarFavorita, EVENTO_FAVORITAS } from './recetasFavoritas.js';
 import { lote25 } from './vistaApp.js';
 import { CabezaMarcaCompacta } from './entrenoUI.jsx';
+import { DetalleRecetaV3, CocinarReceta } from './RecetaV3.jsx';
 
 // El acento del Recetario sale de variables CSS: con la visual nueva
 // (html[data-v2], ver v2-fuentes.js) es el verde de Alimentación; con la de
@@ -2176,111 +2177,6 @@ function FotoReceta({ id, zoom = 1, style = {} }) {
 const tituloV2 = { fontSize: 17, fontWeight: 800, color: TEXT, letterSpacing: '-0.015em', margin: '0 0 10px' };
 const botonRedondoV2 = { width: 36, height: 36, borderRadius: 999, border: 'none', background: CREMA_V2, color: TEXT, fontSize: 19, fontWeight: 700, cursor: 'pointer', display: 'grid', placeItems: 'center', fontFamily: 'inherit' };
 
-function DetalleRecetaV2({ open, detail, g, manualK, kSuggested, fitRemaining, hasEatenToday, remaining, menos, mas, sugerida, adaptar, favorita, alternarFav }) {
-  const t = detail.totals;
-  const datos = [displaySlot(open.slot), open.time, COST_LABELS[META[open.id].cost], META[open.id].diff].filter(Boolean);
-  const macros = [['Proteína', t.p, g.p], ['Carbos', t.c, g.c], ['Grasas', t.g, g.g]];
-  const pct = (v, m) => (m ? Math.min(100, Math.round((v / m) * 100)) : 0);
-  return (
-    <div data-receta-v2 style={{ display: 'grid', gap: 14 }}>
-      <FotoReceta id={open.id} style={{ aspectRatio: '4 / 3', borderRadius: 20, boxShadow: SOMBRA_V2 }} />
-      <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-        <div style={{ minWidth: 0 }}>
-          <h1 style={{ margin: 0, fontSize: 25, fontWeight: 800, color: TEXT, letterSpacing: '-0.025em', lineHeight: 1.12 }}>{open.name}</h1>
-          <div style={{ fontSize: 13.5, color: TEXT_MUTED, marginTop: 5, lineHeight: 1.35 }}>
-            {datos.join(' · ')}{isHighProtein(open) && <> · <span style={{ color: VERDE_OSC_V2, fontWeight: 650 }}>Alta proteína</span></>}
-          </div>
-          {alternarFav && <BotonFavorita on={favorita} onClick={alternarFav} />}
-        </div>
-      </div>
-      {open.allergens.length > 0 && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: TEXT_MUTED }}>
-          <AlertTriangle size={14} style={{ color: '#C95F17', flex: 'none' }} /> Contiene {open.allergens.join(', ').toLowerCase()}
-        </div>
-      )}
-
-      {/* Tu porción */}
-      <div style={tarjetaV2} data-receta-porcion>
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
-          <h2 style={{ ...tituloV2, margin: 0 }}>Tu porción</h2>
-          <div className="num" style={{ fontSize: 15, color: TEXT_MUTED }}><b style={{ fontSize: 26, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em' }}>{r0(t.kcal)}</b> kcal</div>
-        </div>
-        <div style={{ fontSize: 13.5, color: TEXT_MUTED, marginTop: 4, lineHeight: 1.4 }}>
-          {fitRemaining ? `Adaptada a lo que te queda hoy (${r0(remaining.kcal)} kcal).` : `Ajustada a tu ${displaySlot(open.slot).toLowerCase()}: cerca del ${Math.round((SPLIT[open.slot] || 0.3) * 100)} % de tu meta del día.`}
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginTop: 14 }}>
-          {macros.map(([n, v, m], i) => (
-            <div key={n}>
-              <div className="num" style={{ fontSize: 20, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em' }}>{r0(v)}<span style={{ fontSize: 13, fontWeight: 600, color: TEXT_MUTED }}> g</span></div>
-              <div style={{ fontSize: 12.5, color: TEXT_MUTED, marginTop: 1 }}>{n}</div>
-              <div style={{ height: 6, borderRadius: 99, background: '#ECEAE4', marginTop: 7, overflow: 'hidden' }}>
-                <div style={{ width: `${pct(v, m)}%`, height: '100%', borderRadius: 99, background: [C_PROTEIN, C_CARBS, C_FAT][i] }} />
-              </div>
-              <div className="num" style={{ fontSize: 12, color: TEXT_LIGHT, marginTop: 4 }}>{pct(v, m)} % del día</div>
-            </div>
-          ))}
-        </div>
-        <div style={{ height: 1, background: 'rgba(31,31,31,0.07)', margin: '16px 0 12px' }} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>Cantidad</div>
-            <div style={{ fontSize: 12.5, color: TEXT_MUTED }}>{manualK == null ? 'La sugerida ya cuadra con tu meta' : 'Cambiaste la porción sugerida'}</div>
-          </div>
-          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button onClick={menos} aria-label="Menos porción" style={botonRedondoV2}>−</button>
-            <span className="num" style={{ fontSize: 14, fontWeight: 700, color: TEXT, minWidth: 48, textAlign: 'center' }}>{manualK == null ? 'Normal' : `${Math.round((manualK / (kSuggested || 1)) * 100)} %`}</span>
-            <button onClick={mas} aria-label="Más porción" style={botonRedondoV2}>+</button>
-          </div>
-        </div>
-        {manualK != null && (
-          <button onClick={sugerida} style={{ marginTop: 8, border: 'none', background: 'none', padding: 0, display: 'flex', alignItems: 'center', gap: 5, fontFamily: 'inherit', fontSize: 13, fontWeight: 600, color: TEXT_MUTED, cursor: 'pointer' }}>
-            <RotateCcw size={13} /> Volver a la sugerida
-          </button>
-        )}
-        {hasEatenToday && (
-          <button onClick={adaptar} style={{ marginTop: 12, width: '100%', height: 44, borderRadius: 999, border: 'none', fontFamily: 'inherit', fontSize: 14, fontWeight: 650, cursor: 'pointer',
-            background: fitRemaining ? 'rgba(70,150,90,0.14)' : CREMA_V2, color: fitRemaining ? VERDE_OSC_V2 : TEXT, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-            {fitRemaining ? <><Check size={15} /> Adaptada a lo que te queda</> : <>Adaptar a lo que me queda ({r0(remaining.kcal)} kcal)</>}
-          </button>
-        )}
-      </div>
-
-      {/* Ingredientes */}
-      <div style={tarjetaV2} data-receta-ingredientes>
-        <h2 style={tituloV2}>Ingredientes</h2>
-        {detail.main.map((i, idx) => (
-          <div key={idx} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderTop: idx ? '1px solid rgba(31,31,31,0.07)' : 'none' }}>
-            <span style={{ fontSize: 15, color: TEXT }}>{i.n}</span>
-            <span className="num" style={{ fontSize: 15, fontWeight: 700, color: TEXT, whiteSpace: 'nowrap' }}>{i.q} {i.u}</span>
-          </div>
-        ))}
-      </div>
-
-      {open.season.length > 0 && (
-        <div style={tarjetaV2}>
-          <h2 style={tituloV2}>Para darle sabor</h2>
-          {open.season.map((s, idx) => (
-            <div key={idx} style={{ display: 'flex', gap: 10, alignItems: 'baseline', padding: '5px 0', fontSize: 15, color: TEXT }}>
-              <span style={{ width: 6, height: 6, borderRadius: 99, background: VERDE_V2, flex: 'none', transform: 'translateY(-2px)' }} /><span>{s}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Preparación */}
-      <div style={tarjetaV2} data-receta-pasos>
-        <h2 style={tituloV2}>Preparación</h2>
-        {open.steps.map((s, idx) => (
-          <div key={idx} style={{ display: 'flex', gap: 12, padding: '10px 0', borderTop: idx ? '1px solid rgba(31,31,31,0.07)' : 'none' }}>
-            <div className="num" style={{ width: 28, height: 28, borderRadius: 99, flex: 'none', display: 'grid', placeItems: 'center', background: 'rgba(70,150,90,0.14)', color: VERDE_OSC_V2, fontSize: 13.5, fontWeight: 800 }}>{idx + 1}</div>
-            <div style={{ fontSize: 15, lineHeight: 1.5, color: TEXT, paddingTop: 3 }}>{s}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export default function Recetario({ goals, consumed, onClose, onRegister, onChangeGoal, scrollSignal, abrir }) {
   // El modo global "Ajustar recetas a mi día" se eliminó: confundía ("¿no
   // deberían venir TODAS ajustadas al día?"). Ahora toda receta llega
@@ -2291,6 +2187,7 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
   const [sort, setSort] = useState('reco'); // reco | rapidos | economicos | proteina
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState(null);
+  const [cocinando, setCocinando] = useState(false);
   const [manualK, setManualK] = useState(null);
   const [registered, setRegistered] = useState(false);
   // Favoritas (la estrella) y el filtro de vegetales.
@@ -2457,7 +2354,7 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
     haptic(15);
     onRegister?.(entradaDeReceta(open, detail, open.slot));
     setRegistered(true);
-    setTimeout(() => { setRegistered(false); setOpenId(null); setManualK(null); setFitRemaining(false); }, 950);
+    setTimeout(() => { setRegistered(false); setOpenId(null); setManualK(null); setFitRemaining(false); setCocinando(false); }, 950);
   };
 
   // ── Menús: propuestas derivadas de la meta y los filtros ──
@@ -2520,21 +2417,22 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
   // del MealTracker (z-39 < 45/50), con los mismos fondos y difuminados de
   // las demás vistas. El "atrás" es un botón flotante circular arriba a la
   // derecha (la píldora ocupa la izquierda).
+  const volverALista = () => { haptic(6); setOpenId(null); setManualK(null); setFitRemaining(false); setCocinando(false); };
   const detailOverlay = (open && detail) ? (
       <div ref={detailRef} className="fixed inset-0 z-[39] overflow-y-auto rec-slide-in" style={{ background: BG, fontFamily: FONT_UI }}>
         <div className="fixed inset-0 pointer-events-none" style={{ zIndex: 0, background: BG_STAINS }} />
-        <div className="fixed left-0 right-0 top-0 pointer-events-none" style={{
+        {!v2 && <div className="fixed left-0 right-0 top-0 pointer-events-none" style={{
           zIndex: 2,
           height: 'calc(env(safe-area-inset-top, 0px) + 66px)',
           background: 'linear-gradient(180deg, rgba(237,236,229,0.95) 25%, rgba(237,236,229,0.86) 55%, rgba(237,236,229,0) 100%)',
-        }} />
+        }} />}
         <div className="fixed left-0 right-0 bottom-0 pointer-events-none" style={{
           zIndex: 2,
           height: 'calc(168px + env(safe-area-inset-bottom, 0px))',
           background: 'linear-gradient(0deg, #EDECE5 0%, #EDECE5 48%, rgba(237,236,229,0.72) 68%, rgba(237,236,229,0.32) 85%, rgba(237,236,229,0) 100%)',
         }} />
-        <button
-          onClick={() => { haptic(6); setOpenId(null); setManualK(null); setFitRemaining(false); }}
+        {!v2 && <button
+          onClick={volverALista}
           aria-label="Volver al recetario"
           className="fixed rounded-full flex items-center justify-center active:scale-90 transition"
           style={{
@@ -2546,15 +2444,15 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
             boxShadow: '0 1px 0 rgba(255,255,255,0.9) inset, 0 6px 18px rgba(60,70,50,0.16)',
           }}>
           <ChevronLeft size={20} style={{ color: TEXT }} />
-        </button>
+        </button>}
 
         <div className="relative max-w-xl mx-auto px-4 space-y-3.5" style={{
           zIndex: 1,
-          paddingTop: 'calc(env(safe-area-inset-top, 0px) + 58px)',
+          paddingTop: v2 ? 0 : 'calc(env(safe-area-inset-top, 0px) + 58px)',
           paddingBottom: 'calc(170px + env(safe-area-inset-bottom, 0px))',
         }}>
           {v2 ? (
-            <DetalleRecetaV2 open={open} detail={detail} g={g} manualK={manualK} kSuggested={kSuggested}
+            <DetalleRecetaV3 open={{ ...open, dif: META[open.id].diff.toLowerCase(), costo: COST_LABELS[META[open.id].cost].toLowerCase() }} detail={detail} g={g} comida={open.slot === 'almuerzo' ? 'almuerzo o cena' : displaySlot(open.slot).toLowerCase()} onVolver={volverALista} alCocinar={() => { haptic(8); setCocinando(true); }} manualK={manualK} kSuggested={kSuggested}
               fitRemaining={fitRemaining} hasEatenToday={hasEatenToday} remaining={remaining}
               menos={() => { haptic(6); const base = manualK ?? detail.k; setManualK(Math.max(kSuggested * 0.5, +(base / 1.15).toFixed(3))); }}
               mas={() => { haptic(6); const base = manualK ?? detail.k; setManualK(Math.min(kSuggested * 2, +(base * 1.15).toFixed(3))); }}
@@ -2682,6 +2580,7 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
             </button>
           </div>
         </div>
+        {cocinando && <CocinarReceta open={open} detail={detail} registrado={registered} onRegistrar={handleRegister} onCerrar={() => { haptic(6); setCocinando(false); }} />}
       </div>
   ) : null;
 

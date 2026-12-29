@@ -10,7 +10,7 @@
 import React from 'react';
 
 const TXT = '#1F1F1F', MUT = '#5F5F64', LINEA = '#EFECE4';
-const COLOR = { p: '#EE8434', c: '#E0AE2E', g: '#3C7BD6' };
+const COLOR = { p: '#EE8434', c: '#E0AE2E', g: '#6E9438' };
 const NOMBRE = [['p', 'Proteína'], ['c', 'Carbos'], ['g', 'Grasas']];
 export const entero = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 

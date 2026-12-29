@@ -29,7 +29,7 @@ await Promise.all([320, 390].map(async (w) => {
       dice: Object.fromEntries(cs.map(c => [c.dataset.caso, c.querySelector('h3')?.textContent])),
     };
   });
-  ok(`${w} px: ${r.n} casos sin romperse`, r.n >= 38 && !errs.length, `${r.n} ${errs.join(' | ')}`);
+  ok(`${w} px: ${r.n} casos sin romperse`, r.n >= 34 && !errs.length, `${r.n} ${errs.join(' | ')}`);
   ok(`${w} px: sin números rotos`, !r.nan.length, r.nan.join(', '));
   ok(`${w} px: nada se sale`, r.ancho <= 0 && !r.corta.length, `${r.ancho} ${r.corta.join(' | ')}`);
   if (w === 390) {
@@ -39,10 +39,10 @@ await Promise.all([320, 390].map(async (w) => {
     di('cambio: igual', /se mantiene igual/);
     di('cambio: perdió masa magra', /Bajaste 4,4 kg de grasa y 5,6 kg de masa magra/);
     di('kilos mitad y mitad', /Bajaste 6 kg, 2,2 de grasa/);
-    di('discos: igual y baja', /se mantienen igual/);
+    di('comida vacía', /Aún sin registros/);
     di('velocímetro al límite', /al límite/);
     di('aros sin proteína', /Te estás pasando/);
-    di('recipientes pasado', /Todavía no llegas/);
+    di('comida 1 día altísimo', /se te pasa: calorías/);
     if (process.env.VER) console.log(r.dice);
   }
   if (D) await p.screenshot({ path: `${D}/casos-${w}.png`, fullPage: true });

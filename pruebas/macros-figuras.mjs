@@ -12,11 +12,11 @@ let mal = 0; const ok = (n, c, x = '') => { console.log(`  ${c ? 'ok ' : 'MAL'} 
 const metas = { kcal: 2000, p: 125, c: 180, g: 55 }, hoy = '2026-03-12', dia = (date, p, c, g) => ({ date, data: { kcal: 4 * p + 4 * c + 9 * g, p, c, g } });
 const pinta = (dias, detalle = null, extra = {}) => renderToStaticMarkup(createElement(MacrosPeriodo, { dias, metas, hoy, detalle, ...extra })).replace(/<svg.*?<\/svg>/gs, '').replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
 let t = pinta([dia('2026-03-10', 90, 180, 55), dia('2026-03-11', 100, 180, 55), dia(hoy, 10, 10, 2)]);
-ok('falta proteína: lo dice, y hoy a medias no baja el promedio', /Lo que más te falta es proteína/.test(t) && /95\| de 125 g\|Faltan 30 g/.test(t) && /de 2 días registrados/.test(t), t);
-t = pinta([dia('2026-03-11', 125, 180, 90)]); ok('grasa de más: lo dice en palabras', /Lo que más se te pasa: grasas/.test(t) && /35 g de más/.test(t), t);
-t = pinta([dia('2026-03-11', 125, 180, 55)]); ok('todo en meta', /Tus macros están en tu meta/.test(t) && (t.match(/En tu meta/g) || []).length === 3, t);
+ok('falta proteína: lo dice, y hoy a medias no baja el promedio', /Lo que más te falta es proteína/.test(t) && /95 g\|de 125 g\|Faltan 30/.test(t) && /de 2 días registrados/.test(t), t);
+t = pinta([dia('2026-03-11', 125, 180, 90)]); ok('grasa de más: lo dice en palabras', /Lo que más se te pasa: grasas/.test(t) && /Sobran 35/.test(t), t);
+t = pinta([dia('2026-03-11', 130, 200, 62)]); ok('todo en meta', /Los cuatro están en tu meta/.test(t) && (t.match(/En meta/g) || []).length === 4, t);
 t = pinta([dia(hoy, 60, 80, 20)]); ok('solo hoy: dice «Lo que llevas hoy»', /Lo que llevas hoy/.test(t), t);
-t = pinta([{ date: hoy, data: null }]); ok('sin registros: ni alimentos ni días', /Aún sin registros/.test(t) && !/De dónde|día por día/.test(t), t);
+t = pinta([{ date: hoy, data: null }]); ok('sin registros: ni alimentos ni días', /Aún sin registros/.test(t) && !/De dónde|En meta|Faltan/.test(t), t);
 const det = { '2026-03-11': [{ items: [{ name: 'Huevo', p: 12, c: 1, g: 10 }, { name: 'Fríjoles', p: 13, c: 32, g: 1 }, { name: 'huevo', p: 6, c: 0, g: 5 }, { name: '', p: 99 }] }] };
 ok('fuentes: junta el mismo alimento y ordena', JSON.stringify(fuentesDe(det, ['2026-03-11'], 'p').map(x => [x.nombre, x.p])) === '[["Huevo",18],["Fríjoles",13]]', JSON.stringify(fuentesDe(det, ['2026-03-11'], 'p')));
 t = pinta([dia('2026-03-11', 60, 180, 55)], det); ok('dice que un alimento también dio otro macro', /De dónde salió tu proteína/.test(t) && /Fríjoles\| también te dio 32 g de carbos/.test(t), t);
