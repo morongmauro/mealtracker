@@ -25,7 +25,8 @@ const RecorridoApp = lazy(() => import('./RecorridoApp.jsx'));
 const InstalarPrimero = lazy(() => import('./InstalarPrimero.jsx'));
 const RepasoRecorrido = lazy(() => import('./RepasoRecorrido.jsx'));
 const EncuestaApp = lazy(() => import('./EncuestaApp.jsx'));
-import BarraV2, { NOMBRE_SECCION } from './BarraV2.jsx';
+import { NOMBRE_SECCION } from './BarraV2.jsx';
+import BarraGota from './BarraGota.jsx';
 import { BarraCompacta, HojaMas, gruposMas } from './VistaCompacta.jsx';
 import { useVistaCompacta, useModoVista, puedeCompacta, guardarVista, adoptarVistaNube, leerVista, fondoBlanco, enPrueba, lote25 } from './vistaApp.js';
 import { BlobIcono, CabezaMarcaCompacta, SinRed, CREMA_HOJA, Agarre, EquisHoja, ListaHoja, FilaHoja, TINTA_HOJA } from './entrenoUI.jsx';
@@ -7295,7 +7296,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
       </>)}
       <ReporteUso seccion={seccionV2 === 'comida' ? (subV2 === 'recetas' ? 'recetas' : subV2 === 'chat' ? 'chat' : 'comida') : seccionV2} />
       {v2 && !compacta && (
-        <BarraV2
+        <BarraGota
           barRef={navBarRef}
           oculta={actionsExpanded}
           secciones={seccionesV2}

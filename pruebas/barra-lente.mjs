@@ -1,4 +1,5 @@
-// El lente de la barra de abajo: queda siempre sobre la opción abierta, no tapa
+// La barra de respaldo (teléfonos que no pueden dibujar el vidrio, ver
+// BarraGota.jsx). El lente de la barra de abajo: queda siempre sobre la opción abierta, no tapa
 // los nombres de al lado y nada cambia de lugar ni de alto.
 //   node pruebas/barra-lente.mjs
 import { createRequire } from 'module';
@@ -19,6 +20,7 @@ const mide = (p) => p.evaluate(() => {
 await Promise.all([320, 360, 390, 430].map(async (ancho) => {
   const ctx = await b.newContext({ viewport: { width: ancho, height: 800 }, hasTouch: true, isMobile: true, timezoneId: 'America/Bogota', serviceWorkers: 'block' });
   await ctx.route('**/*', r => (new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort()));
+  await ctx.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...x) { return /webgl/.test(t) ? null : g.call(this, t, ...x); }; });
   const p = await ctx.newPage(), err = []; p.on('pageerror', e => err.push(e.message));
   await p.goto('http://localhost:5247/?muestra=1'); await p.locator('[data-lente-barra]').waitFor({ state: 'attached', timeout: 25000 }); await p.waitForTimeout(2400);
   const vistas = [await mide(p)];
