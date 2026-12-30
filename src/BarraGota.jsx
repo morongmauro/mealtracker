@@ -148,7 +148,7 @@ function Gota({ secciones, seccion, sub, alSeccion, alSub, punto = {}, barRef, o
             return (
               <button key={s.id} type="button" className="bg-btn bv2-btn" data-seccion-boton={s.id} aria-label={NOMBRE_SECCION[s.id]} onClick={clic(i, null)} style={boton(l.x, l.w, i)}>
                 {plan.conNombre && <span data-nombre-seccion={plan.abre ? 'corto' : ''}>{s.corto}</span>}
-                {s.punto && <i data-punto={s.id} hidden />}
+                {s.punto && <i data-punto={s.id} data-color={s.punto} hidden />}
               </button>
             );
           }

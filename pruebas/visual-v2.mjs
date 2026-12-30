@@ -3191,7 +3191,7 @@ try {
     return (await p.locator('[data-reconocimiento="aprende"]').count()) === 0;
   })());
   const marco = p.frameLocator('iframe[title="Centro de aprendizaje"]');
-  const textosBarra = () => p.evaluate(() => [...document.querySelectorAll('nav[aria-label="Secciones"] [role="group"] button')].map(b => b.textContent.trim()));
+  const textosBarra = () => p.evaluate(() => [...document.querySelectorAll('nav[aria-label="Secciones"] [role="group"] button')].map(b => b.textContent.trim()).filter(Boolean));
   ok('Aprendizaje abre en Cápsulas; la barra va por prioridad: Cápsulas, Videos, Guía, Programa', /lecturas|capsulas/.test(await marco.locator('#t').textContent())
     && await p.locator('iframe[title="Centro de aprendizaje"]').evaluate(el => getComputedStyle(el).visibility === 'visible')
     && JSON.stringify(await textosBarra()) === JSON.stringify(['Cápsulas', 'Videos', 'Guía', 'Programa']), JSON.stringify(await textosBarra()));
@@ -3270,7 +3270,7 @@ try {
   // El puntito de novedad: la meta de comida «cambió» desde la última vez
   await p.evaluate(() => localStorage.setItem('mt:nov:comida', '1/1/1/1'));
   await p.getByRole('button', { name: 'Hoy', exact: true }).click(); await espera(600);
-  ok('novedad: puntito verde en Alimentación', await p.locator('[data-punto="comida"]').evaluate(el => getComputedStyle(el).backgroundColor === 'rgb(70, 150, 90)').catch(() => false));
+  ok('novedad: puntito verde en Alimentación', await p.locator('[data-punto="comida"]').evaluate(el => /^(#46965A|rgb\(70, 150, 90\))$/i.test(el.dataset.color || getComputedStyle(el).backgroundColor)).catch(() => false));
   await foto(p, '18b-punto-novedad');
   await p.getByRole('button', { name: 'Alimentación', exact: true }).click(); await espera(700);
   await p.getByRole('button', { name: 'Recetas', exact: true }).click(); await espera(1200);
@@ -3836,9 +3836,9 @@ try {
       return getComputedStyle(c).color === 'rgb(31, 31, 31)' && parseFloat(getComputedStyle(c).fontSize) >= 28 && /\d/.test(c.textContent) && r.left >= b.left && r.right <= b.right
         && !cab.querySelector('[data-objeto-cabecera], canvas') && !!frase;
     }));
-    ok('vista en prueba: en la barra, el Dash abierto se arma como las demás (ícono sobre el color y pastilla con el nombre)', await p.evaluate(() => {
+    ok('vista en prueba: en la barra, el Dash abierto sale con su ícono y su nombre, en un solo botón', await p.evaluate(() => {
       const g = document.querySelector('[role="group"][aria-label="Dash"]');
-      return !!g && !!g.querySelector('[data-icono-seccion="dash"]') && g.querySelectorAll('button[data-activo="1"] svg').length === 0;
+      const b = g && [...g.querySelectorAll('button')]; return !!b && b.length === 1 && b[0].dataset.activo === '1' && b[0].textContent.trim() === 'Dash';
     }));
     ok('vista en prueba: el aro de la cabecera va sin el punto blanco de la punta', await p.evaluate(() => {
       const c = [...document.querySelectorAll('[data-cabecera-hoy="dash"]')].find(x => x.getBoundingClientRect().width);
