@@ -44,6 +44,13 @@ await Promise.all([
     await toca(p, OP('Calendario')); v = await toca(p, '[data-icono-seccion]'); ok('tocar el ícono de la sección abierta vuelve a Hoy', v.op === 'Hoy', v.op);
     // Dos toques seguidos terminan en el último.
     await p.locator(OP('Recetas')).tap(); await p.waitForTimeout(80); v = await toca(p, SEC('entreno')); ok('dos toques seguidos quedan en el último', v.sec === 'Entrenamiento' && v.dif < 1, JSON.stringify(v));
+    // La barra se abre al soltar, sin esperar a que el teléfono arme la pantalla.
+    await toca(p, SEC('dash')); const cd = await p.context().newCDPSession(p); await cd.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await p.evaluate(() => { window.__r = null; let t0 = 0, barra = 0; addEventListener('pointerup', () => { t0 = performance.now(); }, { once: true, capture: true });
+      const m = () => { const t = performance.now(); if (t0 && !barra && window.__barra().abre[1] > 4) barra = t - t0; if (document.querySelector('[role=group][aria-label="Entrenamiento"]')) { window.__r = [Math.round(barra), Math.round(t - t0)]; return; } requestAnimationFrame(m); }; requestAnimationFrame(m); });
+    await p.locator(SEC('entreno')).first().tap(); await p.waitForFunction(() => window.__r, null, { timeout: 8000 }); const r1 = await p.evaluate(() => window.__r);
+    await cd.send('Emulation.setCPUThrottlingRate', { rate: 1 }); await calma(p);
+    ok('la barra se abre al soltar el dedo, antes de que llegue la pantalla', r1[0] > 0 && r1[0] < r1[1], JSON.stringify(r1)); console.log(`       empieza a los ${r1[0]} ms; la pantalla llega a los ${r1[1]} ms (procesador 4 veces más lento)`);
     // Deslizar el dedo: cambia al soltar.
     const a = await medio(p, OP('Hoy')), g = await medio(p, OP('Galería')); await dedo(p, [a, { x: a.x + 30, y: a.y }, { x: (a.x + g.x) / 2, y: a.y }, g]); v = await donde(p);
     ok('deslizar hasta Galería y soltar la abre', v.op === 'Galería' && v.dif < 1, JSON.stringify(v));

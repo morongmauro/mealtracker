@@ -19,8 +19,9 @@ const FS = `precision highp float;varying vec2 u;uniform vec2 R;uniform vec2 C;u
 float sd(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 vec4 sobre(vec4 a,vec4 b){return a+b*(1.-a.a);}
 vec2 zb(vec2 p){return (p-R*.5)/z+R*.5;}
+vec2 tx(vec2 p){return (zb(p)-18.)/(R-36.);}
 void main(){vec2 p=u*R;float r=min(B.x,B.y);float d=sd(p-C,B,r);
- vec4 fondo=texture2D(A,zb(p)/R);
+ vec4 fondo=texture2D(A,tx(p));
  float ds=sd(p-C-vec2(0.,5.),B,r);float som=max(.17*g,.11*w)*exp(-max(ds,0.)/mix(4.,7.,g))*step(0.,d);
  vec4 fuera=sobre(fondo,vec4(vec3(0.),som));
  vec2 e=vec2(.6,0.);vec2 n=normalize(vec2(sd(p-C+e.xy,B,r)-sd(p-C-e.xy,B,r),sd(p-C+e.yx,B,r)-sd(p-C-e.yx,B,r))+1e-5);
@@ -28,7 +29,7 @@ void main(){vec2 p=u*R;float r=min(B.x,B.y);float d=sd(p-C,B,r);
  vec2 q=C+(p-C)/mix(1.,1.13,g);
  float H=curva*mix(D,D*1.62,min(1.,abs(n.x)))*g;
  vec2 qr=q-n*H*1.16,qg=q-n*H,qb=q-n*H*.84;
- vec4 cr=texture2D(F,zb(qr)/R),cg=texture2D(F,zb(qg)/R),cb=texture2D(F,zb(qb)/R);
+ vec4 cr=texture2D(F,tx(qr)),cg=texture2D(F,tx(qg)),cb=texture2D(F,tx(qb));
  float al=max(cg.a,max(cr.a,cb.a)*step(.001,g));
  vec4 tinta=vec4(cr.r+(al-cr.a)*.97,cg.g+(al-cg.a)*.97,cb.b+(al-cb.a)*.97,al);
  if(g<.01)tinta=cg;
@@ -114,7 +115,7 @@ export function abrirVidrio({ cuerpo, estado, alPerder }) {
   } catch (e) { return null; }
 
   const capas = [0, 1].map(() => document.createElement('canvas')), P2 = {};
-  let W = 0, K = 1, raf = 0, ult = 0, vivo = true, moviendo = false, ap = 0, noms = 1, A = null, E = estado(), espera = 0;
+  let W = 0, K = 1, raf = 0, ult = 0, vivo = true, moviendo = false, ap = 0, noms = 1, A = null, E = estado(), espera = 0, pedido = null;
   const G = { x: 0, v: 0, m: 0, hw: 40, mw: 40, hh: 29, mh: 29, b: 0, mb: 0, g: 0, gv: 0, pres: false, tin: [0, 0, 0] };
   const letra = (w, p) => `${w} ${p}px ${E.familia}`;
   const icono = (x, id, X, y, t) => { x.save(); x.translate(X - t / 2, y); x.scale(t / 256, t / 256); TRAZOS[id].forEach(d => x.fill(P2[d] || (P2[d] = new Path2D(d)))); x.restore(); };
@@ -146,8 +147,9 @@ export function abrirVidrio({ cuerpo, estado, alPerder }) {
     });
   };
   const texturas = () => [0, 1].forEach(k => {
-    const c = capas[k]; if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; }
-    const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(K, 0, 0, K, MG * K, MG * K); pinta(x, k);
+    // Solo la barra, sin el margen: es lo que más pesa en cada cuadro.
+    const c = capas[k], w = Math.round(W * K), h = Math.round(ALTO * K); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(K, 0, 0, K, 0, 0); pinta(x, k);
     gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, T[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
   });
   const dibuja = () => {
@@ -172,9 +174,11 @@ export function abrirVidrio({ cuerpo, estado, alPerder }) {
   };
   const paso = (t) => {
     if (!vivo) return;
-    const dt = Math.min(0.034, ult ? (t - ult) / 1000 : 0.016), h = dt / 6; ult = t;
+    // Si el teléfono se saltó cuadros (estaba armando la pantalla), el viaje
+    // sigue donde debería ir: no se detiene ni arranca otra vez.
+    const dt = Math.min(0.09, ult ? (t - ult) / 1000 : 0.016), N = Math.max(6, Math.ceil(dt / 0.0045)), h = dt / N; ult = t;
     const lejos = Math.abs(G.m - G.x), q = G.pres || lejos > 6 || Math.abs(G.v) > 130 ? 1 : 0, P = E.plan; let mu = false;
-    for (let n = 0; n < 6; n++) {
+    for (let n = 0; n < N; n++) {
       G.v += ((G.m - G.x) * (G.pres ? 900 : 430) - G.v * (G.pres ? 52 : 31)) * h; G.x += G.v * h;
       G.gv += ((q - G.g) * (q ? 900 : 230) - G.gv * (q ? 52 : 27)) * h; G.g += G.gv * h;
       A.forEach((l, i) => { const d = P.L[i]; [['x', 'vx'], ['w', 'vw'], ['o', 'vo']].forEach(([a, b]) => { l[b] += ((d[a] - l[a]) * 420 - l[b] * 37) * h; l[a] += l[b] * h; }); });
@@ -196,7 +200,11 @@ export function abrirVidrio({ cuerpo, estado, alPerder }) {
     lienzo: cv,
     // Se llama tras cada cambio de React. `mueve`: con viaje; si no, a su sitio.
     pon(anchoBarra, mueve) {
-      const antes = E; E = estado();
+      const antes = E, llega = estado();
+      // Ya se abrió al soltar el dedo y la pantalla aún no llega: se deja seguir.
+      if (pedido && anchoBarra === W && llega.seccion === pedido.seccion && llega.sub === pedido.sub) return;
+      if (pedido) { pedido = null; clearTimeout(espera); espera = 0; }
+      E = llega;
       const k = Math.min(3, window.devicePixelRatio || 1);
       const talla = anchoBarra !== W || k !== K || !A || A.length !== E.plan.L.length;
       if (talla) { W = anchoBarra; K = k; cv.style.width = `${W + 2 * MG}px`; cv.width = Math.round((W + 2 * MG) * K); cv.height = Math.round((ALTO + 2 * MG) * K); }
@@ -208,13 +216,17 @@ export function abrirVidrio({ cuerpo, estado, alPerder }) {
     },
     // El dedo encima: la gota va a él antes de cambiar de pantalla.
     sigue(x) { G.pres = true; G.m = lim(x, 26, W - 26); anda(); },
-    // Al soltar: `cambia` si se pidió otra pantalla (se espera a que llegue).
-    suelta(cambia) {
+    // Al soltar: `hacia` es la pantalla pedida ({ seccion, sub, plan }). La
+    // barra se abre YA, sin esperar a que el teléfono arme la pantalla (antes
+    // el ícono se quedaba quieto ese rato). Si la pantalla nunca llega, vuelve.
+    suelta(hacia) {
       G.pres = false; clearTimeout(espera); espera = 0;
-      if (cambia) espera = setTimeout(() => { espera = 0; destino(); anda(); }, 450); else destino();
-      anda();
+      const real = estado(); pedido = hacia ? { seccion: real.seccion, sub: real.sub } : null;
+      E = hacia ? { ...real, ...hacia } : real;
+      if (hacia) espera = setTimeout(() => { espera = 0; if (!pedido) return; pedido = null; E = estado(); destino(); anda(); }, 1500);
+      destino(); anda();
     },
-    donde: () => ({ x: G.x, medio: G.hw, quieta: !raf }),
+    donde: () => ({ x: G.x, medio: G.hw, quieta: !raf, abre: A ? A.map(l => Math.round(l.o * 100)) : [] }),
     cierra() { vivo = false; cancelAnimationFrame(raf); clearTimeout(espera); cv.removeEventListener('webglcontextlost', alPerderlo); cv.remove(); try { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { /* nada */ } },
   };
 }

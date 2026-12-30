@@ -148,7 +148,7 @@ if (typeof window !== 'undefined') {
       // Un clon limpio y en cero: así todo arranca desde el inicio.
       const nuevo = viejo.cloneNode(true);
       nuevo.classList.remove('f-sale', 'f-vuela');
-      const ft = nuevo.querySelector('.f-foto'); if (ft && conFoto() && !ft.getAttribute('src')) ft.src = '/entrada.webp';
+      const ft = nuevo.querySelector('.f-foto'); if (ft && conFoto() && !ft.getAttribute('src')) ft.src = '/entrada-2.webp';
       raiz.classList.remove('intro-anda');
       raiz.classList.add('intro-completa', 'intro-repite'); if (conFoto()) raiz.classList.add('foto-oscura');
       raiz.classList.toggle('intro-corta', !esPrimeraDelDia() && !conFoto());

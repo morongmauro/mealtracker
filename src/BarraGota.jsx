@@ -114,10 +114,12 @@ function Gota({ secciones, seccion, sub, alSeccion, alSub, punto = {}, barRef, o
   };
   const alSoltar = (e) => {
     const d = dedo.current; if (!d || d.id !== e.pointerId) return; dedo.current = null;
-    if (e.type !== 'pointerup' || !vidrio.current) { if (vidrio.current) vidrio.current.suelta(false); return; }
+    if (e.type !== 'pointerup' || !vidrio.current) { if (vidrio.current) vidrio.current.suelta(null); return; }
     const [i, o] = que(d.desliza ? d.x : d.x0), aqui = i === abierta && (o == null || o === sub);
     // Deslizar y volver al mismo sitio es arrepentirse: no hace nada.
-    vidrio.current.suelta(!aqui); if (!(aqui && d.desliza)) ir(i, o);
+    const aSub = o == null ? inicio(i) : o;
+    vidrio.current.suelta(aqui ? null : { seccion: lista[i].id, sub: aSub, plan: i === abierta ? plan : planBarra(lista, i, W, familia) });
+    if (!(aqui && d.desliza)) ir(i, o);
   };
   // Con teclado o lector de pantalla el clic llega sin dedo (detail 0).
   const clic = (i, id) => (e) => { if (e.detail === 0) ir(i, id); };

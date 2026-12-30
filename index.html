@@ -62,22 +62,22 @@
         .en-samsung :where(dialog) { background-color: #FFFFFF; color: #1F1F1F; }
       }
     </style>
-    <!-- Pantalla de arranque del iPhone: el primer cuadro de la entrada (fondo
-         de manchas + riel del anillo). Sin esto iOS arranca en BLANCO y esa
+    <!-- Pantalla de arranque del iPhone: el primer cuadro de la entrada (el
+         fondo oscuro de la foto). Sin esto iOS arranca en BLANCO y esa
          franja blanca se veía abajo mientras la app terminaba de ocupar la
          pantalla. iOS la toma al agregar la app a la pantalla de inicio. -->
-    <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/arranque-1320x2868.jpg" />
-    <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/arranque-1206x2622.jpg" />
-    <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/arranque-1290x2796.jpg" />
-    <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/arranque-1179x2556.jpg" />
-    <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/arranque-1284x2778.jpg" />
-    <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/arranque-1170x2532.jpg" />
-    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/arranque-1125x2436.jpg" />
-    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/arranque-1242x2688.jpg" />
-    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/arranque/arranque-828x1792.jpg" />
-    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/arranque/arranque-750x1334.jpg" />
-    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/arranque-1242x2208.jpg" />
-    <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/arranque/arranque-640x1136.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/oscuro-1320x2868.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/oscuro-1206x2622.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/oscuro-1290x2796.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/oscuro-1179x2556.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/oscuro-1284x2778.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/oscuro-1170x2532.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/oscuro-1125x2436.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/oscuro-1242x2688.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/arranque/oscuro-828x1792.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/arranque/oscuro-750x1334.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/oscuro-1242x2208.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/arranque/oscuro-640x1136.jpg" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=4" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" />
 
@@ -212,7 +212,12 @@
           // La entrada arranca YA, sin esperar a la app: así nunca hay
           // pantalla vacía. La app se arma por debajo cuando el ícono ya está
           // dibujado (main.jsx), para no trabar la animación.
-          if (foto) raiz.classList.add('foto-oscura');
+          if (foto) {
+            raiz.classList.add('foto-oscura');
+            // Se pide de primeras, antes que la app. Queda guardada en el
+            // teléfono (vercel.json): desde la segunda vez ya está ahí.
+            var pre = document.createElement('link'); pre.rel = 'preload'; pre.as = 'image'; pre.href = '/entrada-2.webp'; pre.setAttribute('fetchpriority', 'high'); document.head.appendChild(pre);
+          }
           raiz.classList.add('intro-completa', 'intro-anda');
           window.__introDesde = performance.now();
           var tc = document.querySelector('meta[name="theme-color"]');
@@ -553,8 +558,8 @@
       html.intro-corta.intro-prueba.intro-anda #splash2 .nombre .l2 { animation: s2letra .4s cubic-bezier(.4,0,.2,1) .5s forwards; }
       html.intro-corta.intro-prueba.intro-anda #splash2 .nombre .pto { animation: s2pop2 .25s ease-out .85s forwards; }
       /* ── Entrada con FOTO (html.intro-foto, a prueba en la cuenta del coach) ──
-         Todo es oscuro desde el primer cuadro: la foto ya sale atenuada (su
-         versión borrosa va aquí mismo y la nítida entra encima), la pesa rusa y
+         Todo es oscuro desde el primer cuadro: un fondo liso con los tonos de la
+         foto y, encima, la foto nítida (nunca una versión borrosa); la pesa rusa y
          el lema aparecen juntos, y al final el círculo sube y se vuelve el aro
          del Dash (src/entradaFoto.js).
            0.05–0.95 s  se dibuja la pesa      0.10–0.75 s  el lema
@@ -569,8 +574,8 @@
       html.intro-foto #splash2 > :not(.f-todo) { display: none !important; }
       html.intro-foto #splash2 .f-todo { display: block; position: absolute; left: 0; right: 0; top: 60px; height: 100vh; height: var(--alto-pantalla, 100lvh); }
       #splash2 .f-fondo { position: absolute; inset: 0; transform: scale(1.08); transform-origin: 42% 0; will-change: transform; }
-      html.intro-foto #splash2 .f-fondo { background: #181716 url(data:image/webp;base64,UklGRtgAAABXRUJQVlA4IMwAAABQBgCdASoUACwAPu1sr1IppaQiqrgIATAdiWUAygAJrQ3QvaIaS2PzZwdzj0YYWb+nunK7tGCp/kX14ADib592YzgNQUOlD7EctvD6O2epYG0OD17RjecXpXpN0EWLewy/PrsOu+6bsmmJiBZ+DpdxoxWc7nDGTePglO6a58/uz+XyQp7fYb/5rWw2Q3rRlMGncb0tcFr6JgP07aJo4CvoUtc6rKtds0joJPBsx+rEJM1jAwANb6wwMeqtk/ewwVv9b4l0NlStHewAAAA=) 42% 0 / cover no-repeat; }
-      #splash2 .f-foto { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 42% 0; opacity: 0; transition: opacity .22s linear; }
+      html.intro-foto #splash2 .f-fondo { background: linear-gradient(180deg, #4A433B 0%, #2C2824 30%, #1C1A18 58%, #181716 70%); }
+      #splash2 .f-foto { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 42% 0; opacity: 0; transition: opacity .3s ease-out; }
       #splash2 .f-foto.f-lista { opacity: 1; }
       /* El velo: parejo, y abajo se funde con el fondo (la foto no termina en un corte). */
       #splash2 .f-velo { position: absolute; inset: -60px 0 -200px; background: linear-gradient(180deg, rgba(24,23,22,0) 52%, #181716 calc(100% - 210px)), rgba(20,19,18,.55); }
@@ -677,7 +682,7 @@
         (function () {
           // La foto solo se descarga si es esta entrada. Si no llega, queda el fondo grafito.
           var ft = document.querySelector('#splash2 .f-foto');
-          if (ft && document.documentElement.classList.contains('intro-foto') && document.documentElement.classList.contains('intro-completa')) ft.src = '/entrada.webp';
+          if (ft && document.documentElement.classList.contains('intro-foto') && document.documentElement.classList.contains('intro-completa')) ft.src = '/entrada-2.webp';
           window.__empezarIntro = function () {
             var r = document.documentElement;
             if (!r.classList.contains('intro-completa')) return 0;

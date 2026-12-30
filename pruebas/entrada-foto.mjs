@@ -26,7 +26,7 @@ async function abrir({ nombre = 'Mauro Morón', url = '/?muestra=1', sinFoto = f
   const p = await ctx.newPage(); const pedidas = [], errores = [];
   p.on('pageerror', e => errores.push(e.message));
   await ctx.route('**/*', async r => { const u = new URL(r.request().url());
-    if (u.pathname === '/entrada.webp') { pedidas.push(1); if (sinFoto) return r.abort(); }
+    if (u.pathname === '/entrada-2.webp') { pedidas.push(1); if (sinFoto) return r.abort(); }
     if (u.hostname !== 'localhost') return r.abort();
     if (u.pathname.startsWith('/api/')) return r.fulfill({ json: {} });
     return r.continue(); });
@@ -43,7 +43,7 @@ const casos = [
     // Oscura desde el primer cuadro: el fondo de la página (la franja de abajo
     // del iPhone) y la foto ya atenuada; el lema sale con la pesa.
     await p.waitForFunction(() => window.__introDesde && document.querySelector('#splash2 .f-velo') && performance.now() - window.__introDesde > 20);
-    const cero = await p.evaluate(() => { const g = (e) => getComputedStyle(e).backgroundColor; return [g(document.documentElement), g(document.body), g(document.getElementById('splash2')), +getComputedStyle(document.querySelector('#splash2 .f-velo')).opacity, /base64/.test(getComputedStyle(document.querySelector('#splash2 .f-fondo')).backgroundImage)]; });
+    const cero = await p.evaluate(() => { const g = (e) => getComputedStyle(e).backgroundColor; return [g(document.documentElement), g(document.body), g(document.getElementById('splash2')), +getComputedStyle(document.querySelector('#splash2 .f-velo')).opacity, /^linear-gradient/.test(getComputedStyle(document.querySelector('#splash2 .f-fondo')).backgroundImage)]; });
     ok(cero.slice(0, 3).every(c => c === 'rgb(24, 23, 22)') && cero[3] === 1 && cero[4], 'desde el primer instante todo es oscuro, también el fondo de la página', cero);
     if (F) await p.screenshot({ path: path.join(F, 'foto-cero.png') });
     await p.waitForFunction(() => performance.now() - window.__introDesde > 600);
