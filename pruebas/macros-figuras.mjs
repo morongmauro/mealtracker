@@ -12,7 +12,7 @@ let mal = 0; const ok = (n, c, x = '') => { console.log(`  ${c ? 'ok ' : 'MAL'} 
 const metas = { kcal: 2000, p: 125, c: 180, g: 55 }, hoy = '2026-03-12', dia = (date, p, c, g) => ({ date, data: { kcal: 4 * p + 4 * c + 9 * g, p, c, g } });
 const pinta = (dias, detalle = null, extra = {}) => renderToStaticMarkup(createElement(MacrosPeriodo, { dias, metas, hoy, detalle, ...extra })).replace(/<svg.*?<\/svg>/gs, '').replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
 let t = pinta([dia('2026-03-10', 90, 180, 55), dia('2026-03-11', 100, 180, 55), dia(hoy, 10, 10, 2)]);
-ok('falta proteína: lo dice, y hoy a medias no baja el promedio', /Lo que más te falta es proteína/.test(t) && /95 g\|de 125 g\|Faltan 30/.test(t) && /de 2 días registrados/.test(t), t);
+ok('falta proteína: lo dice, y hoy a medias no baja el promedio', /Lo que más te falta es proteína/.test(t) && /Proteína\|Faltan 30\|95 g\|de 125 g/.test(t) && /de 2 días registrados/.test(t), t);
 t = pinta([dia('2026-03-11', 125, 180, 90)]); ok('grasa de más: lo dice en palabras', /Lo que más se te pasa: grasas/.test(t) && /Sobran 35/.test(t), t);
 t = pinta([dia('2026-03-11', 130, 200, 62)]); ok('todo en meta', /Los cuatro están en tu meta/.test(t) && (t.match(/En meta/g) || []).length === 4, t);
 t = pinta([dia(hoy, 60, 80, 20)]); ok('solo hoy: dice «Lo que llevas hoy»', /Lo que llevas hoy/.test(t), t);

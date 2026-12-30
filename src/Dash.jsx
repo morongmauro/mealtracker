@@ -984,7 +984,7 @@ function DetalleComida({ comida, history, hoy, detalle, goals, alCalendario }) {
   const hay = comida.registrados7 > 0;
   return (
     <>
-      <Titular bajada="Toca una figura para ver sus días y de qué alimentos salió.">Tus gráficas de alimentación</Titular>
+      <Titular bajada="Toca un macro para ver sus días y de qué alimentos salió.">Tus gráficas de alimentación</Titular>
       {!hay && <TarjetaGraf etiqueta="Tu última semana" titulo="Registra tu comida y aquí ves cómo vas"><div style={{ fontSize: 15, color: TEXT_MUTED, marginTop: 8, lineHeight: 1.35 }}>Con un día anotado en el chat ya salen tus gráficas.</div></TarjetaGraf>}
       {comida.metaK && (hay || comida.conDato > 0) && <GraficasComida history={history} detalle={detalle} metas={goals} hoy={hoy} />}
       <ListaGraficas filas={[{ id: 'cuenta', titulo: 'Cómo se cuenta', ver: <div style={{ fontSize: 15, color: TEXT_MUTED, lineHeight: 1.45 }}>Un día cumple calorías si queda a ±10 % de tu meta; proteína, si llegas al menos al 90 %; carbohidratos y grasas, a ±15 %. Hoy no cuenta hasta que termine.</div> }]} />

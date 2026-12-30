@@ -2237,7 +2237,7 @@ try {
   for (const f of await p.locator('[data-fila-grafica]').all()) await f.click();
   await espera(400);
   await foto(p, '03c-profundiza-comida');
-  ok('profundiza comida: cuatro figuras, día por día y de dónde salió, todo en un sitio', (await p.locator('[data-graficas-comida] [data-figura]').count()) === 4
+  ok('profundiza comida: cuatro macros, día por día y de dónde salió, todo en un sitio', (await p.locator('[data-graficas-comida] [data-punto]').count()) === 4
     && (await p.locator('[data-graficas-comida] [data-barra]').count()) === 7 && (await p.locator('[data-fuentes="kcal"]').count()) === 1);
   await p.locator('[data-graficas-comida] [data-macro="p"]').click(); await espera(200);
   ok('profundiza comida: al tocar la proteína, sus días y sus alimentos (el que más aporta, primero)', (await p.locator('[data-fuentes="p"]').count()) === 1 && /Pechuga/.test(await p.locator('[data-fuentes="p"] [data-fuente]').first().innerText()), await p.locator('[data-graficas-comida]').innerText());
@@ -3017,7 +3017,7 @@ try {
   ok('calendario de comidas: selector estilo Apple (como el de entreno): la activa en píldora blanca con texto verde', await p.locator('[data-pestanas-comida] button').first().evaluate(el => {
     const cs = getComputedStyle(el); return cs.backgroundColor === 'rgb(255, 255, 255)' && cs.color === 'rgb(42, 106, 58)' && el.getAttribute('aria-pressed') === 'true';
   }));
-  ok('calendario de comidas: los macros en una sola tarjeta, con sus cuatro figuras', (await p.locator('[data-tarjeta="Tus macros"] [data-figura]').count()) === 4 && (await p.locator('[data-tarjeta="Tus macros"] [data-macro] > b').allInnerTexts()).join() === 'Calorías,Proteína,Carbos,Grasas');
+  ok('calendario de comidas: los macros en una sola tarjeta, con sus cuatro puntos sobre la meta', (await p.locator('[data-tarjeta="Tus macros"] [data-punto]').count()) === 4 && (await p.locator('[data-tarjeta="Tus macros"] [data-macro] [data-nom]').allInnerTexts()).join() === 'Calorías,Proteína,Carbos,Grasas');
   await p.locator('[data-tarjeta="Tus macros"] [data-ver-graficas]').click(); await p.locator('[data-graficas-comida]').waitFor({ timeout: 5000 }); await espera(300);
   ok('calendario de comidas: «Ver tus gráficas» abre la misma página, en «Este mes»', (await p.locator('[data-graficas-comida] [data-barra]').count()) > 10);
   await p.locator('[data-volver-dash]').first().click(); await p.locator('[data-pagina-calendario-comida]').waitFor({ timeout: 5000 }); await espera(500);

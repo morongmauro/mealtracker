@@ -223,7 +223,7 @@ export function BarrasComida({ dias, meta, promedio = {}, metas = {}, accion }) 
   const [ref, w] = useAncho();
   const [i, setI] = useState(null);
   const alto = 78, max = Math.max(meta * 1.12, ...dias.map(d => d.kcal || 0)), h = (v) => (v / max) * alto, s = w / 7, bw = Math.min(40, s - 8), sel = i != null ? dias[i] : null;
-  const M = ['p', 'c', 'g'].filter(k => Number(metas[k]) > 0 && promedio[k]?.valor != null), nom = { p: 'Proteína', c: 'Carbos', g: 'Grasas' };
+  const M = ['p', 'c', 'g'].filter(k => Number(metas[k]) > 0 && promedio[k]?.valor != null), peorM = peorDe(M.map(k => { const v = promedio[k].valor, m = Number(metas[k]); return { q: k, dif: v - m, meta: m, ok: EN_META[k](v, m) }; })), nom = { p: 'Proteína', c: 'Carbos', g: 'Grasas' };
   return (
     <Tarjeta etiqueta="Alimentación" titulo={veredicto(dias, meta)} accion={accion}>
       <div ref={ref} data-barras-comida style={{ marginTop: 14, minHeight: alto + 46 }}>
@@ -246,16 +246,10 @@ export function BarrasComida({ dias, meta, promedio = {}, metas = {}, accion }) 
       </div>
       <Nota data-meta-dia={sel ? '1' : undefined} style={{ marginTop: 2 }}>{sel ? <>{larga(sel.fecha)}: {sel.kcal ? <><Dicho d={sel} meta={meta} /><Macros d={sel} /></> : <B>sin registro.</B>}</> : <>La línea es tu meta: <B>{n1(meta, 0)} kcal</B>.</>}</Nota>
       {M.length > 0 && (
-        <div data-macros-dash style={{ borderTop: `1px solid ${LINEA}`, marginTop: 14, paddingTop: 13 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${M.length}, minmax(0,1fr))`, gap: 8, textAlign: 'center', color: TXT }}>
-            {M.map(k => { const v = promedio[k].valor, m = Number(metas[k]); return (
-              <div key={k} data-macro-dash={k}>
-                <FiguraMacro k={k} parte={Math.abs(v - m) <= m * 0.1 ? 1 : v / m} lado={58} />
-                <b style={{ display: 'block', fontSize: 15, fontWeight: 750, marginTop: 6 }}>{nom[k]}</b>
-                <span style={{ display: 'block', fontSize: 14.5, color: MUT, lineHeight: 1.2 }}><b style={{ color: TXT, fontWeight: 800 }}>{n1(v, 0)}</b> <span style={{ whiteSpace: 'nowrap' }}>de {n1(m, 0)} g</span></span>
-              </div>); })}
-          </div>
-          <Nota style={{ marginTop: 9 }}>Lo que comes al día, en promedio.</Nota>
+        <div data-macros-dash style={{ borderTop: `1px solid ${LINEA}`, marginTop: 14, paddingTop: 15 }}>
+          <h3 style={{ margin: '0 0 10px', fontSize: 18, lineHeight: 1.2, fontWeight: 800, letterSpacing: '-0.02em', color: TXT }}>{peorM ? fraseMacros(peorM) : 'Muy cerca de tu meta'}</h3>
+          <LineaMeta filas={M.map(k => ({ k, nom: nom[k], v: promedio[k].valor, meta: Number(metas[k]) }))} />
+          <Nota style={{ marginTop: 8 }}>Promedio al día, últimos 7 días</Nota>
         </div>
       )}
     </Tarjeta>
@@ -736,7 +730,7 @@ export function MesComida({ nombre, celdas, hoy, metaDe, metaHoy, mesAtras, alMe
   );
 }
 
-// ── COMIDA · Tus macros: tres figuras que se llenan y de qué alimentos salió ─
+// ── COMIDA · Tus macros: la meta en una línea y de qué alimentos salió ─
 const DE_MACRO = { kcal: ['Calorías', 'Calorías', ' kcal'], p: ['Proteína', 'Proteína', ' g'], c: ['Carbos', 'Carbos', ' g'], g: ['Grasas', 'Grasas', ' g'] };
 // Una sola regla de «en tu meta» para todas las gráficas de comida.
 const EN_META = { kcal: (v, m) => Math.abs(v - m) <= m * 0.1, p: (v, m) => v >= m * 0.9, c: (v, m) => Math.abs(v - m) <= m * 0.15, g: (v, m) => Math.abs(v - m) <= m * 0.15 };
@@ -769,39 +763,51 @@ function DiaPorDia({ dias, metas, hoy, cuales, macro, alMacro, elegir = true, se
     </div>
   );
 }
-// Las tres figuras: huevo frito, bowl de arroz y aguacate. Se llenan de abajo
-// hacia arriba hasta la meta. La grasa va en el verde del aguacate.
-const COLOR_FIGURA = { kcal: '#3C7BD6', p: '#D9601A', c: '#E0AE2E', g: '#6E9438' };
-const FIGURA = {
-  kcal: (C) => <>
-    <path d="M70 9L24 66C22 69 24 72 27 72H54L46 109C45 114 50 116 53 112L97 53C99 50 97 47 94 47H68L78 13C79 8 74 5 70 9Z" fill={C ? '#3C7BD6' : '#D9D3C5'} stroke={C ? '#2F6CC4' : '#D5CFC0'} strokeWidth="6" strokeLinejoin="round" />
-    <path d="M63 27L41 55" fill="none" stroke="#fff" strokeOpacity="0.55" strokeWidth="5" strokeLinecap="round" />
-  </>,
-  p: (C) => <>
-    <path d="M58 12C76 8 88 20 96 32C108 38 114 52 108 66C110 84 98 100 80 100C68 110 50 112 38 102C20 102 8 88 13 70C4 56 10 38 26 34C32 22 44 13 58 12Z" fill={C ? '#FCE6D8' : '#EDE8DC'} stroke={C ? '#D9601A' : '#D5CFC0'} strokeWidth="6" strokeLinejoin="round" />
-    <circle cx="61" cy="59" r="24" fill={C ? '#EE8A2E' : '#D9D3C5'} /><path d="M48 54C50 46 56 42 63 42" fill="none" stroke="#fff" strokeOpacity={C ? 0.75 : 0.6} strokeWidth="5" strokeLinecap="round" />
-  </>,
-  c: (C) => <>
-    <path d="M17 58C16 34 36 18 60 18C84 18 104 34 103 58Z" fill={C ? '#FBF1D5' : '#EDE8DC'} stroke={C ? '#E0AE2E' : '#D5CFC0'} strokeWidth="6" strokeLinejoin="round" />
-    <g stroke={C ? '#D9A928' : '#CFC8B7'} strokeWidth="5" strokeLinecap="round"><path d="M41 38l6-3M60 31l6 3M78 40l5-4M50 49l6 2M69 50l6-3M33 50l5-2M86 50l4 1" /></g>
-    <path d="M9 58H111C111 82 98 98 82 104V110H38V104C22 98 9 82 9 58Z" fill={C ? '#E0AE2E' : '#D9D3C5'} /><path d="M22 72C25 82 31 89 39 94" fill="none" stroke="#fff" strokeOpacity="0.5" strokeWidth="5" strokeLinecap="round" />
-  </>,
-  g: (C) => <>
-    <path d="M60 7C76 7 80 24 85 41C91 55 101 64 101 79C101 99 83 112 60 112C37 112 19 99 19 79C19 64 29 55 35 41C40 24 44 7 60 7Z" fill={C ? '#CBDCA9' : '#EDE8DC'} stroke={C ? '#6E9438' : '#D5CFC0'} strokeWidth="8" strokeLinejoin="round" />
-    <circle cx="60" cy="78" r="19" fill={C ? '#8A5A33' : '#D9D3C5'} /><path d="M50 74C52 68 56 65 61 65" fill="none" stroke="#fff" strokeOpacity="0.45" strokeWidth="4.5" strokeLinecap="round" />
-  </>,
-};
-export function FiguraMacro({ k, parte, lado = 76 }) {
-  const id = `fig${useId().replace(/[^a-z0-9]/gi, '')}`, [ya, setYa] = useState(false);
+// La meta en una sola línea: el punto a la izquierda es de menos, a la derecha
+// de más y encima, en la meta. La franja es ±10 %. Con `alTocar`, cada fila es
+// un botón que elige ese macro.
+const COLOR_MACRO = { kcal: '#3C7BD6', p: '#EE8434', c: '#F2C94C', g: '#7FA845' };
+const COLOR_BARRA = { kcal: '#3C7BD6', p: '#EE8434', c: '#E3B23C', g: '#6E9438' };
+function LineaMeta({ filas, sel = null, alTocar = null }) {
+  const [ya, setYa] = useState(false);
   useEffect(() => { const t = setTimeout(() => setYa(true), 120); return () => clearTimeout(t); }, []);
-  const f = !ya ? 0 : Math.max(0, Math.min(1, parte));
+  // Cuánto cabe a cada lado: 35 % de la meta, o más si alguno va más lejos.
+  const des = filas.map(f => (f.v == null ? 0 : f.v / f.meta - 1)), lado = Math.min(0.7, Math.max(0.35, ...des.map(d => Math.abs(d) * 1.05)));
+  const rej = { display: 'grid', gridTemplateColumns: `${filas.some(f => f.dice) ? 86 : 70}px minmax(0,1fr) 72px`, gap: 10, alignItems: 'center' }, Fila = alTocar ? 'button' : 'div';
   return (
-    <svg data-figura={k} data-parte={parte.toFixed(2)} width={lado} height={lado} viewBox="0 0 120 120" aria-hidden="true" style={{ display: 'block', margin: '0 auto', maxWidth: '100%' }}>
-      <defs><clipPath id={id}><rect x="0" y="120" width="120" height="124" style={{ transform: `translateY(${-(f >= 1 ? 122 : f ? 6 + f * 106 : 0)}px)`, transition: 'transform .9s cubic-bezier(.2,.8,.2,1)' }} /></clipPath></defs>
-      {FIGURA[k](false)}<g clipPath={`url(#${id})`}>{FIGURA[k](true)}</g>
-    </svg>
+    <div data-linea-meta role={alTocar ? 'group' : undefined} aria-label={alTocar ? 'Macros' : undefined} style={{ position: 'relative', color: TXT }}>
+      <div aria-hidden="true" style={{ ...rej, position: 'absolute', inset: '22px 0 0', alignItems: 'stretch', pointerEvents: 'none' }}>
+        <span /><span style={{ position: 'relative' }}>
+          <i style={{ position: 'absolute', top: 0, bottom: 0, left: `${50 - (0.1 / lado) * 50}%`, width: `${(0.1 / lado) * 100}%`, borderRadius: 12, background: 'rgba(31,31,31,.06)' }} />
+          <i style={{ position: 'absolute', top: 0, bottom: 0, left: 'calc(50% - 1px)', width: 2, background: `repeating-linear-gradient(${TXT} 0 2px, transparent 2px 7px)` }} />
+        </span>
+      </div>
+      <div aria-hidden="true" style={{ ...rej, height: 22, alignItems: 'start' }}><span /><span style={{ textAlign: 'center', fontSize: 14, lineHeight: '18px', color: MUT, whiteSpace: 'nowrap' }}>Tu meta</span></div>
+      {filas.map((f, i) => {
+        const x = Math.max(-1, Math.min(1, des[i] / lado)) * 50, u = f.k === 'kcal' ? '' : ' g', on = f.k === sel;
+        return (
+          <Fila key={f.k} data-macro={f.k} data-desvio={f.v == null ? undefined : Math.round(des[i] * 100)} {...(alTocar ? { type: 'button', 'aria-pressed': on, onClick: () => alTocar(f.k) } : {})}
+            style={{ ...rej, position: 'relative', width: '100%', minHeight: 50, padding: '5px 0', border: 0, background: 'none', fontFamily: 'inherit', color: TXT, textAlign: 'left', cursor: alTocar ? 'pointer' : undefined }}>
+            {on && <i aria-hidden="true" style={{ position: 'absolute', inset: '1px -10px', borderRadius: 14, background: '#F5F3ED', zIndex: -1 }} />}
+            <span style={{ minWidth: 0 }}><b data-nom style={{ display: 'block', fontSize: 15, fontWeight: on ? 800 : 700, lineHeight: 1.2 }}>{f.nom}</b>{f.dice && <span style={{ display: 'block', fontSize: 14, fontWeight: 700, lineHeight: 1.2, marginTop: 2, whiteSpace: 'nowrap', color: f.ok ? VERDE_T : '#A8460B' }}>{f.dice}</span>}</span>
+            <span aria-hidden="true" style={{ position: 'relative', height: 22 }}>
+              <i style={{ position: 'absolute', left: 0, right: 0, top: 10, height: 2, borderRadius: 2, background: '#E3DFD5' }} />
+              {f.v != null && <>
+                <i style={{ position: 'absolute', top: 9.5, height: 3, borderRadius: 3, background: TXT, left: ya && x < 0 ? `${50 + x}%` : '50%', width: ya ? `${Math.abs(x)}%` : 0, transition: 'left .7s cubic-bezier(.2,.8,.2,1), width .7s cubic-bezier(.2,.8,.2,1)' }} />
+                <i data-punto style={{ position: 'absolute', top: 1.5, left: `calc(${ya ? 50 + x : 50}% - 9.5px)`, width: 19, height: 19, boxSizing: 'border-box', borderRadius: 99, background: COLOR_MACRO[f.k], border: `2.6px solid ${TXT}`, transition: 'left .7s cubic-bezier(.2,.8,.2,1)' }} />
+              </>}
+            </span>
+            <span style={{ textAlign: 'right', whiteSpace: 'nowrap', lineHeight: 1.2 }}><b style={{ display: 'block', fontSize: 16, fontWeight: 800, letterSpacing: '-0.02em' }}>{f.v == null ? '0' : n1(f.v, 0)}{u}</b><span style={{ display: 'block', fontSize: 14, color: MUT }}>de {n1(f.meta, 0)}{u}</span></span>
+          </Fila>
+        );
+      })}
+    </div>
   );
 }
+// La respuesta en una frase: el que más se aleja de su meta.
+const NOM_MACRO = { kcal: 'calorías', p: 'proteína', c: 'carbos', g: 'grasas' };
+const fraseMacros = (peor) => (peor.dif < 0 ? (peor.q === 'kcal' ? 'Estás comiendo menos de tu meta' : `Lo que más te falta es ${peor.q === 'p' ? 'proteína' : `comer ${NOM_MACRO[peor.q]}`}`) : `Lo que más se te pasa: ${NOM_MACRO[peor.q]}`);
+const peorDe = (M) => [...M].filter(x => !x.ok).sort((a, b) => Math.abs(b.dif) / b.meta - Math.abs(a.dif) / a.meta)[0];
 // Hoy todavía va a medias: solo cuenta si no hay otro día registrado.
 const diasParaPromedio = (reg, hoy) => { const L = reg.filter(d => d.fecha !== hoy); return L.length ? L : reg; };
 // De qué alimentos salió cada macro: primero los que más se repiten (en
@@ -823,26 +829,19 @@ export function MacrosPeriodo({ dias, metas, hoy, detalle = null, cuales = ['kca
   const [k0, setK] = useState(null), [abierto, setAbierto] = useState(modo === 'dias');
   const reg = dias.map(d => ({ fecha: d.date, d: d.data || {} })).filter(x => ['kcal', 'p', 'c', 'g'].some(q => Number(x.d[q]) > 0)), usa = diasParaPromedio(reg, hoy);
   const M = ks.map(q => { const v = usa.length ? usa.reduce((a, x) => a + (Number(x.d[q]) || 0), 0) / usa.length : 0, meta = Number(metas[q]); return { q, v, meta, dif: v - meta, ok: usa.length > 0 && EN_META[q](v, meta) }; });
-  const peor = [...M].filter(x => !x.ok).sort((a, b) => Math.abs(b.dif) / b.meta - Math.abs(a.dif) / a.meta)[0];
+  const peor = peorDe(M);
   const [figura, setFigura] = useState(null), sel = M.find(x => x.q === figura) || (completo ? M[0] : peor || M[0]);
   if (!ks.length) return null;
-  const nom = { kcal: 'calorías', p: 'proteína', c: 'carbos', g: 'grasas' };
-  const titulo = !usa.length ? 'Aún sin registros' : !peor ? (M.length === 4 ? 'Los cuatro están en tu meta' : 'Tus macros están en tu meta') : peor.dif < 0 ? (peor.q === 'kcal' ? 'Estás comiendo menos de tu meta' : `Lo que más te falta es ${peor.q === 'p' ? 'proteína' : `comer ${nom[peor.q]}`}`) : `Lo que más se te pasa: ${nom[peor.q]}`;
+  const nom = NOM_MACRO;
+  const titulo = !usa.length ? 'Aún sin registros' : !peor ? (M.length === 4 ? 'Los cuatro están en tu meta' : 'Tus macros están en tu meta') : fraseMacros(peor);
   const todas = usa.length && detalle ? fuentesDe(detalle, usa.map(x => x.fecha), sel.q) : [], F = todas.slice(0, corto ? 3 : 5), nd = usa.length, otros = todas.length - F.length;
   // Casi ningún alimento es de un solo macro: se dice con el que más lo muestra.
   const doble = corto ? null : F.flatMap(x => ['p', 'c', 'g'].filter(q => sel.q !== 'kcal' && q !== sel.q).map(q => ({ x, q, v: x[q] }))).filter(y => y.v >= 2).sort((a, b) => b.v - a.v)[0];
   return (
     <Tarjeta etiqueta={cuando || (conKcal ? 'Calorías y macros' : 'Tus macros')} id="Tus macros" titulo={titulo}>
       {usa.length > 0 && <Nota style={{ marginTop: 3 }}>{usa.length === 1 ? (usa[0].fecha === hoy ? 'Lo que llevas hoy' : 'De tu único día registrado') : `Promedio al día, de ${usa.length} días registrados`}</Nota>}
-      <div role="group" aria-label="Macros" data-figuras style={{ display: 'grid', gridTemplateColumns: `repeat(${M.length}, minmax(0,1fr))`, gap: M.length > 3 ? 2 : 4, margin: '12px -10px 0' }}>
-        {M.map(x => (
-          <button key={x.q} type="button" data-macro={x.q} aria-pressed={x === sel} onClick={() => { setFigura(x.q); setK(x.q); }} style={{ border: 0, borderRadius: 20, padding: '10px 2px 11px', background: x === sel ? '#F5F3ED' : 'transparent', fontFamily: 'inherit', color: TXT, cursor: 'pointer', textAlign: 'center' }}>
-            <FiguraMacro k={x.q} parte={x.ok ? 1 : Math.min(x.v / x.meta, x.v < x.meta ? 0.95 : 1)} lado={M.length > 3 ? 58 : 76} />
-            <b style={{ display: 'block', fontSize: M.length > 3 ? 14.5 : 16, fontWeight: 700, marginTop: 7 }}>{DE_MACRO[x.q][0]}</b>
-            <span style={{ display: 'block', fontSize: M.length > 3 ? 17 : 16, fontWeight: 800, color: TXT, letterSpacing: '-0.02em' }}>{n1(x.v, 0)}{x.q === 'kcal' ? '' : ' g'}</span><span style={{ display: 'block', fontSize: 14, color: MUT, whiteSpace: 'nowrap' }}>de {n1(x.meta, 0)}{x.q === 'kcal' ? '' : ' g'}</span>
-            <span style={{ display: 'block', fontSize: 14, fontWeight: 700, marginTop: 2, lineHeight: 1.2, color: x.ok ? VERDE_T : '#A8460B' }}>{!usa.length ? '' : x.ok ? 'En meta' : `${x.dif < 0 ? 'Faltan' : 'Sobran'} ${n1(Math.abs(x.dif), 0)}`}</span>
-          </button>
-        ))}
+      <div style={{ marginTop: 14, position: 'relative', zIndex: 0 }}>
+        <LineaMeta sel={sel.q} alTocar={(q) => { setFigura(q); setK(q); }} filas={M.map(x => ({ k: x.q, nom: DE_MACRO[x.q][0], v: usa.length ? x.v : null, meta: x.meta, ok: x.ok, dice: !usa.length ? '' : x.ok ? 'En meta' : `${x.dif < 0 ? 'Faltan' : 'Sobran'} ${n1(Math.abs(x.dif), 0)}` }))} />
       </div>
       {completo && <DiaPorDia dias={barras || dias} metas={metas} hoy={hoy} cuales={cuales} macro={sel.q} alMacro={setFigura} elegir={false} semanas={semanas} />}
       {F.length > 0 && (
@@ -853,7 +852,7 @@ export function MacrosPeriodo({ dias, metas, hoy, detalle = null, cuales = ['kca
             <div key={x.nombre} data-fuente={x.nombre} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', alignItems: 'center', gap: '6px 12px', marginTop: 12, fontSize: 15, color: TXT }}>
               <span style={{ minWidth: 0, lineHeight: 1.25, overflowWrap: 'anywhere' }}><b style={{ fontWeight: 700 }}>{may(x.nombre)}</b><span style={{ color: MUT }}>, {n1(x.cada, 0)} {sel.q === 'kcal' ? 'kcal' : 'g'}</span></span>
               <b style={{ textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 700 }}>{x.dias} de {nd} {nd === 1 ? 'día' : 'días'}</b>
-              <span aria-hidden="true" style={{ gridColumn: '1 / -1', height: 8, borderRadius: 9, background: '#F1EEE6', overflow: 'hidden' }}><i style={{ display: 'block', height: 8, borderRadius: 9, width: `${Math.max(4, (x.dias / nd) * 100)}%`, background: COLOR_FIGURA[sel.q], transition: 'width .5s cubic-bezier(.2,.8,.2,1)' }} /></span>
+              <span aria-hidden="true" style={{ gridColumn: '1 / -1', height: 8, borderRadius: 9, background: '#F1EEE6', overflow: 'hidden' }}><i style={{ display: 'block', height: 8, borderRadius: 9, width: `${Math.max(4, (x.dias / nd) * 100)}%`, background: COLOR_BARRA[sel.q], transition: 'width .5s cubic-bezier(.2,.8,.2,1)' }} /></span>
             </div>
           ))}
           {(otros > 0 || doble) && <Nota data-fuentes-nota style={{ marginTop: 11 }}>{otros > 0 && <>El resto, de {otros === 1 ? 'otro alimento' : `otros ${otros} alimentos`}. </>}{doble && <><B>{may(doble.x.nombre)}</B> también te dio {n1(doble.v, 0)} g de {nom[doble.q]}.</>}</Nota>}
@@ -867,7 +866,7 @@ export function MacrosPeriodo({ dias, metas, hoy, detalle = null, cuales = ['kca
 }
 
 // ── COMIDA · Tus gráficas: el único sitio donde viven ─────────────────────
-// Las cuatro figuras son el menú: al tocar una, abajo salen sus días y de qué
+// Las cuatro filas son el menú: al tocar una, abajo salen sus días y de qué
 // alimentos salió. El periodo de arriba cambia todo a la vez. El calendario,
 // «Hoy» y el Dash muestran su resumen y traen aquí.
 export const periodoGraf = { v: 0, vuelve: null, ventana: null };   // vuelve: la pestaña del calendario desde donde se abrió; ventana: con cuál abrir el calendario al volver

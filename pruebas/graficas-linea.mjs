@@ -23,7 +23,7 @@ await Promise.all([
     const nota = p.locator('[data-nota-semana]');
     ok('nota de la semana: «Mauro, tu coach», su texto y su foto', /Mauro, tu coach/.test(await nota.innerText()) && !/Te respondió/.test(await nota.innerText()) && await nota.locator('[data-foto-coach]').evaluate(i => i.complete && i.naturalWidth > 0));
     await nota.locator('[data-nota-entendido]').click(); await p.waitForTimeout(600); ok('…y «Entendido» la quita', !(await nota.count()));
-    ok('Dash: tres figuras con lo comido y su meta', (await p.locator('[data-macros-dash] [data-macro-dash]').allInnerTexts()).every(t => /\d+\s+de \d+ g/.test(t)) && (await p.locator('[data-macros-dash] [data-figura]').count()) === 3);
+    ok('Dash: los tres macros sobre una sola línea de meta, cada punto en su lado', await p.locator('[data-macros-dash] [data-macro]').evaluateAll(fs => { const m = [...document.querySelectorAll('[data-macros-dash] [data-linea-meta] i')].find(i => getComputedStyle(i).backgroundImage.includes('gradient')).getBoundingClientRect(), eje = m.left + m.width / 2; return fs.length === 3 && fs.every(f => { const [, v, de] = f.innerText.replace(/\./g, '').match(/([\d]+) g\s+de (\d+) g/) || [], r = f.querySelector('[data-punto]').getBoundingClientRect(), x = r.left + r.width / 2 - eje; return v && Math.sign(Math.round(x)) === Math.sign(v - de) || Math.abs(x) < 1.5 && Math.abs(v - de) <= de * 0.02; }); }));
     for (const [sec, pista] of [['entreno', /^Subiste [\d,]+ kg en .+/], ['comida', /^(\d de \d días? en tu meta|Así van)/]]) {
       await ir(sec); const l = p.locator(`[data-linea-graficas="${sec}"]`);
       ok(`${sec}: la línea con su dato`, (await l.count()) === 1 && pista.test(await l.innerText()), (await l.count()) ? await l.innerText() : 'no está');
