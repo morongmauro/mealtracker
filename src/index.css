@@ -11,12 +11,17 @@
    quedan escondidas (sin desmontar: conservan scroll y estado). Al cambiar,
    la que entra se funde encima de la que sale, corto y sin salto. */
 [data-capa-v2][data-view="entrena"], [data-capa-v2][data-view="dash"], [data-capa-v2][data-aprende] {
-  opacity: 1; visibility: visible; transform: none;
-  transition: opacity .28s ease-out, transform .28s ease-out, visibility 0s linear 0s;
+  opacity: 1; transition: opacity .28s ease-out;
 }
+/* Guardada: `content-visibility` la esconde entera (ni se ve, ni se toca, ni
+   recibe foco) y conserva lo ya calculado. Con `visibility` o `inert`, que se
+   heredan, el teléfono recalculaba cada elemento de las dos secciones en cada
+   toque y la barra se trababa a mitad de camino. */
 [data-capa-v2][data-view="entrena"]:not([data-activa]), [data-capa-v2][data-view="dash"]:not([data-activa]), [data-capa-v2][data-aprende]:not([data-activa]) {
-  opacity: 0; visibility: hidden; pointer-events: none;
-  transition: opacity .2s ease-in, visibility 0s linear .2s;
+  opacity: 0; content-visibility: hidden; clip-path: inset(0 0 100% 0); transition: none;
+}
+@supports not (content-visibility: hidden) {
+  [data-capa-v2][data-view="entrena"]:not([data-activa]), [data-capa-v2][data-view="dash"]:not([data-activa]), [data-capa-v2][data-aprende]:not([data-activa]) { visibility: hidden; pointer-events: none; }
 }
 /* Dentro de una capa escondida, el iframe del centro (y cualquier video)
    también se esconde de verdad: el iframe trae visibility:visible propio y,

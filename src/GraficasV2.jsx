@@ -212,8 +212,10 @@ const tonos = (color) => {
 // el punto blanco. `frac` es lo que se ve (se anima); `objetivo`, hasta dónde
 // llega (de ahí sale dónde empieza la luz). El centro en (m, m); empieza
 // arriba y va en el sentido del reloj.
-// El degradado va en tajadas de medio grado que se montan un poco entre sí:
-// con las de 4° de antes se veían los escalones de tono a lo largo del trazo.
+// La luz es UN degradado sobre el arco. Antes eran 220 tajadas por aro: entre
+// todos los aros, 2.400 piezas que el teléfono recalculaba en cada toque de la
+// barra. Un degradado recto sirve porque el tramo dura menos de media vuelta:
+// cada tono se pone donde cae ese ángulo sobre la recta.
 const TRAMO_LUZ = 110;   // grados que dura la luz antes de la punta
 export function ArcoApple({ m, r, grosor, frac, objetivo = frac, color, transicion }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -222,18 +224,17 @@ export function ArcoApple({ m, r, grosor, frac, objetivo = frac, color, transici
   const visible = frac > 0 ? 1 : 0;
   const G = Math.max(0.0001, Math.min(1, objetivo)) * 360;
   const R = r + grosor;
-  const cuñas = useMemo(() => {
+  const luz = useMemo(() => {
     if (!t) return null;
-    const p = (a) => { const rad = a * Math.PI / 180; return `${(m + R * Math.sin(rad)).toFixed(2)},${(m - R * Math.cos(rad)).toFixed(2)}`; };
-    const desde = Math.max(0, G - TRAMO_LUZ), base = aRGB(color), luz = aRGB(t.cla);
-    const capa = ((grosor / 2) / r) * (180 / Math.PI) + 2;
-    const out = [];
-    for (let a = desde; a < G; a += 0.5) {
-      out.push(<path key={a} d={`M${m},${m} L${p(a)} A${R},${R} 0 0 1 ${p(Math.min(G + 0.3, a + 0.9))} Z`} fill={mezcla(base, luz, (a + 0.25 - desde) / (G - desde))} />);
-    }
-    // La tapa redonda de la punta, ya en el tono de la luz.
-    out.push(<path key="tapa" d={`M${m},${m} L${p(G)} A${R},${R} 0 0 1 ${p(Math.min(359.9, G + capa))} Z`} fill={t.cla} />);
-    return out;
+    const rad = (a) => a * Math.PI / 180, p = (a) => `${(m + R * Math.sin(rad(a))).toFixed(2)},${(m - R * Math.cos(rad(a))).toFixed(2)}`;
+    const desde = Math.max(0, G - TRAMO_LUZ), medio = rad((G + desde) / 2), h = Math.max(0.001, rad((G - desde) / 2)), k = r * Math.sin(h);
+    const cx = m + r * Math.sin(medio), cy = m - r * Math.cos(medio), a = aRGB(color), b = aRGB(t.cla);
+    const hasta = Math.min(359.9, G + ((grosor / 2) / r) * (180 / Math.PI) + 2);
+    return {
+      recta: { x1: cx - k * Math.cos(medio), y1: cy - k * Math.sin(medio), x2: cx + k * Math.cos(medio), y2: cy + k * Math.sin(medio) },
+      tonos: Array.from({ length: 13 }, (_, i) => { const f = i / 12; return { d: (Math.sin(-h + 2 * h * f) + Math.sin(h)) / (2 * Math.sin(h)), c: mezcla(a, b, f) }; }),
+      sector: `M${m},${m} L${p(desde)} A${R},${R} 0 ${hasta - desde > 180 ? 1 : 0} 1 ${p(hasta)} Z`,
+    };
   }, [color, G, m, r, R, grosor]);
   if (!t) {
     return <circle cx={m} cy={m} r={r} fill="none" stroke={color} strokeWidth={grosor} strokeLinecap="round" transform={`rotate(-90 ${m} ${m})`}
@@ -246,10 +247,11 @@ export function ArcoApple({ m, r, grosor, frac, objetivo = frac, color, transici
           <circle cx={m} cy={m} r={r} fill="none" stroke="#fff" strokeWidth={grosor} strokeLinecap="round" transform={`rotate(-90 ${m} ${m})`}
             strokeDasharray={L} strokeDashoffset={L * (1 - frac)} style={{ transition: transicion }} />
         </mask>
+        <linearGradient id={`lu${id}`} gradientUnits="userSpaceOnUse" {...luz.recta}>{luz.tonos.map((q, i) => <stop key={i} offset={q.d} stopColor={q.c} />)}</linearGradient>
       </defs>
       <g mask={`url(#ma${id})`} style={{ opacity: visible, transition: 'opacity .2s' }}>
         <circle cx={m} cy={m} r={R} fill={color} />
-        {cuñas}
+        <path d={luz.sector} fill={`url(#lu${id})`} />
       </g>
     </g>
   );

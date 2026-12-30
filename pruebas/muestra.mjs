@@ -62,7 +62,7 @@ const texto = (p) => p.evaluate(() => document.body.innerText);
 const seccion = async (p, id) => { await p.locator(`[data-seccion-boton="${id}"]`).first().click(); await p.waitForTimeout(1300); };
 const sub = async (p, nombre) => { await p.locator('[data-barra-v2]').getByRole('button', { name: nombre, exact: true }).first().click(); await p.waitForTimeout(1300); };
 const visible = (p, sel = 'body') => p.evaluate((q) => {
-  const v = [...document.querySelectorAll('[data-view]')].find(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none');
+  const v = [...document.querySelectorAll('[data-view]')].find(e => e.getClientRects().length && getComputedStyle(e).display !== 'none' && e.checkVisibility({ visibilityProperty: true }) && getComputedStyle(e).contentVisibility !== 'hidden');
   return ((q === 'body' ? null : document.querySelector(q)) || v || document.body).innerText;
 }, sel);
 const VACIO = /sin datos|aún no hay|todav[ií]a no (hay|tienes)|no pude cargar|cuando (registres|entrenes|anotes)|nada por aquí/i;

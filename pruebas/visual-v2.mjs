@@ -1948,7 +1948,7 @@ try {
       || (await p.locator('[data-cabecera-hoy="dash"] [data-aro-cabecera] [data-objeto-cabecera="dash"]').count()) === 1)
     && (await p.locator('[data-cabecera-hoy="dash"] svg[data-ilustracion]').count()) === 0);
   ok('Dash: el blob junto a la frase, con la brújula a dos colores y el porcentaje en grafito adentro del aro', await ilusBien(p, 'dash'));
-  // Opción B de los aros: azul pleno y una luz continua (tajadas de medio grado) hacia el punto blanco; sin sombras.
+  // Opción B de los aros: azul pleno y una luz continua (un degradado sobre el arco) hacia el punto blanco; sin sombras.
   ok('cabecera: el blob en tinte suave del azul, girado 12° con sombra suave de su color; encima el aro azul con luz hacia la punta y riel blanco', await p.locator('[data-cabecera-hoy="dash"] [data-aro-cabecera]').evaluate(a => {
     if (a.querySelector('svg[data-vidrio]')) return true;   // Mauro: el de vidrio (arriba); el resto, este
     const an = a.querySelector('[data-anillo]'), blob = a.querySelector('svg[data-blob]');
@@ -1958,8 +1958,8 @@ try {
     const aroSinSombra = !an.querySelector('filter') && !/drop-shadow/.test(getComputedStyle(an).filter);
     const circulos = [...an.querySelectorAll('svg circle')];
     const riel = circulos.some(c => /rgba\(255, ?255, ?255, ?0\.85\)/.test(c.getAttribute('stroke') || ''));
-    const tajadas = [...an.querySelectorAll('g[mask] path')].map(x => x.getAttribute('fill'));
-    const azul = circulos.some(c => (c.getAttribute('fill') || '').toUpperCase() === '#3C7BD6') && tajadas.length > 100 && new Set(tajadas).size > 20;
+    const tajadas = [...an.querySelectorAll('linearGradient stop')].map(x => x.getAttribute('stop-color'));
+    const azul = circulos.some(c => (c.getAttribute('fill') || '').toUpperCase() === '#3C7BD6') && new Set(tajadas).size > 10 && an.querySelectorAll('path').length < 6;
     return an.dataset.plano === '1' && path && path.getAttribute('fill').toUpperCase() === '#D0DFF5' && giro === -12 && sombra && aroSinSombra && riel && azul;
   }));
 
@@ -2246,7 +2246,7 @@ try {
   await espera(300);
   await foto(p, '03c2-tus-alimentos');
   await p.getByRole('button', { name: /calendario de comidas/ }).click();
-  await p.getByText(/Calendario de comidas|Mis gráficas/i).first().waitFor({ timeout: 5000 });
+  await p.getByText('Mes', { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 5000 });
   await espera(900);
   await foto(p, '03d-calendario-comidas');
   ok('el calendario de comidas se abre desde el Dash', (await p.getByText(/Mes|Semana/).count()) > 0);
@@ -3913,10 +3913,10 @@ try {
       const ent = document.querySelector('[data-capa-v2][data-view="entrena"]'), dash = document.querySelector('[data-capa-v2][data-view="dash"]');
       [...document.querySelectorAll('nav [data-seccion-boton="dash"]')][0].click();
       await new Promise(r => setTimeout(r, 70));
-      const durante = { ent: getComputedStyle(ent).visibility, dash: parseFloat(getComputedStyle(dash).opacity), mueve: getComputedStyle(dash).transform };
+      const durante = { ent: getComputedStyle(ent).contentVisibility, entOp: parseFloat(getComputedStyle(ent).opacity), dash: parseFloat(getComputedStyle(dash).opacity), mueve: getComputedStyle(dash).transform };
       [...document.querySelectorAll('nav [data-seccion-boton="entreno"]')][0].click();
       await new Promise(r => setTimeout(r, 500));
-      return durante.ent === 'hidden' && durante.dash === 1 && (durante.mueve === 'none' || /matrix\(1, 0, 0, 1, 0, 0\)/.test(durante.mueve));
+      return durante.ent === 'hidden' && durante.entOp === 0 && durante.dash === 1 && (durante.mueve === 'none' || /matrix\(1, 0, 0, 1, 0, 0\)/.test(durante.mueve));
     }));
     ok('vista en prueba: Entreno con la cifra en el blob y su mancuerna', (await p.locator('[data-cabecera-hoy="entreno"] [data-icono-blob="entreno"]').count()) === 1 && (await p.locator('[data-numero-heroe="entreno"]').count()) === 1);
     await foto(p, '40d-prueba-entreno');

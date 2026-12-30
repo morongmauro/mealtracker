@@ -233,7 +233,7 @@ export default function AcercaPrograma({ nombre, parte, alRecorrido, alSeccion, 
         <FotoCoach lado={60} />
         <div>
           <div style={{ fontSize: 17, fontWeight: 750, letterSpacing: '-0.015em', color: TEXT }}>Mauro Morón, tu coach</div>
-          <div style={{ fontSize: 14, color: TEXT_MUTED, marginTop: 2 }}>ISSA Training and Nutrition Coach</div>
+          <div style={{ fontSize: 14, color: TEXT_MUTED, marginTop: 2 }}>Training &amp; Nutrition Coach<br />International Sports Sciences Association (ISSA)</div>
         </div>
       </div>
 

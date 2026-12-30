@@ -11,6 +11,8 @@ import { canonicalizeItem, azucarAnadidaDeItem, macrosDeclarados } from './foods
 
 // Chunk aparte: el Recetario (~30KB de recetas + UI) solo se descarga la
 // primera vez que el cliente lo abre, no en el arranque de la app.
+// El navegador sabe guardar una sección entera sin recalcularla (ver index.css).
+const GUARDA_CSS = typeof CSS !== 'undefined' && !!CSS.supports && CSS.supports('content-visibility', 'hidden');
 const Recetario = lazy(() => import('./Recetario.jsx'));
 // Chunk aparte también: el módulo de entrenamiento está en prueba y solo lo
 // ve quien esté en la lista, así que el resto de clientes ni lo descarga.
@@ -896,7 +898,7 @@ export default function MealTracker() {
   // Atributos de cada capa: activa (se ve y se toca) o guardada (escondida
   // e inerte: ni foco ni toques le llegan). Al guardarse, lo que estuviera
   // sonando dentro (un video de la rutina) se pausa.
-  const capaProps = (activa) => ({ 'data-activa': activa ? '' : undefined, inert: activa ? undefined : '' });
+  const capaProps = (activa) => ({ 'data-activa': activa ? '' : undefined, inert: activa || GUARDA_CSS ? undefined : '' });
   const pausarCapa = (el) => {
     if (!el) return;
     try {
@@ -7024,7 +7026,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
         <div data-firma-vieja style={{ margin: '10px 0 0', padding: '14px 2px 6px', textAlign: 'left', display: v2Activa() ? 'none' : undefined }}>
               <div style={{ width: 28, height: 1, background: BORDER, margin: '14px 0 10px' }} />
               <div style={{ fontSize: '12px', fontWeight: 600, letterSpacing: '-.01em', color: TEXT_MUTED }}>Mauro Morón</div>
-              <div style={{ fontSize: '12px', fontWeight: 400, letterSpacing: '.01em', color: TEXT_LIGHT, margin: '2px 0 0' }}>ISSA Certified Fitness &amp; Nutrition Coach</div>
+              <div style={{ fontSize: '12px', fontWeight: 400, letterSpacing: '.01em', color: TEXT_LIGHT, margin: '2px 0 0' }}>Training &amp; Nutrition Coach, International Sports Sciences Association (ISSA)</div>
               <div style={{ fontSize: '12px', color: TEXT_LIGHT, opacity: 0.75, margin: '12px 0 0' }}>© 2026 · Acceso personal e intransferible</div>
         </div>
           </div>

@@ -3386,7 +3386,7 @@ export default function Recetario({ goals, consumed, onClose, onRegister, onChan
         <div data-firma-vieja style={{ margin: '10px 0 0', padding: '14px 2px 6px', textAlign: 'left', display: v2Activa() ? 'none' : undefined }}>
           <div style={{ width: 28, height: 1, background: BORDER, margin: '14px 0 10px' }} />
           <div style={{ fontSize: '12px', fontWeight: 600, letterSpacing: '-.01em', color: TEXT_MUTED }}>Mauro Morón</div>
-          <div style={{ fontSize: '12px', fontWeight: 400, letterSpacing: '.01em', color: TEXT_LIGHT, margin: '2px 0 0' }}>ISSA Certified Fitness &amp; Nutrition Coach</div>
+          <div style={{ fontSize: '12px', fontWeight: 400, letterSpacing: '.01em', color: TEXT_LIGHT, margin: '2px 0 0' }}>Training &amp; Nutrition Coach, International Sports Sciences Association (ISSA)</div>
           <div style={{ fontSize: '12px', color: TEXT_LIGHT, opacity: 0.75, margin: '12px 0 0' }}>© 2026 · Acceso personal e intransferible</div>
         </div>
       </div>

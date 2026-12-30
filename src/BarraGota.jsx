@@ -12,7 +12,7 @@
 // Los botones son de verdad y van encima del dibujo, transparentes. Si el
 // teléfono no puede dibujar el vidrio, sale la barra anterior (BarraV2).
 // ─────────────────────────────────────────────────────────────────────────
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BarraV2, { NOMBRE_SECCION } from './BarraV2.jsx';
 import { FONDO_MENU, SECCION, DASH_AZUL } from './theme.js';
 import { vibrar } from './vibrar.js';
@@ -87,7 +87,9 @@ function Gota({ secciones, seccion, sub, alSeccion, alSub, punto = {}, barRef, o
   const inicio = (i) => (lista[i].subs[0] || {}).id;
   const ir = (i, id) => {
     vibrar('tic');
-    if (i !== abierta || id == null) alSeccion(lista[i].id); else alSub(lista[i].id, id);
+    // La pantalla nueva se arma por partes (startTransition): así la gota no se
+    // congela a mitad de camino mientras el teléfono prepara la sección.
+    startTransition(() => { if (i !== abierta || id == null) alSeccion(lista[i].id); else alSub(lista[i].id, id); });
   };
   // Qué hay debajo del dedo: [sección, opción]; opción null = la sección.
   const que = (x) => {
@@ -139,7 +141,10 @@ function Gota({ secciones, seccion, sub, alSeccion, alSub, punto = {}, barRef, o
         .bg-btn:focus { outline: none; }
         .bg-btn:focus-visible { outline: 3px solid #2F6CC4; outline-offset: -3px; }
       `}</style>
-      <nav ref={nav} aria-label="Secciones" onPointerDown={alBajar} onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alSoltar} onContextMenu={e => e.preventDefault()}
+      {/* onMouseDown: que el botón tocado no quede enfocado. Al cambiar de sección
+          ese botón se quita, y quitar algo enfocado obliga al teléfono a
+          recalcular toda la pantalla ahí mismo. Con teclado funciona igual. */}
+      <nav ref={nav} aria-label="Secciones" onPointerDown={alBajar} onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alSoltar} onMouseDown={e => e.preventDefault()} onContextMenu={e => e.preventDefault()}
         style={{ position: 'relative', height: ALTO, maxWidth: 460, margin: '0 auto', pointerEvents: 'auto', touchAction: 'none' }}>
         <div ref={cuerpo} aria-hidden="true" className="bg-cuerpo" />
         {plan && lista.map((s, i) => {
