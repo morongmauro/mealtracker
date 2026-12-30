@@ -9,7 +9,7 @@ export default function Firma({ style }) {
     <div data-firma style={{ margin: '10px 0 0', padding: '12px 2px 6px', fontSize: 13, lineHeight: 1.45, color: TEXT_LIGHT, ...style }}>
       <div style={{ fontWeight: 650, color: TEXT_MUTED }}>Mauro Morón, Training &amp; Nutrition Coach</div>
       <div>International Sports Sciences Association (ISSA)</div>
-      <div>© 2026, acceso personal e intransferible</div>
+      <div>© {new Date().getFullYear()}, acceso personal e intransferible</div>
     </div>
   );
 }
