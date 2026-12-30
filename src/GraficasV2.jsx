@@ -285,7 +285,7 @@ export function PuntaApple({ m, r, grosor, frac, color, transicion, radioPunto, 
 // `plano` (las cabeceras, junto al objeto 3D): el mismo trazo con su luz
 // hacia la punta, sobre un riel casi blanco y sin sombras, y sin el punto
 // blanco de la punta (dic 2026: no daba ningún dato).
-export function AnilloMarca({ frac, color, tam = 118, grosor = 11, riel = null, etiqueta, plano = false, children }) {
+export function AnilloMarca({ frac, color, tam = 118, grosor = 11, riel = null, etiqueta, plano = false, limpio = false, children }) {
   const objetivo = Math.max(0, Math.min(1, Number(frac) || 0));
   const f = useDesdeCero(objetivo);
   const r = (tam - grosor) / 2, m = tam / 2;
@@ -293,12 +293,16 @@ export function AnilloMarca({ frac, color, tam = 118, grosor = 11, riel = null, 
   return (
     <div data-anillo data-plano={plano ? '1' : undefined} style={{ position: 'relative', width: tam, height: tam, flex: 'none' }}>
       <svg width={tam} height={tam} role="img" aria-label={etiqueta} style={{ overflow: 'visible' }}>
+        {/* Limpio (aro de las cabeceras): solo el avance, en un color. Sin riel de
+            otro tono ni luz en la punta. */}
+        {limpio ? <circle data-avance-aro cx={m} cy={m} r={r} fill="none" stroke={color} strokeWidth={grosor} strokeLinecap="round" transform={`rotate(-90 ${m} ${m})`}
+          strokeDasharray={2 * Math.PI * r} strokeDashoffset={2 * Math.PI * r * (1 - f)} style={{ transition: `stroke-dashoffset ${curva}`, opacity: f > 0 ? 1 : 0 }} /> : <>
         <circle cx={m} cy={m} r={r} fill="none" stroke={riel || rielDe(color, 0.07, RIEL)} strokeWidth={grosor} />
         <ArcoApple m={m} r={r} grosor={grosor} frac={f} objetivo={objetivo} color={color} transicion={`stroke-dashoffset ${curva}`} />
         <g transform={`rotate(-90 ${m} ${m})`}>
           <PuntaApple m={m} r={r} grosor={grosor} frac={f} color={color} transicion={curva}
             sinPunto={plano && enPrueba()} radioPunto={plano ? grosor * 0.22 : undefined} sombra={!plano} />
-        </g>
+        </g></>}
       </svg>
       <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
         <div>{children}</div>

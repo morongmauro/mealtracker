@@ -41,7 +41,7 @@ import { recibirMudanza, enDireccionVieja, urlDeLlegada, enDireccionNueva } from
 import { Pastilla, BotonCristal, TONO_ATAJOS, FilaCristal } from './PastillaV2.jsx';
 import { Columnas, Leyenda as LeyendaV2, Tarjeta as TarjetaV2, useDesdeCero, ArcoApple, rielDe } from './GraficasV2.jsx';
 import { MesComida, MacrosPeriodo, periodoGraf } from './GraficasDash.jsx';
-import { Total, Macros, Alimentos, VaElDia, entero } from './ComidaUI.jsx';
+import { Total, Macros, Alimentos, AlimentosChat, QuedaDelDia, entero } from './ComidaUI.jsx';
 import CabeceraHoy, { TEMAS as TEMAS_CABECERA } from './CabeceraHoy.jsx';
 import EstiloFondoBlanco, { entrarContenido } from './FondoBlanco.jsx';
 import { AvisoSuma } from './Celebraciones.jsx';
@@ -8883,16 +8883,18 @@ function TarjetaComidaV2({ e, isHistorical, goals, totals, quantityWarning, esFa
   const meta = goals && goals.kcal ? goals.kcal : 0;
   const left = Math.round(meta - totals.kcal);
   const ratio = meta ? totals.kcal / meta : 0;
-  const nota = left < 0 ? `Vas ${entero(-left)} por encima` : ratio >= 0.95 ? '¡Meta del día cerrada!' : ratio >= 0.6 ? 'Vas muy bien' : ratio >= 0.3 ? 'Buen ritmo' : 'Quedó registrado';
+  const nota = left < 0 ? '' : ratio >= 0.95 ? '¡Meta del día cerrada!' : ratio >= 0.6 ? 'Vas muy bien' : ratio >= 0.3 ? 'Buen ritmo' : 'Quedó registrado';
   const boton = { border: 0, background: 'transparent', width: 44, height: 44, margin: '-8px 0', padding: 0, borderRadius: 99, cursor: 'pointer', display: 'grid', placeItems: 'center', flex: 'none' };
   return (
     <div className="flex justify-start fade-up">
       <div data-tarjeta-comida style={{ width: '100%', maxWidth: '92%', background: '#FFFFFF', borderRadius: '20px 20px 20px 6px', padding: '14px 16px 14px',
         boxShadow: '0 1px 2px rgba(40,40,30,0.05), 0 8px 24px rgba(60,60,40,0.07)', fontFamily: 'inherit', lineHeight: 1.25 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span data-comida-titulo style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.01em', color: TEXT }}>{e.meal ? e.meal[0].toUpperCase() + e.meal.slice(1) : 'Comida'}</span>
-          <span style={{ fontSize: 14, fontWeight: 600, color: TEXT_MUTED }}>{e.time}</span>
-          <span style={{ flex: 1 }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
+          {/* En un teléfono angosto la hora baja; los tres botones siempre se ven. */}
+          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 8px' }}>
+            <span data-comida-titulo style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.01em', color: TEXT }}>{e.meal ? e.meal[0].toUpperCase() + e.meal.slice(1) : 'Comida'}</span>
+            <span style={{ fontSize: 14, fontWeight: 600, color: TEXT_MUTED }}>{e.time}</span>
+          </span>
           {onFavorite && <button onClick={() => onFavorite(e)} style={boton} aria-label={esFavorita ? 'Ya está en favoritos' : 'Guardar en favoritos'}><Star size={20} style={{ color: esFavorita ? C_CARBS : TEXT_LIGHT, fill: esFavorita ? C_CARBS : 'none' }} /></button>}
           {!isHistorical && <>
             <button onClick={() => onEdit(e.id)} style={boton} aria-label="Editar"><Pencil size={20} style={{ color: TEXT_MUTED }} /></button>
@@ -8907,8 +8909,8 @@ function TarjetaComidaV2({ e, isHistorical, goals, totals, quantityWarning, esFa
             <span>{quantityWarning} <button onClick={() => onEdit(e.id)} style={{ border: 0, background: 'none', padding: 0, color: WARN, textDecoration: 'underline', fontWeight: 700, fontFamily: 'inherit', fontSize: 12.5, cursor: 'pointer' }}>Ajustar cantidad</button></span>
           </div>
         )}
-        <Alimentos items={e.items} aviso={(it) => (it.needs_quantity ? <span style={{ fontSize: 14, fontWeight: 600, color: WARN }}> (estimado)</span> : null)} />
-        {!isHistorical && <VaElDia llevas={totals.kcal} meta={meta} nota={nota} />}
+        <AlimentosChat items={e.items} aviso={(it) => (it.needs_quantity ? <span style={{ fontSize: 14, fontWeight: 600, color: WARN }}> (estimado)</span> : null)} />
+        {!isHistorical && <QuedaDelDia llevas={totals.kcal} meta={meta} proteina={totals.p} metaProteina={goals ? goals.p : 0} nota={nota} />}
       </div>
     </div>
   );

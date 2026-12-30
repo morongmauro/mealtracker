@@ -7,7 +7,7 @@
 // explica va en gris y el color del macro es solo su puntico (el mismo de los
 // aros de arriba).
 // ─────────────────────────────────────────────────────────────────────────
-import React from 'react';
+import React, { useState } from 'react';
 
 const TXT = '#1F1F1F', MUT = '#5F5F64', LINEA = '#EFECE4';
 const COLOR = { p: '#EE8434', c: '#E0AE2E', g: '#6E9438' };
@@ -77,14 +77,48 @@ export function Alimentos({ items, style, aviso = null }) {
   );
 }
 
-// Cómo va el día después de anotar.
-export function VaElDia({ llevas, meta, nota = '', style }) {
-  if (!(meta > 0)) return null;
-  const pct = Math.min(100, Math.round((llevas / meta) * 100)), pasado = llevas > meta * 1.05;
+// La respuesta del chat: un alimento por línea y sus macros al tocarlo (antes,
+// «P 13 C 1 G 11» en cada uno: se veía lleno y costaba leerlo).
+export function AlimentosChat({ items, aviso = null }) {
+  const [abierto, setAbierto] = useState(-1);
+  if (!items || !items.length) return null;
   return (
-    <div data-va-el-dia style={{ paddingTop: 13, borderTop: `1px solid ${LINEA}`, ...style }}>
-      <div style={{ height: 6, borderRadius: 99, background: '#EBE8DF', overflow: 'hidden' }}><div style={{ height: '100%', width: `${pct}%`, borderRadius: 99, background: pasado ? '#E9A23B' : '#46965A' }} /></div>
-      <div style={{ fontSize: 15, lineHeight: 1.35, color: MUT, marginTop: 8 }}>Llevas <b style={{ color: TXT, fontWeight: 800 }}>{entero(llevas)}</b> de {entero(meta)} kcal{nota ? `. ${nota}${/[.!]$/.test(nota) ? '' : '.'}` : ''}</div>
+    <div>
+      {items.map((it, i) => {
+        const conMacros = it.p != null || it.c != null || it.g != null, abre = abierto === i;
+        const fila = (
+          <span style={{ display: 'flex', alignItems: 'baseline', gap: 10, lineHeight: 1.3 }}>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 650, color: TXT, overflowWrap: 'anywhere' }}>{it.name}{it.amount ? <span style={{ fontSize: 15, fontWeight: 500, color: MUT }}>&ensp;{it.amount}</span> : null}{aviso ? aviso(it) : null}</span>
+            <span style={{ flex: 'none', fontSize: 16, fontWeight: 700, color: TXT, whiteSpace: 'nowrap' }}>{entero(it.kcal)}<span style={{ fontSize: 15, fontWeight: 500, color: MUT }}> kcal</span></span>
+          </span>);
+        return (
+          <div key={i} data-alimento style={{ borderTop: `1px solid ${LINEA}` }}>
+            {conMacros
+              ? <button type="button" onClick={() => setAbierto(abre ? -1 : i)} aria-expanded={abre} aria-label={`${it.name}: ver sus macros`} style={{ display: 'block', width: '100%', minHeight: 44, padding: '11px 0', border: 0, background: 'none', textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer' }}>{fila}</button>
+              : <div style={{ padding: '11px 0' }}>{fila}</div>}
+            {abre && (
+              <div data-macros-alimento className="fade-up" role="group" aria-label={`Proteína ${entero(it.p)} g, carbos ${entero(it.c)} g, grasas ${entero(it.g)} g`} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, padding: '0 0 12px', marginTop: -4, fontSize: 15, fontWeight: 600, color: MUT }}>
+                {NOMBRE.map(([k]) => <span key={k} aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 8, height: 8, borderRadius: 99, background: COLOR[k], flex: 'none' }} />{entero(it[k])} g</span>)}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// Lo que queda del día, que es lo que sirve para la próxima comida.
+export function QuedaDelDia({ llevas, meta, proteina = 0, metaProteina = 0, nota = '' }) {
+  if (!(meta > 0)) return null;
+  const pct = Math.min(100, Math.round((llevas / meta) * 100)), queda = Math.round(meta - llevas), pasado = llevas > meta * 1.05;
+  const fp = metaProteina > 0 ? Math.round(metaProteina - proteina) : null;
+  const n = nota ? `${nota}${/[.!]$/.test(nota) ? '' : '.'}` : '';
+  return (
+    <div data-va-el-dia style={{ paddingTop: 13, borderTop: `1px solid ${LINEA}` }}>
+      <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.25, color: TXT }}>{queda > 0 ? `Hoy te quedan ${entero(queda)} kcal` : queda === 0 ? 'Llegaste a tus calorías de hoy' : `Hoy vas ${entero(-queda)} kcal por encima`}</div>
+      <div style={{ fontSize: 15, lineHeight: 1.35, color: MUT, marginTop: 2 }}>{fp == null ? n : fp > 0 ? `${queda > 0 ? 'y' : 'Te faltan'} ${entero(fp)} g de proteína. ${n}` : `Tu proteína ya está. ${n}`}</div>
+      <div style={{ height: 8, borderRadius: 99, background: '#EBE8DF', overflow: 'hidden', marginTop: 10 }}><div style={{ height: '100%', width: `${pct}%`, borderRadius: 99, background: pasado ? '#E9A23B' : '#46965A' }} /></div>
     </div>
   );
 }
