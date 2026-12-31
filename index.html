@@ -214,12 +214,26 @@
           // dibujado (main.jsx), para no trabar la animación.
           if (foto) {
             raiz.classList.add('foto-oscura');
-            // Se pide de primeras, antes que la app. Queda guardada en el
+            // La foto se pide de primeras, antes que la app. Queda guardada en el
             // teléfono (vercel.json): desde la segunda vez ya está ahí.
-            var pre = document.createElement('link'); pre.rel = 'preload'; pre.as = 'image'; pre.href = '/entrada-3.webp'; pre.setAttribute('fetchpriority', 'high'); document.head.appendChild(pre);
+            // La foto y la pesa salen JUNTAS: la animación espera a que la foto
+            // esté lista (guardada son unas milésimas; la primera vez, lo que
+            // tarde en bajar, máximo 0,9 s). Antes la pesa se dibujaba sola y
+            // la foto aparecía después.
+            window.__cola = [];
+            window.__alEmpezar = function (f) { if (window.__introDesde) f(); else window.__cola.push(f); };
+            var im = window.__fotoEntrada = new Image(); im.setAttribute('fetchpriority', 'high'); im.src = '/entrada-4.webp';
+            var sale = function (lista) {
+              var ft = document.querySelector('#splash2 .f-foto');
+              if (!ft || !window.__empezarIntro) return setTimeout(function () { sale(lista); }, 4);   // la página aún se está leyendo
+              if (lista) ft.classList.add(window.__introDesde ? 'f-tarde' : 'f-ya', 'f-lista');
+              window.__empezarIntro();
+            };
+            (im.decode ? im.decode() : new Promise(function (s, n) { im.onload = s; im.onerror = n; })).then(function () { sale(true); }, function () { sale(im.complete && im.naturalWidth > 0); });
+            setTimeout(function () { sale(false); }, 900);
           }
-          raiz.classList.add('intro-completa', 'intro-anda');
-          window.__introDesde = performance.now();
+          raiz.classList.add('intro-completa');
+          if (!foto) { raiz.classList.add('intro-anda'); window.__introDesde = performance.now(); }
           var tc = document.querySelector('meta[name="theme-color"]');
           if (tc) tc.setAttribute('content', foto ? '#181716' : '#F3F1EB');
         }
@@ -575,7 +589,8 @@
       html.intro-foto #splash2 .f-todo { display: block; position: absolute; left: 0; right: 0; top: 60px; height: 100vh; height: var(--alto-pantalla, 100lvh); }
       #splash2 .f-fondo { position: absolute; inset: 0; transform: scale(1.08); transform-origin: 42% 0; will-change: transform; }
       html.intro-foto #splash2 .f-fondo { background: linear-gradient(180deg, #4A433B 0%, #2C2824 30%, #1C1A18 58%, #181716 70%); }
-      #splash2 .f-foto { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 42% 0; opacity: 0; transition: opacity .3s ease-out; }
+      #splash2 .f-foto { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 42% 0; opacity: 0; }
+      #splash2 .f-foto.f-tarde { transition: opacity .3s ease-out; }
       #splash2 .f-foto.f-lista { opacity: 1; }
       /* El velo: parejo, y abajo se funde con el fondo (la foto no termina en un corte). */
       #splash2 .f-velo { position: absolute; inset: -60px 0 -200px; background: linear-gradient(180deg, rgba(24,23,22,0) 52%, #181716 calc(100% - 210px)), rgba(20,19,18,.55); }
@@ -634,7 +649,7 @@
       <!-- La entrada con foto (html.intro-foto): foto, velo, la pesa y el lema. El
            círculo entero (.f-cuerpo) solo se ve al salir: es el que sube al aro. -->
       <div class="f-todo">
-        <div class="f-fondo"><img class="f-foto" alt="" decoding="async" onload="this.classList.add('f-lista')"/></div>
+        <div class="f-fondo"><img class="f-foto" alt="" decoding="sync"/></div>
         <div class="f-velo"></div>
         <svg class="f-pesa" viewBox="0 0 512 512" fill="none" stroke="#FFFFFF" stroke-width="46" stroke-linecap="round" aria-hidden="true">
           <circle class="f-cuerpo" cx="256" cy="299" r="136"/>
@@ -682,7 +697,7 @@
         (function () {
           // La foto solo se descarga si es esta entrada. Si no llega, queda el fondo grafito.
           var ft = document.querySelector('#splash2 .f-foto');
-          if (ft && document.documentElement.classList.contains('intro-foto') && document.documentElement.classList.contains('intro-completa')) ft.src = '/entrada-3.webp';
+          if (ft && document.documentElement.classList.contains('intro-foto') && document.documentElement.classList.contains('intro-completa')) ft.src = '/entrada-4.webp';
           window.__empezarIntro = function () {
             var r = document.documentElement;
             if (!r.classList.contains('intro-completa')) return 0;
@@ -691,10 +706,11 @@
             try { svg.setCurrentTime(0); svg.unpauseAnimations(); } catch (e) {}
             r.classList.add('intro-anda');
             window.__introDesde = performance.now();
+            (window.__cola || []).splice(0).forEach(function (f) { f(); });
             return window.__introDesde;
           };
           // (Arranca sola desde el <head>; esto queda por si acaso.)
-          if (document.documentElement.classList.contains('intro-completa')) window.__empezarIntro();
+          if (document.documentElement.classList.contains('intro-completa') && !document.documentElement.classList.contains('intro-foto')) window.__empezarIntro();
         })();
       </script>
     </div>

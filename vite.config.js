@@ -95,6 +95,7 @@ function entradaSinTrabasPlugin() {
   var JS = ${JSON.stringify(js[1])}, CSS = ${JSON.stringify(css)};
   var r = document.documentElement, hecho = false;
   // La entrada corta (no es la primera del día) no se mueve: nada que trabar.
+  function va() {
   var espera = r.classList.contains('intro-anda') && !r.classList.contains('intro-corta') ? Math.max(0, (window.__introDesde || 0) + (r.classList.contains('intro-foto') ? 1250 : 2000) - performance.now()) : 0;
   var pendientes = CSS.length;
   function codigo() {
@@ -113,6 +114,9 @@ function entradaSinTrabasPlugin() {
   setTimeout(estilos, espera);
   // Por si un estilo nunca avisa: el código entra igual.
   setTimeout(codigo, espera + 4000);
+  }
+  // Con la foto, la entrada arranca cuando ella está lista (index.html).
+  if (r.classList.contains('intro-foto') && r.classList.contains('intro-completa') && window.__alEmpezar) window.__alEmpezar(va); else va();
 })();
 </script>`;
         return out.replace('</body>', `${cargador}\n</body>`);
