@@ -26,7 +26,7 @@ async function abrir({ nombre = 'Mauro Morón', url = '/?muestra=1', sinFoto = f
   const p = await ctx.newPage(); const pedidas = [], errores = [];
   p.on('pageerror', e => errores.push(e.message));
   await ctx.route('**/*', async r => { const u = new URL(r.request().url());
-    if (u.pathname === '/entrada-2.webp') { pedidas.push(1); if (sinFoto) return r.abort(); }
+    if (u.pathname === '/entrada-3.webp') { pedidas.push(1); if (sinFoto) return r.abort(); }
     if (u.hostname !== 'localhost') return r.abort();
     if (u.pathname.startsWith('/api/')) return r.fulfill({ json: {} });
     return r.continue(); });

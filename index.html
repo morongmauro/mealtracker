@@ -216,7 +216,7 @@
             raiz.classList.add('foto-oscura');
             // Se pide de primeras, antes que la app. Queda guardada en el
             // teléfono (vercel.json): desde la segunda vez ya está ahí.
-            var pre = document.createElement('link'); pre.rel = 'preload'; pre.as = 'image'; pre.href = '/entrada-2.webp'; pre.setAttribute('fetchpriority', 'high'); document.head.appendChild(pre);
+            var pre = document.createElement('link'); pre.rel = 'preload'; pre.as = 'image'; pre.href = '/entrada-3.webp'; pre.setAttribute('fetchpriority', 'high'); document.head.appendChild(pre);
           }
           raiz.classList.add('intro-completa', 'intro-anda');
           window.__introDesde = performance.now();
@@ -682,7 +682,7 @@
         (function () {
           // La foto solo se descarga si es esta entrada. Si no llega, queda el fondo grafito.
           var ft = document.querySelector('#splash2 .f-foto');
-          if (ft && document.documentElement.classList.contains('intro-foto') && document.documentElement.classList.contains('intro-completa')) ft.src = '/entrada-2.webp';
+          if (ft && document.documentElement.classList.contains('intro-foto') && document.documentElement.classList.contains('intro-completa')) ft.src = '/entrada-3.webp';
           window.__empezarIntro = function () {
             var r = document.documentElement;
             if (!r.classList.contains('intro-completa')) return 0;
