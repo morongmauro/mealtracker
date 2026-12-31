@@ -7280,14 +7280,21 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
       </div>
       )}
       {v2 && compacta && (<>
-        <BarraCompacta barRef={navBarRef} oculta={actionsExpanded} entrenoOn={trainingOn}
-          activa={seccionV2 === 'entreno' && entrenoSub !== 'galeria' ? 'entreno' : (showRecetario || (seccionV2 === 'comida' && subV2 === 'chat')) ? 'comida' : 'mas'}
-          comidaSub={showRecetario ? 'recetas' : 'chat'}
-          alChat={() => irSubV2('comida', 'chat')}
-          alRecetas={() => irSubV2('comida', 'recetas')}
-          alEntreno={() => irSubV2('entreno', seccionV2 === 'entreno' && entrenoSub === 'mes' ? 'mes' : 'hoy')}
-          alComida={() => irSubV2('comida', 'chat')}
-          alMas={() => { haptic(6); setMasAbierto(true); }} puntoMas={comunidad.nuevas > 0} />
+        {(() => {
+          const activa = masAbierto ? 'mas' : seccionV2 === 'entreno' && entrenoSub !== 'galeria' ? 'entreno' : (showRecetario || (seccionV2 === 'comida' && subV2 === 'chat')) ? 'comida' : 'mas';
+          const abre = {
+            entreno: () => irSubV2('entreno', seccionV2 === 'entreno' && entrenoSub === 'mes' ? 'mes' : 'hoy'),
+            comida: () => irSubV2('comida', 'chat'), recetas: () => irSubV2('comida', 'recetas'),
+            mas: () => { haptic(6); setMasAbierto(true); },
+          };
+          const secciones = [...(trainingOn ? [{ id: 'entreno' }] : []), { id: 'comida', subs: [{ id: 'chat', label: 'Chat' }, { id: 'recetas', label: 'Recetas' }] }, { id: 'mas' }];
+          return (
+            <BarraGota compacta barRef={navBarRef} oculta={actionsExpanded} secciones={secciones} seccion={activa} sub={activa === 'comida' ? (showRecetario ? 'recetas' : 'chat') : null}
+              punto={{ mas: comunidad.nuevas > 0 }} alSeccion={(id) => abre[id]()} alSub={(id, s) => (s === 'recetas' ? abre.recetas() : abre[id]())}
+              respaldo={<BarraCompacta barRef={navBarRef} oculta={actionsExpanded} entrenoOn={trainingOn} activa={activa} comidaSub={showRecetario ? 'recetas' : 'chat'}
+                alChat={abre.comida} alRecetas={abre.recetas} alEntreno={abre.entreno} alComida={abre.comida} alMas={abre.mas} puntoMas={comunidad.nuevas > 0} />} />
+          );
+        })()}
         <HojaMas abierta={masAbierto} alCerrar={() => setMasAbierto(false)}
           alVerCompleta={() => guardarVista('completa')}
           grupos={gruposMas({

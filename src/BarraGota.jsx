@@ -8,6 +8,8 @@
 //   · Tocar otra sección la abre en su inicio (Hoy; en Aprende, Cápsulas).
 //   · Tocar el ícono de la sección abierta vuelve a ese inicio.
 //   · Se puede dejar el dedo y deslizar: cambia al soltar.
+//   · En la vista compacta es la misma barra con sus tres botones de siempre:
+//     Entreno, Comida (Chat | Recetas) y Más (`compacta`).
 //
 // Los botones son de verdad y van encima del dibujo, transparentes. Si el
 // teléfono no puede dibujar el vidrio, sale la barra anterior (BarraV2).
@@ -18,10 +20,12 @@ import { FONDO_MENU, SECCION, DASH_AZUL } from './theme.js';
 import { vibrar } from './vibrar.js';
 import { ALTO, abrirVidrio, planBarra } from './vidrioBarra.js';
 
-const CORTO = { dash: 'Dash', entreno: 'Entreno', comida: 'Comida', aprende: 'Aprende' };
+const CORTO = { dash: 'Dash', entreno: 'Entreno', comida: 'Comida', aprende: 'Aprende', mas: 'Más' };
+const LARGO = { ...NOMBRE_SECCION, mas: 'Más' };
 const COLOR = {
   dash: { tinta: '#2F6CC4', rgb: '60,123,214', punto: '#E0A21A' }, entreno: { tinta: '#2B2F36', rgb: '69,75,84' },
   comida: { tinta: '#2F7A43', rgb: '70,150,90' }, aprende: { tinta: '#A8460B', rgb: '238,132,52' },
+  mas: { tinta: '#1F1F1F', rgb: '69,75,84', punto: '#3C7BD6' },
 };
 const quieto = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const familiaApp = () => { try { return getComputedStyle(document.querySelector('[data-barra-v2]') || document.body).fontFamily || 'sans-serif'; } catch (e) { return 'sans-serif'; } };
@@ -29,15 +33,15 @@ let sinVidrio = false;
 
 export default function BarraGota(props) {
   const [respaldo, setRespaldo] = useState(sinVidrio);
-  if (respaldo) return <BarraV2 {...props} />;
+  if (respaldo) return props.respaldo || <BarraV2 {...props} />;
   return <Gota {...props} alFallar={() => { sinVidrio = true; setRespaldo(true); }} />;
 }
 
-function Gota({ secciones, seccion, sub, alSeccion, alSub, punto = {}, barRef, oculta, alFallar }) {
+function Gota({ secciones, seccion, sub, alSeccion, alSub, punto = {}, barRef, oculta, compacta = false, alFallar }) {
   const nav = useRef(null), cuerpo = useRef(null), vidrio = useRef(null), estado = useRef(null), dedo = useRef(null), perdidas = useRef(0);
   const [W, setW] = useState(0), [familia, setFamilia] = useState('sans-serif'), [vez, setVez] = useState(0), [letra, setLetra] = useState(0);
   const lista = secciones.map(s => ({
-    id: s.id, corto: CORTO[s.id] || NOMBRE_SECCION[s.id], ...COLOR[s.id],
+    id: s.id, corto: CORTO[s.id] || LARGO[s.id], ...COLOR[s.id],
     punto: punto[s.id] ? (COLOR[s.id].punto || (SECCION[s.id] || DASH_AZUL).base) : null,
     subs: (s.subs || []).map(o => ({ id: o.id, nombre: o.label || o.aria, aria: o.aria || o.label })),
   }));
@@ -129,7 +133,7 @@ function Gota({ secciones, seccion, sub, alSeccion, alSub, punto = {}, barRef, o
   });
 
   return (
-    <div ref={barRef} data-barra-v2 data-barra-gota className="fixed left-0 right-0 bottom-0" style={{
+    <div ref={barRef} data-barra-v2 data-barra-gota data-barra-compacta={compacta ? '' : undefined} className="fixed left-0 right-0 bottom-0" style={{
       zIndex: 45, pointerEvents: 'none', padding: '0 8px calc(14px + env(safe-area-inset-bottom, 0px))', display: oculta ? 'none' : 'block',
     }}>
       <div aria-hidden="true" data-velo-barra style={{
@@ -153,19 +157,19 @@ function Gota({ secciones, seccion, sub, alSeccion, alSub, punto = {}, barRef, o
           const l = plan.L[i];
           if (i !== abierta) {
             return (
-              <button key={s.id} type="button" className="bg-btn bv2-btn" data-seccion-boton={s.id} aria-label={NOMBRE_SECCION[s.id]} onClick={clic(i, null)} style={boton(l.x, l.w, i)}>
+              <button key={s.id} type="button" className="bg-btn bv2-btn" data-seccion-boton={s.id} data-compacta-boton={compacta ? s.id : undefined} aria-label={s.punto && s.id === 'mas' ? 'Más · hay novedades en la Comunidad' : LARGO[s.id]} onClick={clic(i, null)} style={boton(l.x, l.w, i)}>
                 {plan.conNombre && <span data-nombre-seccion={plan.abre ? 'corto' : ''}>{s.corto}</span>}
                 {s.punto && <i data-punto={s.id} data-color={s.punto} hidden />}
               </button>
             );
           }
           return (
-            <div key={s.id} className="bv2-grupo" role="group" aria-label={NOMBRE_SECCION[s.id]}>
-              {plan.abre && <button type="button" tabIndex={-1} className="bg-btn" data-icono-seccion={s.id} aria-label={`Inicio de ${NOMBRE_SECCION[s.id]}`} onClick={clic(i, inicio(i))} style={boton(l.x, plan.O[0].x, i)} />}
-              {(plan.abre ? s.subs : [{ id: null, nombre: NOMBRE_SECCION[s.id], aria: NOMBRE_SECCION[s.id] }]).map((o, j) => {
+            <div key={s.id} className="bv2-grupo" role="group" aria-label={LARGO[s.id]}>
+              {plan.abre && <button type="button" tabIndex={-1} className="bg-btn" data-icono-seccion={s.id} data-compacta-boton={compacta ? s.id : undefined} data-activo={compacta ? '1' : undefined} aria-label={`Inicio de ${LARGO[s.id]}`} onClick={clic(i, inicio(i))} style={boton(l.x, plan.O[0].x, i)} />}
+              {(plan.abre ? s.subs : [{ id: null, nombre: LARGO[s.id], aria: LARGO[s.id] }]).map((o, j) => {
                 const activo = !plan.abre || o.id === sub, q = plan.abre ? { x: l.x + plan.O[j].x, w: plan.O[j].w } : l;
                 return (
-                  <button key={o.id || '_'} type="button" className="bg-btn bv2-btn" data-activo={activo ? '1' : '0'} aria-current={activo ? 'page' : undefined} aria-label={o.aria} onClick={clic(i, o.id)} style={boton(q.x, q.w, i)}>
+                  <button key={o.id || '_'} type="button" className="bg-btn bv2-btn" data-compacta-boton={compacta && !plan.abre ? s.id : undefined} data-comida-sub={compacta && plan.abre ? o.id : undefined} data-activo={activo ? '1' : '0'} aria-current={activo ? 'page' : undefined} aria-label={o.aria} onClick={clic(i, o.id)} style={boton(q.x, q.w, i)}>
                     <span>{o.nombre}</span>
                   </button>
                 );

@@ -169,50 +169,36 @@ export function gruposMas({ entrenoOn, aprendeOn, whatsapp, ir, comunidadNuevas 
 // Título, el aro chico de la semana y el cambio entre las opciones.
 // Vista compacta: el aro con su ícono y la cifra en grafito (sin blob), y
 // arriba un degradado suave del color de la sección en una esquina.
-const ICONO_TEMA = { entreno: Barbell, comida: ForkKnife, dash: ChartBar, aprende: Brain };
 const COLOR_TEMA = { entreno: '#5F6670', comida: '#46965A', dash: '#3C7BD6', aprende: '#EE8434' };
-function AroBlob({ aro, tema, alTocar }) {
-  const Ic = ICONO_TEMA[tema] || Barbell, c = COLOR_TEMA[tema] || TEXT;
-  return (
-    <button onClick={alTocar} aria-label="Tu semana" data-aro-blob-compacta style={{ position: 'relative', width: 78, height: 78, border: 'none', background: 'transparent', padding: 0, cursor: alTocar ? 'pointer' : 'default', flex: 'none' }}>
-      {/* Vista compacta: el aro solo, sin el blob (el estilo nuevo, más liviano). */}
-      <span style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
-        <AnilloMarca frac={aro.frac} color={c} tam={60} grosor={5} plano riel={`${c}22`}>
-          <span style={{ display: 'grid', placeItems: 'center', gap: 1 }}>
-            <Ic size={13} weight="fill" color={c} />
-            <span style={{ fontSize: 15, fontWeight: 800, color: TEXT, letterSpacing: '-0.03em', lineHeight: 1 }}>{aro.centro}</span>
-          </span>
-        </AnilloMarca>
-      </span>
-    </button>
-  );
-}
-
 export function CabezaCompacta({ titulo, aro, alTocarAro, opciones, activa, alElegir, tema = 'entreno' }) {
   const P = enPrueba();
   return (
     <div data-cabeza-compacta style={{ margin: '4px 0 16px', position: 'relative' }}>
       {P && <div aria-hidden="true" style={{ position: 'absolute', zIndex: -1, pointerEvents: 'none', left: 'calc(50% - 50vw)', width: '100vw', top: '-50vh', height: 'calc(50vh + 220px)',
         background: `radial-gradient(55% 180px at 100% 50vh, ${COLOR_TEMA[tema]}24, transparent 72%), radial-gradient(40% 130px at 0% calc(50vh + 30px), rgba(242,201,76,.10), transparent 72%)` }} />}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <h1 style={{ margin: 0, fontSize: 30, fontWeight: 800, letterSpacing: '-0.025em', color: TEXT, lineHeight: 1.1 }}>{titulo}</h1>
-        {aro && P && <AroBlob aro={aro} tema={tema} alTocar={alTocarAro} />}
-        {aro && !P && (
-          <button onClick={alTocarAro} aria-label="Tu semana" style={{ border: 'none', background: 'transparent', padding: 0, cursor: alTocarAro ? 'pointer' : 'default', flex: 'none' }}>
-            <AnilloMarca frac={aro.frac} color={SECCION.entreno.base} tam={50} grosor={6} plano>
-              <span style={{ fontSize: 12.5, fontWeight: 800, color: SECCION.entreno.ink }}>{aro.centro}</span>
+      {/* El mismo título y el mismo aro (blanco por dentro, su ícono y la cifra)
+          que tienen las cabeceras de la vista completa, en chico. */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: aro ? 84 : undefined }}>
+        <h1 style={{ margin: 0, fontSize: 'clamp(26px, 7.4vw, 31px)', fontWeight: 800, letterSpacing: '-0.035em', color: TEXT, lineHeight: 1.08 }}>{titulo}</h1>
+        {aro && (
+          <button type="button" onClick={alTocarAro} aria-label={`${aro.pie || 'Tu semana'}: ${aro.centro}. Ver cómo se calcula`} style={{ border: 'none', background: '#FFFFFF', borderRadius: 999, width: 84, height: 84, padding: 0, display: 'grid', placeItems: 'center', cursor: alTocarAro ? 'pointer' : 'default', flex: 'none' }}>
+            <AnilloMarca plano limpio frac={aro.frac} color={SECCION[tema].base} tam={84} grosor={7} riel="rgba(69,75,84,.10)" etiqueta={aro.pie}>
+              <span style={{ display: 'grid', placeItems: 'center', gap: 2 }}>
+                <Barbell size={15} weight="fill" color={SECCION[tema].ink} />
+                <span data-aro-centro style={{ fontSize: 21, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 0.95, color: TEXT }}>{aro.centro}</span>
+              </span>
             </AnilloMarca>
           </button>
         )}
       </div>
       {opciones && (
-        <div role="tablist" style={{ display: 'flex', background: 'rgba(118,118,128,0.14)', borderRadius: 999, padding: 3, marginTop: 14 }}>
+        <div role="tablist" style={{ display: 'flex', gap: 24, marginTop: aro ? 4 : 10, borderBottom: '1px solid rgba(31,31,31,.10)' }}>
           {opciones.map(([id, label]) => {
             const on = id === activa;
             return (
-              <button key={id} role="tab" aria-selected={on} data-compacta-opcion={id} onClick={() => alElegir(id)} style={{
-                flex: 1, border: 'none', borderRadius: 999, padding: '9px 0', fontFamily: 'inherit', fontSize: 14.5, fontWeight: 700, cursor: 'pointer',
-                background: on ? '#FFFFFF' : 'transparent', color: on ? TEXT : '#5B5B61', boxShadow: on ? '0 2px 8px rgba(0,0,0,0.08)' : 'none',
+              <button key={id} type="button" role="tab" aria-selected={on} data-compacta-opcion={id} onClick={() => alElegir(id)} style={{
+                border: 'none', background: 'none', padding: '0 2px', minHeight: 46, fontFamily: 'inherit', fontSize: 17, fontWeight: on ? 800 : 650, cursor: 'pointer',
+                color: on ? TEXT : '#5B5B61', boxShadow: on ? 'inset 0 -3px 0 #F2C94C' : 'none', WebkitTapHighlightColor: 'transparent',
               }}>{label}</button>
             );
           })}
