@@ -3306,7 +3306,7 @@ export default function MealTracker() {
         const pendientes = dias.filter(d => d.rutina && !d.hecha && d.fecha >= hoy).length;
         const deHoy = dias.find(d => d.fecha === hoy);
         const hoyToca = deHoy && deHoy.rutina ? deHoy.rutina.nombre : null;
-        const fin = f.fecha_inicio ? sumarDias(f.fecha_inicio, f.semanas * 7 - 1) : null;
+        const fin = f.hasta || (f.fecha_inicio ? sumarDias(f.fecha_inicio, f.semanas * 7 - 1) : null);
         // En Recordatorios toda la semana; la ventana, una sola vez por ciclo.
         setCicloUltima({ num: f.semanas, pendientes, fin });
         let visto = '';

@@ -42,13 +42,20 @@ export function semanaISO(ymd) {
   return `${date.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
 }
 
+// Cuántos días dura un ciclo. `semanas` es un entero (hacia arriba) y
+// `duracion_dias`, si existe y cuadra con él, los días exactos: un ciclo puede
+// terminar a mitad de semana. Espejo de faseDias() en el CRM.
+export function diasDeFase(f) {
+  const s = Number(f?.semanas) || 0, d = Number(f?.duracion_dias) || 0;
+  return d > 0 && Math.ceil(d / 7) === s ? d : s * 7;
+}
+
 // En qué semana de la fase estamos (1..N), o null si aún no arranca o ya pasó.
 export function semanaDeFase(fase, hoy) {
   if (!fase?.fecha_inicio || !fase?.semanas) return null;
   const dias = Math.floor((Date.parse(hoy + 'T00:00:00Z') - Date.parse(fase.fecha_inicio + 'T00:00:00Z')) / 86400000);
   if (dias < 0) return null;
-  const s = Math.floor(dias / 7) + 1;
-  return s > fase.semanas ? null : s;
+  return dias >= diasDeFase(fase) ? null : Math.floor(dias / 7) + 1;
 }
 
 // Reparto de rutinas por día — EL MISMO criterio que el calendario del CRM
@@ -332,8 +339,10 @@ export function elegirVigente(fases, hoy) {
     .sort((a, b) => dia(b).localeCompare(dia(a)) || (b.orden || 0) - (a.orden || 0));
   return empezadas[0] || lista[0] || null;
 }
+// Se lee la fila completa: la columna `duracion_dias` puede no existir todavía
+// y pedirla por nombre rompería la consulta.
 export async function faseVigente(sb, clienteId, campos, hoy) {
-  const fases = await sb(`fases?select=${campos}&cliente_id=eq.${clienteId}&${FASE_VISIBLE}&order=orden.desc`);
+  const fases = await sb(`fases?select=*&cliente_id=eq.${clienteId}&${FASE_VISIBLE}&order=orden.desc`);
   return elegirVigente(fases, hoy || hoyBogota());
 }
 
@@ -375,7 +384,7 @@ export const rutinaVisible = (r, fase) => r.visible_cliente == null
 export function finDeFase(f) {
   if (!f?.fecha_inicio || !f?.semanas) return '9999-12-31';
   const t = new Date(Date.parse(f.fecha_inicio + 'T00:00:00Z'));
-  t.setUTCDate(t.getUTCDate() + f.semanas * 7 - 1);
+  t.setUTCDate(t.getUTCDate() + diasDeFase(f) - 1);
   return t.toISOString().slice(0, 10);
 }
 
@@ -394,11 +403,12 @@ export function expandirEventos(eventos, fase) {
     if (!fase?.fecha_inicio || !fase?.semanas || ev.fase_id !== fase.id) return;
     // Los días que el coach le quitó (o movió) a la serie: ahí no cae.
     const quitados = new Set((ev.fechas_excluidas || []).map(f => String(f).slice(0, 10)));
+    const corte = diasDeFase(fase);
     for (let semana = 1; semana <= fase.semanas; semana++) {
       if (Array.isArray(ev.semanas) && ev.semanas.length && !ev.semanas.includes(semana)) continue;
       (ev.dias_semana || []).forEach(codigo => {
         const off = DIAS.indexOf(codigo);
-        if (off < 0) return;
+        if (off < 0 || (semana - 1) * 7 + off >= corte) return;
         const t = new Date(Date.parse(fase.fecha_inicio + 'T00:00:00Z'));
         t.setUTCDate(t.getUTCDate() + (semana - 1) * 7 + off);
         const f = t.toISOString().slice(0, 10);
@@ -567,7 +577,7 @@ export function tocaAvisarAbierta(ultimaISO, ahoraMs, tz = 'America/Bogota') {
 export async function agendaDeHoy(sb, hoy) {
   const out = new Map();
   const clientes = await sb('clientes?select=id,nombre,nombres_alternos,estado');
-  const fases = await sb(`fases?select=id,cliente_id,nombre,semanas,fecha_inicio,dias_semana,orden,visible_cliente&${FASE_VISIBLE}&order=orden.desc`);
+  const fases = await sb(`fases?select=*&${FASE_VISIBLE}&order=orden.desc`);
   const faseDe = {};
   const porCliente = {};
   (Array.isArray(fases) ? fases : []).forEach(f => { (porCliente[f.cliente_id] = porCliente[f.cliente_id] || []).push(f); });

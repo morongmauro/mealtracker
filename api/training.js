@@ -370,7 +370,7 @@ async function verPlan(cliente, hoy) {
     fase: {
       id: fase.id, fecha_inicio: fase.fecha_inicio || null,
       nombre: nombreFase(fase.nombre), objetivo: objetivoCliente(fase.objetivo),
-      semanas: fase.semanas, semana_actual: semanaDeFase(fase, hoy),
+      semanas: fase.semanas, semana_actual: semanaDeFase(fase, hoy), hasta: fase.fecha_inicio ? finDeFase(fase) : null,
       dias_semana: fase.dias_semana || [],
     },
     dias,
@@ -1642,7 +1642,7 @@ async function registrarEvento(cliente, cuerpo, hoy) {
   if (!TIPOS_REGISTRO.includes(ev.tipo)) return { ok: false, motivo: 'no_se_registra' };
   let fase = null;
   if (ev.fase_id) {
-    const f = await sb(`fases?select=id,fecha_inicio,semanas,dias_semana,visible_cliente&id=eq.${ev.fase_id}&limit=1`);
+    const f = await sb(`fases?select=*&id=eq.${ev.fase_id}&limit=1`);
     fase = Array.isArray(f) ? f[0] : null;
   }
   if (!(expandirEventos([ev], fase)[fecha] || []).length) return { ok: false, motivo: 'no_cae_ese_dia' };
@@ -2944,7 +2944,7 @@ export function armarDash({ hoy, fases = [], sesiones = [], series = [], nombres
       let plan = 0;
       for (let i = 0; i < 7; i++) {
         const f = sumarDiasISO(d, i);
-        if (dias.has(LETRAS[(new Date(`${f}T12:00:00Z`).getUTCDay() + 6) % 7]) && !ausentes.has(f)) plan++;
+        if (f <= fin && dias.has(LETRAS[(new Date(`${f}T12:00:00Z`).getUTCDay() + 6) % 7]) && !ausentes.has(f)) plan++;
       }
       planeados += plan;
       if (plan > 0 && hechasEn(d, h) >= plan) completas++;
@@ -2992,7 +2992,7 @@ async function todas(path) {
 async function delCoachHoy(cliente, hoy) {
   const medidas = await sb(`mediciones_corporales?select=fecha,peso,grasa_pct&cliente_id=eq.${cliente.id}&order=fecha.desc&limit=24`).catch(() => []);
   const lista = Array.isArray(medidas) ? medidas : [];
-  const fases = await sb(`fases?select=id,fecha_inicio,semanas,dias_semana,visible_cliente,estado&cliente_id=eq.${cliente.id}&estado=in.(activa,finalizada)&visible_cliente=is.true`).catch(() => []);
+  const fases = await sb(`fases?select=*&cliente_id=eq.${cliente.id}&estado=in.(activa,finalizada)&visible_cliente=is.true`).catch(() => []);
   const [pedidos, cierre] = await Promise.all([
     pedidosDelCoach(cliente, lista).catch(() => []),
     cierreDeCiclo(cliente, Array.isArray(fases) ? fases : [], lista, hoy).catch(() => null),
@@ -3091,7 +3091,7 @@ async function verDash(cliente, hoy) {
   const [fases, sesiones, actividades, medidas, eventos, registros, catalogo] = await Promise.all([
     // Las fases pasadas también cuentan (la de hace dos meses ya está
     // finalizada): lo planeado de cada semana sale de la que la cubría.
-    sb(`fases?select=id,fecha_inicio,semanas,dias_semana,visible_cliente,estado`
+    sb(`fases?select=*`
       + `&cliente_id=eq.${cliente.id}&estado=in.(activa,finalizada)&visible_cliente=is.true&order=orden.desc`).catch(() => []),
     todas(`sesiones?select=id,fecha,estado,rpe,rutina_id&cliente_id=eq.${cliente.id}&fecha=gte.${desde}&fecha=lte.${hoy}&order=fecha.asc`),
     sb(`actividades?select=fecha,duracion_min,tipo,evento_id&cliente_id=eq.${cliente.id}&fecha=gte.${desde}&fecha=lte.${hoy}`)
