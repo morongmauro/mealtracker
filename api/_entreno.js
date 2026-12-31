@@ -87,12 +87,13 @@ export const esOpcional = (r) => r?.opcional === true;
 // no existe (SQL sin correr), se leen sin ella y todo sigue como antes.
 export async function leerRutinas(sb, campos, filtro) {
   const leer = async (c) => { const x = await sb(`rutinas?select=${c}&${filtro}`); return Array.isArray(x) ? x : []; };
-  try { return await leer(`${campos},complementaria,opcional,respaldo`); }
+  try { return await leer(`${campos},complementaria,opcional,respaldo,fechas_quitadas`); }
+  catch (e00) { try { return await leer(`${campos},complementaria,opcional,respaldo`); }
   catch (e0) { try { return await leer(`${campos},complementaria,opcional`); }
   catch (e) {
     try { return await leer(`${campos},complementaria`); }
     catch (e2) { return leer(campos); }
-  } }
+  } } }
 }
 
 // Rutina «de respaldo» (Plan B): el coach la deja en el ciclo SIN días; el
@@ -107,7 +108,9 @@ export function complementariasDe(fase, rutinas, fecha) {
   if (!fase?.fecha_inicio || !fecha || fecha < fase.fecha_inicio || fecha > finDeFase(fase)) return [];
   const [y, m, d] = fecha.split('-').map(Number);
   const letra = DIAS[(new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7];
-  return (rutinas || []).filter(r => esComplementaria(r) && !esRespaldo(r) && diasDeRutina(r).includes(letra))
+  return (rutinas || []).filter(r => esComplementaria(r) && !esRespaldo(r) && diasDeRutina(r).includes(letra)
+    // Quitado por el coach solo esa fecha (CRM: migraciones/bloque-quitar-un-dia.sql).
+    && !(r.fechas_quitadas || []).some(f => String(f).slice(0, 10) === fecha))
     .sort((a, b) => (a.dia_orden || 0) - (b.dia_orden || 0));
 }
 

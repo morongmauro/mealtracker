@@ -108,6 +108,15 @@ const pedir = async (db, cuerpo) => { globalThis.fetch = db.fetch; return llamar
   ok('sin la columna «opcional»: los bloques siguen saliendo como antes', r.ok && r.dias.find(d => d.dia === 'X').complementarias.length === 1);
 }
 
+// El coach lo quitó SOLO un día (CRM: migraciones/bloque-quitar-un-dia.sql).
+{
+  const db = base({}); db.db.rutinas.find(r => r.id === 'rb').fechas_quitadas = ['2026-09-30'];
+  const m = await pedir(db, { accion: 'mes', ym: '2026-09' }), de = (f) => m.dias.find(d => d.fecha === f);
+  ok('quitado un solo día: ese día no sale y los demás sí, con la fuerza igual', de('2026-09-30').complementarias.length === 0 && de('2026-09-29').complementarias.length === 1 && de('2026-09-28').complementarias.length === 1 && de('2026-09-29').rutina?.nombre === 'Lower', JSON.stringify(de('2026-09-30')));
+  const r = await pedir(db, { accion: 'plan' });
+  ok('quitado un solo día: la semana tampoco lo trae', r.dias.find(d => d.dia === 'X').complementarias.length === 0 && r.dias.find(d => d.dia === 'J').complementarias.length === 1, JSON.stringify(r.dias.map(d => [d.fecha, d.complementarias.length])));
+}
+
 // Sin la columna (migración sin correr): todo como antes.
 {
   const db = base({ conColumna: false });
