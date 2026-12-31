@@ -59,7 +59,8 @@ function base() {
       sesiones: [
         { id: 'olvidada', cliente_id: 'c1', rutina_id: 'r-c1', fecha: mas(lunes, -3), estado: 'en_curso', origen: 'cliente' },
         { id: 'vacia', cliente_id: 'c1', rutina_id: 'r-c1', fecha: mas(lunes, -4), estado: 'en_curso', origen: 'cliente' },
-        { id: 'de-ayer', cliente_id: 'c1', rutina_id: 'r-c1', fecha: mas(hoy, -1), estado: 'en_curso', origen: 'cliente' },
+        // De OTRA rutina: si fuera la de hoy, contaría como hecha esta semana y no se le recordaría (solo pasaba en lunes).
+        { id: 'de-ayer', cliente_id: 'c1', rutina_id: 'r-otra', fecha: mas(hoy, -1), estado: 'en_curso', origen: 'cliente' },
         { id: 'importada', cliente_id: 'c1', rutina_id: 'r-c1', fecha: mas(lunes, -5), estado: 'en_curso', origen: 'importada' },
         { id: 'hecha', cliente_id: 'c3', rutina_id: 'r-c3', fecha: hoy, estado: 'completada', origen: 'cliente' },
       ],
