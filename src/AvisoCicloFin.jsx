@@ -42,7 +42,7 @@ export default function AvisoCicloFin({ fase, pendientes = 0, hoyToca = null, fi
   const mancha = (c, extra) => ({ position: 'absolute', borderRadius: '50%', background: `radial-gradient(closest-side, ${c}, ${c}00)`, ...extra });
   const chip = (b, s) => (
     <div style={{ flex: 1, minWidth: 0, background: '#F3F1EB', borderRadius: 20, padding: '10px 12px' }}>
-      <b style={{ display: 'block', fontSize: 19, fontWeight: 800, letterSpacing: '-0.02em', color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b}</b>
+      <b style={{ display: 'block', fontSize: String(b).length > 8 ? 16 : 19, lineHeight: 1.12, marginBottom: 2, fontWeight: 800, letterSpacing: '-0.02em', color: TEXT, overflowWrap: 'anywhere' }}>{b}</b>
       <span style={{ fontSize: 12, color: TEXT_MUTED, lineHeight: 1.25, display: 'block' }}>{s}</span>
     </div>
   );
@@ -59,12 +59,12 @@ export default function AvisoCicloFin({ fase, pendientes = 0, hoyToca = null, fi
         <div style={{ position: 'relative', height: 150, overflow: 'hidden', background: t.base }}>
           <div style={mancha(t.m1, { width: 240, height: 240, right: -80, top: -120 })} />
           <div style={mancha(`${t.m3}BF`, { width: 200, height: 200, left: -70, bottom: -110 })} />
-          <div data-linea-ciclo style={{ position: 'absolute', left: 22, right: 22, top: 50, display: 'flex', gap: 6, alignItems: 'center' }}>
+          <div data-linea-ciclo style={{ position: 'absolute', left: 22, right: 22, top: 50, display: 'flex', gap: 5, alignItems: 'center' }}>
             {chips.map((c, i) => {
               const actual = i === chips.length - 1;
               return (
                 <div key={c + i} className="ac-s" style={{
-                  flex: actual ? 1.25 : c === '…' ? 0.5 : 1, height: actual ? 40 : 34, borderRadius: actual ? 13 : 12, position: 'relative',
+                  flex: actual ? 1.25 : c === '…' ? 0.5 : 1, minWidth: 0, height: actual ? 40 : 34, borderRadius: actual ? 13 : 12, position: 'relative',
                   background: actual ? '#1D1D1F' : t.t || '#C9CED6', display: 'grid', placeItems: 'center',
                   fontSize: 12, fontWeight: 800, color: actual ? '#fff' : '#5F6670', animationDelay: `${0.15 + i * 0.07}s`,
                 }}>
@@ -73,8 +73,8 @@ export default function AvisoCicloFin({ fase, pendientes = 0, hoyToca = null, fi
                 </div>
               );
             })}
-            <div style={{ width: 22, textAlign: 'center', color: '#5F6670', fontWeight: 800 }}>→</div>
-            <div className="ac-s" style={{ flex: 1.1, height: 34, borderRadius: 12, border: '2px dashed #5F6670', display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 800, color: '#5F6670', animationDelay: '.55s' }}>Ciclo nuevo</div>
+            <div style={{ width: 16, flex: 'none', textAlign: 'center', color: '#5F6670', fontWeight: 800 }}>→</div>
+            <div className="ac-s" style={{ flex: 'none', padding: '0 10px', whiteSpace: 'nowrap', height: 34, borderRadius: 12, border: '2px dashed #5F6670', display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 800, color: '#5F6670', animationDelay: '.55s' }}>Ciclo nuevo</div>
           </div>
           <div style={{ position: 'absolute', left: 22, top: 112, fontSize: 12, color: TEXT_MUTED, fontWeight: 700 }}>Estás aquí · semana {n} de {n}</div>
         </div>

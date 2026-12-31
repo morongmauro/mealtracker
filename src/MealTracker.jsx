@@ -6024,7 +6024,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
       return;
     }
     if (sec === 'entreno') {
-      setEntrenoSub(op);
+      setEntrenoSub(op === 'calendario' ? 'mes' : op);
       if (!showTraining) openTraining();
       return;
     }
@@ -7599,7 +7599,7 @@ EJEMPLO OUTPUT: {"intent":"log_meal","meal":"desayuno","items":[{"name":"Huevo r
       </Suspense>}
       {avisoCiclo && <Suspense fallback={null}>
         <AvisoCicloFin fase={avisoCiclo.fase} pendientes={avisoCiclo.pendientes} hoyToca={avisoCiclo.hoyToca} fin={avisoCiclo.fin}
-          alCerrar={cerrarAvisoCiclo} alCalendario={() => { cerrarAvisoCiclo(); irSubV2('entrena', 'calendario'); }} />
+          alCerrar={cerrarAvisoCiclo} alCalendario={() => { cerrarAvisoCiclo(); irSubV2('entreno', 'mes'); }} />
       </Suspense>}
 
 
