@@ -40,6 +40,7 @@
 // su estado vacío. Nunca rompe la pantalla.
 
 import { verRespuestas, respuestaVista } from './_respuestas.js';
+import { entregar as entregarProgramados } from './_programados.js';
 import { actividadExtra, bonoExtra, slugDeEvento, esDespuesDeEntrenar, opcionesDeEvento, penalSinMarcar, cardioDelCoach } from './_actividad.js';
 import { partesDeRutina } from '../src/momentos.js';
 import { guard, cors } from './_guard.js';
@@ -193,6 +194,8 @@ export default async function handler(req, res) {
     if (!esGet && accion === 'nota') return res.status(200).json(await guardarNota(cliente, cuerpo, hoy));
     if (!esGet && accion === 'comentarios_leidos') return res.status(200).json(await marcarComentariosLeidos(cliente, cuerpo));
     // Respuestas del coach a una nota de sesión (api/_respuestas.js).
+    // Lo que el coach dejó programado y ya le llegó la hora sale antes de leer.
+    if ((accion === 'respuestas' || accion === 'comunidad') && cliente.user_id) await entregarProgramados(sb, { userId: cliente.user_id, cada: 20000 }).catch(() => {});
     if (accion === 'respuestas') return res.status(200).json(await verRespuestas(sb, cliente, hoy));
     if (!esGet && accion === 'respuesta_vista') return res.status(200).json(await respuestaVista(sb, cliente, cuerpo));
     if (accion === 'comunidad') return res.status(200).json(await verComunidad(cliente));

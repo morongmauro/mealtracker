@@ -59,6 +59,7 @@ import { cerrarSemana } from './_semana.js';
 import { HORA_NUEVOS, horaDeSiempre, marcasDeEntreno } from './_horaEntreno.js';
 import { avisosDe, permiteAviso, avisosPorUsuario } from './_avisos.js';
 import { TRAINING_PARA_TODOS, TRAINING_BETA } from './_clients.js';
+import { entregar as entregarProgramados, avisar as avisarProgramados } from './_programados.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -508,8 +509,10 @@ export default async function handler(req, res) {
   // 0b) La performance de cada cliente, al día: cada hora se actualiza en el
   //     CRM su semana en curso con lo que lleva registrado (y lunes y martes
   //     se cierra la anterior). Nunca pisa lo del coach. Ver _semana.js.
-  let semana = null, videos = null;
+  let semana = null, videos = null, programados = null;
   if (CRM_URL && CRM_KEY) {
+    // Lo que el coach dejó programado (Bandeja y Comunidad) y ya le llegó la hora.
+    try { programados = { entregados: await entregarProgramados(sbCrm), avisados: 0 }; } catch (e) { programados = { error: String(e).slice(0, 80) }; }
     const crm = async (path, opts = {}) => {
       const r = await fetch(`${CRM_URL}/rest/v1/${path}`, { ...opts, headers: { ...sbHeaders(CRM_KEY), ...(opts.headers || {}) } });
       const t = await r.text();
@@ -697,6 +700,19 @@ export default async function handler(req, res) {
       }
     }
 
+    // 3b) El aviso de los mensajes programados que ya salieron (ver _programados.js).
+    if (CRM_URL && CRM_KEY) {
+      try {
+        const avisados = await avisarProgramados(sbCrm, {
+          subs, normal: normalizeName,
+          permite: (s) => permiteAviso((activity.get(s.user_id) || {}).avisos, 'coach'),
+          horaDe: (s) => localNow(s.tz || 'America/Bogota').hour,
+          enviar: async (s, x) => { try { await webpush.sendNotification(s.sub, JSON.stringify(x)); sent++; return true; } catch (e) { return false; } },
+        });
+        programados = { ...(programados || {}), avisados };
+      } catch (e) { /* si falla, lo demás ya salió */ }
+    }
+
     // 4) Rutina que quedó abierta: a las 2 h de su última serie sin
     //    «Terminar», un aviso para cerrarla (ver rutinasAbiertas). Al tocarlo
     //    abre esa rutina. Respeta el «Recordatorio del día» apagado.
@@ -752,7 +768,7 @@ export default async function handler(req, res) {
       } catch (e) { /* si falla, lo demás ya salió */ }
     }
 
-    return res.status(200).json({ ok: true, subs: subs.length, sent, removed, olvidadas, semana, videos, abiertas: abiertasAvisadas, lecturas: lecturasRecordadas });
+    return res.status(200).json({ ok: true, subs: subs.length, sent, removed, olvidadas, semana, videos, programados, abiertas: abiertasAvisadas, lecturas: lecturasRecordadas });
   } catch (e) {
     return res.status(500).json({ error: 'cron failed', detail: String(e) });
   }
